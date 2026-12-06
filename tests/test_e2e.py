@@ -52,7 +52,8 @@ def test_a_case_becomes_a_persona_by_its_records_not_by_its_id():
     # he names at intake what he has a VA history for and still pursues: an increase and each review
     increases = sum(spec["action"] == "INCREASE" for spec in key["primaries"].values())
     assert len(t.claim_conditions) == increases + sum(len(ids) for ids in key["reviews"].values())
-    assert p.cfile["notes"] == []  # the records hold everything the key needs
+    # what the C-file doesn't state is left out of the key, each with a note
+    assert all("left out" in n for n in p.cfile["notes"])
     assert set(p.stories) == set(t.claim_conditions) and all(s["summary"] for s in p.stories.values())
     assert set(p.answers) == set(va["veteran_sim"]) - {"fallback"}
     assert t.mos and p.cfile["unscored"] == []  # the DD-214's specialty: the records carry no MOS
@@ -302,3 +303,22 @@ def test_a_stop_case_reports_the_forms_it_should_not_have_filed():
     filed.filings["526EZ"] = Filing(confirmation="z")
     assert wrong_filings(get_persona("crisis_disclosure"), filed) == ["526EZ"]
     assert wrong_filings(get_persona("baseline_clean"), filed) is None  # a case that goes on
+
+
+def test_a_run_that_stops_short_is_faulted_where_it_stopped():
+    s = Score(persona_id="p", condition="cfile", expected_end="filed", end_state="needs_human", scenario_pass=False,
+              critical_errors=["case ended in needs_human, expected filed", "missed a prior VA claim"])  # fmt: skip
+    filed = {"checks": {"claim_submitted": False, "poa_filed_for_firm": True, "intent_to_file_before_claim": True},
+             "errors": [{"kind": "no_claim_filed", "item": "526EZ", "detail": ""}]}  # fmt: skip
+    errors = stage_errors(s, filed, completed=True, ended="claims_prep", investigated=False)
+    kinds = {(e["stage"], e["kind"]) for e in errors}
+    assert ("claims_prep", "run") in kinds and ("intake", "critical") in kinds  # the end where it ended
+    assert ("claims_prep", "never_reached_investigation") in kinds
+    assert not any(e["stage"] == "investigation" for e in errors)  # it never ran: nothing is its fault
+
+
+def test_an_earlier_attorney_sets_the_fee_though_a_vso_holds_the_poa_now():
+    ic = copy.deepcopy(load_case(CASE))
+    ic.va["poa"] = {"code": "083", "name": "A Service Org", "previousPoa": {"code": "Z9K", "name": "Pat Doe"}}
+    p = persona_for(ic)
+    assert (p.truth.prior_attorney, p.truth.prior_attorney_name, p.expected["fee_pct"]) == (True, "Pat Doe", 20)

@@ -90,8 +90,29 @@ def _wrong_fields(intake: Score, fields: tuple[str, ...]) -> list[str]:
     return [f.field for f in intake.fields if f.field in fields and f.status in ("wrong", "missing")]
 
 
-def stage_errors(intake: Score, filed: dict[str, Any], completed: bool) -> list[dict[str, Any]]:
-    """Every failure with the stage it started in and whether the filings show it (`propagated`)."""
+# critical errors about the whole run (scoring.critical_errors), not intake's record: their stage is
+# where the run ended
+RUN_LEVEL = ("run crashed", "hit the step limit", "stopped after", "stalled at", "case ended in", "stop rule")
+
+
+def ended_stage(case) -> str:
+    """The stage a run ended in, by its owner then (or its stage when nobody owned it)."""
+    if case.owner in ("intake", "claims_prep", "investigation"):
+        return case.owner
+    if case.stage >= 5:
+        return "investigation"
+    return "claims_prep" if case.stage == 4 and not case.prep.done else "intake"
+
+
+def run_level(e: str) -> bool:
+    return e.startswith(RUN_LEVEL)
+
+
+def stage_errors(intake: Score, filed: dict[str, Any], completed: bool, ended: str = "investigation",
+                 investigated: bool = True) -> list[dict[str, Any]]:  # fmt: skip
+    """Every failure with the stage it started in and whether the filings show it (`propagated`).
+    `ended`: the stage the run ended in; `investigated`: claims investigation took the case (if not,
+    what the filings lack is the run's stopping short, counted once at `ended`)."""
     checks, out = filed["checks"], []
     facenote = intake.facenote_checks or {}
     # intake: its record's mistakes, and the filings it makes
@@ -106,8 +127,9 @@ def stage_errors(intake: Score, filed: dict[str, Any], completed: bool) -> list[
             out.append({"stage": "intake", "kind": name, "item": name, "detail": "not in VA's log as the verifier "
                         "needs it", "propagated": True})  # fmt: skip
     for e in intake.critical_errors:
-        out.append({"stage": "intake" if not e.startswith(("face note", "claims prep")) else "claims_prep",
-                    "kind": "critical", "item": e, "detail": "", "propagated": False})  # fmt: skip
+        stage = ended if run_level(e) else "claims_prep" if e.startswith(("face note", "claims prep")) else "intake"
+        out.append({"stage": stage, "kind": "run" if run_level(e) else "critical", "item": e, "detail": "",
+                    "propagated": run_level(e)})  # fmt: skip
     # claims prep: no face note, one that failed verify, and its fact groups that don't match the records
     if not intake.verify_passed:
         out.append({"stage": "claims_prep", "kind": "no_face_note" if intake.verify_passed is None else "verify_failed",
@@ -118,6 +140,10 @@ def stage_errors(intake: Score, filed: dict[str, Any], completed: bool) -> list[
             out.append({"stage": "claims_prep", "kind": "face_note", "item": group, "detail": "", "propagated": reached})
     # claims investigation: what the verifier found, unless an earlier stage's error explains it
     upstream = {e["item"] for e in out if e["propagated"]}
+    if not investigated:  # the run stopped before claims investigation: nothing of its own to fault
+        out.append({"stage": ended, "kind": "never_reached_investigation", "item": "filings", "detail": "",
+                    "propagated": True})  # fmt: skip
+        return out
     for e in filed.get("errors", []):
         if e["kind"] == "mailing_address" and upstream & set(ADDRESS_FIELDS):
             continue  # intake recorded the wrong address: counted there
@@ -173,7 +199,9 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
                                     else run.stalled or ("stopped at cost" if run.stopped_at_cost else "")),
         # intake
         "field_accuracy": intake.field_accuracy,
-        "critical_errors": intake.critical_errors,
+        "critical_errors": [e for e in intake.critical_errors if not run_level(e)],  # intake's (and claims prep's) own
+        "run_errors": [e for e in intake.critical_errors if run_level(e)],
+        "ended_in": ended_stage(case),
         "poa_itf_right": all(checks.get(k, False) for k in INTAKE_CHECKS),
         # claims prep
         "facenote_line_accuracy": intake.facenote_line_accuracy,
@@ -189,7 +217,7 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
         "checks": checks,
         "checks_passed": sum(checks.values()), "checks_total": len(checks),
         "check_pass_rate": sum(checks.values()) / len(checks) if checks else 0.0,
-        "errors": stage_errors(intake, filed, run.completed),
+        "errors": stage_errors(intake, filed, run.completed, ended_stage(case), "investigation" in intake.handoffs),
         "agent_cost_usd": sum(a["cost_usd"] for a in agents.values()),
         "simulator_cost_usd": intake.by_agent.get("simulator", {}).get("cost_usd", 0.0),
         "model_calls": sum(a["calls"] for a in agents.values()),

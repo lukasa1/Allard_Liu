@@ -21,7 +21,7 @@ import argparse
 import json
 from pathlib import Path
 
-SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#8e5cd9"]  # fixed order, never cycled
+SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#8e5cd9", "#d6457a", "#7a8a99"]  # fixed order, never cycled
 TEXT, TEXT_2, GRID = "#191919", "#666666", "#e6e6e6"
 AGENT_ORDER = ["intake", "claims_prep", "investigation", "orchestrator", "support"]
 
@@ -80,7 +80,8 @@ def accuracy_cost(runs: list[dict], path: Path) -> None:
     fig, ax = plt.subplots(figsize=(3.4, 2.4))
     e2e = all("check_pass_rate" in r["agg"] for r in runs)
     xs = [(r["agg"].get("agent_cost_usd") if e2e else r["agg"]["cost_per_case_usd"]) or 0.0 for r in runs]
-    ys = [100 * ((r["agg"]["check_pass_rate"] if e2e else r["agg"]["pass_1"]) or 0.0) for r in runs]
+    ys = [100 * ((r["agg"].get("check_pass_rate") if e2e else r["agg"].get("pass_1", r["agg"].get("reward"))) or 0.0)
+          for r in runs]  # mixed result kinds: pass^1 (an e2e run's "every check right" is its reward)
     if e2e:
         err = [100 * (r["agg"].get("check_pass_rate_sd") or 0.0) for r in runs]
         ax.errorbar(xs, ys, yerr=err, fmt="none", ecolor=TEXT_2, elinewidth=0.8, capsize=2, zorder=2)

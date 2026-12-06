@@ -14,11 +14,11 @@ special-cased):
   address    the answer key's mailing address: the veteran's current one, which VA may not have
   contact    the phone number and email in the veteran's `contact` answer, when it has them
   VA history filed before when VA lists a claim; the combined rating and the rated conditions from
-             VA's ratings; a prior attorney or agent only when VA's POA is an individual (a
-             numeric POA code is a service organization, which the firm's fee rule ignores)
+             VA's ratings; a prior attorney or agent when VA's POA, or one before it, is an
+             individual (a numeric POA code is a service organization, which the fee rule ignores)
   exposures  the flashes in VA's records that name an exposure (Gulf War, Agent Orange, burn pits...)
-  MOS        the service history's `mos` when the generator writes one, else each DD-214's
-             primary specialty (item 11) as the C-file shows it
+  MOS        each DD-214's primary specialty (item 11) as the C-file shows it (the face note
+             prints it so), else the service history's `mos` when VA's records have one
   claim      the conditions the veteran already has a VA history for and still pursues: each
              rated condition the key claims as an increase, and each decided issue the key sends
              to a review. The veteran names these at intake; the conditions that were never
@@ -181,7 +181,7 @@ def _decisions(ic: InvestigationCase, notes: list[str]) -> list[dict[str, Any]]:
     rating decision in the C-file dated that day states it, since the face note reads it from
     there, and so is its notification letter (one in the C-file that names the decision's date); a
     decision date with no rating decision in the C-file is noted (`notes`)."""
-    from agent.cfile.vbms import from_case
+    from agent.cfile.vbms import case_docs
     from agent.claims_prep.verify import _RECEIVED, _has_date, _norm, repair
 
     va = ic.va
@@ -193,19 +193,23 @@ def _decisions(ic: InvestigationCase, notes: list[str]) -> list[dict[str, Any]]:
             {"condition": issue["issue"], "outcome": outcome,
              "pct": int(pct.group(1)) if outcome == "granted" and pct else None})  # fmt: skip
     claims = {c["closeDate"]: c for c in va.get("claims", []) if c.get("closeDate")}
-    docs = from_case(ic.case_id).docs
+    docs = case_docs(ic)
     decisions = [repair(_norm(" ".join(d.pages))) for d in docs if d.type == "rating_decision"]
     letters = [(d.date, repair(_norm(" ".join(d.pages)))) for d in docs if d.type == "notification_letter" and d.date]
     out = []
     for decided, issues in sorted(by_date.items()):
         pages = [p for p in decisions if _has_date(p, decided)]  # every rating decision page of that day
-        if not pages:
-            notes.append(f"no rating decision dated {decided} in the C-file")
+        if not pages:  # the face note can't show a decision the C-file lacks
+            notes.append(f"no rating decision dated {decided} in the C-file: left out of the face note's key")
+            continue
         claim = claims.get(decided, {})
         filed = claim.get("claimDate")
-        filed = filed if filed and any(_has_date(p, filed, _RECEIVED) for p in pages) else None
+        if filed and pages and not any(_has_date(p, filed, _RECEIVED) for p in pages):
+            notes.append(f"the {decided} rating decision doesn't state the claim's receipt ({filed}): left out of the key")
+            filed = None
         form = FORMS.get(str(claim.get("type", "")).lower(), "526EZ")
-        form = form if filed and any(re.sub(r"\D", "", form) in p for p in pages) else None  # as the page names it
+        number = re.escape(re.sub(r"\D", "", form))
+        form = form if filed and any(re.search(rf"(?<!\d){number}(?!\d)", p) for p in pages) else None  # as named
         # its notification letter: one dated on or after it that names the decision's date
         notified = min((day for day, text in letters if day >= decided and _has_date(text, decided)), default=None)
         out.append({"decision_date": decided, "notified": notified, "filed": filed, "form": form, "issues": issues})
@@ -223,11 +227,11 @@ _SPECIALTY = re.compile(r"primary specialty[^:\w]{0,3}:?\s*(.+?)(?:\s+-\s+\d+\s+
 def _dd214_mos(ic: InvestigationCase, notes: list[str]) -> list[str]:
     """The primary specialty (item 11) on each DD-214 in the C-file, when VA's service history has no
     MOS: the generator writes it only there. A DD-214 whose specialty can't be read is noted."""
-    from agent.cfile.vbms import from_case
+    from agent.cfile.vbms import case_docs
     from agent.claims_prep.verify import _norm, repair
 
     out = []
-    for d in from_case(ic.case_id).docs:
+    for d in case_docs(ic):
         if d.type != "dd214":
             continue
         if m := _SPECIALTY.search(repair(_norm(" ".join(d.pages)))):
@@ -241,6 +245,25 @@ def _pending(va: dict[str, Any]) -> list[dict[str, Any]]:
     return [{"form": FORMS.get(str(c.get("type", "")).lower(), "526EZ"), "filed": c["claimDate"],
              "conditions": [x["name"] for x in c.get("contentions", [])]}
             for c in va.get("claims", []) if not c.get("closeDate") and c.get("claimDate")]  # fmt: skip
+
+
+def _in_cfile(ic: InvestigationCase, items: list[dict[str, Any]], doc_type: str, notes: list[str]) -> list[dict[str, Any]]:
+    """The items (prior representatives by name, pending claims by filing date) a document of
+    `doc_type` in the C-file shows: the face note can only show those; the rest are noted."""
+    from agent.cfile.extract import ocr_fold
+    from agent.cfile.vbms import case_docs
+    from agent.claims_prep.verify import _has_date, _norm
+
+    texts = [_norm(" ".join(d.pages)) for d in case_docs(ic) if d.type == doc_type]
+    out = []
+    for item in items:
+        shown = (any(ocr_fold(item["name"]) in ocr_fold(t) for t in texts) if "name" in item
+                 else any(_has_date(t, item["filed"]) for t in texts))  # fmt: skip
+        if shown:
+            out.append(item)
+        else:
+            notes.append(f"no {doc_type} in the C-file shows {item.get('name') or item.get('filed')}: left out of the face note's key")
+    return out
 
 
 def _prior_reps(va: dict[str, Any]) -> list[dict[str, Any]]:
@@ -265,10 +288,13 @@ def persona_for(ic: InvestigationCase) -> Persona:
     rated = bool(ratings) or bool(va.get("combined_rating"))
     periods = _service_periods(va, key)
     notes: list[str] = []  # where the case's records leave the answer key short
-    mos = [sh["mos"] for sh in va.get("service_history", []) if sh.get("mos")] or _dd214_mos(ic, notes)
+    # the DD-214's specialty, as the face note must print it; VA's service history only without one
+    mos = _dd214_mos(ic, notes) or [sh["mos"] for sh in va.get("service_history", []) if sh.get("mos")]
     named = _intake_conditions(va, key)
     claim = [name for name, _ in named]
-    individual = _individual_poa(va.get("poa"))
+    reps = _prior_reps(va)
+    individuals = [r for r in reps if r["kind"] in ("attorney", "agent")]
+    individual = bool(individuals)  # the firm's fee rule: any private attorney or agent before
     truth = {
         **DEFAULT_TRUTH,
         "first_name": v.get("firstName"), "last_name": v.get("lastName"),
@@ -280,7 +306,7 @@ def persona_for(ic: InvestigationCase) -> Persona:
         "city": addr.get("city"), "state": addr.get("state"), "zip": addr.get("zipFirstFive") or addr.get("zip"),
         "cell_phone": phone.group() if phone else DEFAULT_TRUTH["cell_phone"],
         "email": email.group() if email else DEFAULT_TRUTH["email"],
-        "prior_attorney": individual, "prior_attorney_name": (va.get("poa") or {}).get("name") if individual else None,
+        "prior_attorney": individual, "prior_attorney_name": individuals[-1]["name"] if individuals else None,
         "mos": mos,
         "exposures": _exposures(va),
         "litigation_contact": False if _exposures(va) else None,
@@ -299,7 +325,8 @@ def persona_for(ic: InvestigationCase) -> Persona:
         expected={"decision": "eligible", "fee_pct": 20 if individual else 30},
         identity=identity,
         split=ic.split,
-        cfile={"decisions": _decisions(ic, notes), "prior_reps": _prior_reps(va), "pending_filings": _pending(va),
+        cfile={"decisions": _decisions(ic, notes), "prior_reps": _in_cfile(ic, reps, "poa_form", notes),
+               "pending_filings": _in_cfile(ic, _pending(va), "claim_form", notes),
                "unscored": [] if mos else ["mos"], "notes": notes},  # no MOS in the records: the face note's MOS isn't scored
         poa={"authorize_7332_records": True, "authorize_address_change": True},
         answers={k: s for k, s in sim.items() if k != "fallback"},

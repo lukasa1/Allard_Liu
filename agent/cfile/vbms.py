@@ -102,6 +102,16 @@ def _heading_date(text: str) -> str | None:
     return None
 
 
+def case_docs(ic) -> tuple[Document, ...]:
+    """An investigation case's scanned pages as documents, one a page (see `from_case`)."""
+    docs = []
+    for n in sorted(ic.pages):
+        text = strip_ssns(ic.pages[n])
+        first = " ".join(heading(text).split("\n")[:2])
+        docs.append(Document(f"D{n}", triage(text), " ".join(first.split())[:SUBJECT_CHARS], _heading_date(text), n, (text,)))
+    return tuple(docs)
+
+
 @lru_cache(maxsize=8)
 def from_case(case_id: str, firm_rep: tuple[str, str] | None = None) -> CFile:
     """An investigation case's scanned C-file: each page one document, typed by its heading, its
@@ -110,11 +120,7 @@ def from_case(case_id: str, firm_rep: tuple[str, str] | None = None) -> CFile:
     from agent.investigation.cases import load_case
 
     ic = load_case(case_id)
-    docs = []
-    for n in sorted(ic.pages):
-        text = strip_ssns(ic.pages[n])
-        first = " ".join(heading(text).split("\n")[:2])
-        docs.append(Document(f"D{n}", triage(text), " ".join(first.split())[:SUBJECT_CHARS], _heading_date(text), n, (text,)))
+    docs = list(case_docs(ic))
     if firm_rep:
         name, signed = firm_rep
         v = ic.va.get("veteran", {})
