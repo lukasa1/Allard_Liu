@@ -285,8 +285,10 @@ def _prior_reps(va: dict[str, Any]) -> list[dict[str, Any]]:
     """VA's POA record and, before it, the one it replaced (`previousPoa`), oldest first."""
     out, poa = [], va.get("poa") or {}
     while poa and poa.get("name"):
-        kind = str(poa.get("type", "")).lower() if poa.get("type") else ("attorney" if _individual_poa(poa) else "vso")
-        out.insert(0, {"name": poa["name"], "kind": kind if kind in ("attorney", "agent", "vso") else "attorney"})
+        kind = str(poa.get("type", "")).lower()
+        if kind not in ("attorney", "agent", "vso"):  # no type, or another word for one: as the fee rule reads it
+            kind = "attorney" if _individual_poa(poa) else "vso"
+        out.insert(0, {"name": poa["name"], "kind": kind})
         poa = poa.get("previousPoa") if isinstance(poa.get("previousPoa"), dict) else None
     return out
 

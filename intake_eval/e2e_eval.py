@@ -131,7 +131,7 @@ def stage_errors(intake: Score, filed: dict[str, Any], completed: bool, ended: s
         out.append({"stage": stage, "kind": "run" if run_level(e) else "critical", "item": e, "detail": "",
                     "propagated": run_level(e)})  # fmt: skip
     # claims prep: no face note, one that failed verify, and its fact groups that don't match the records
-    if not intake.verify_passed and not any(e.startswith("claims prep did not finish") for e in intake.critical_errors):
+    if ended != "intake" and not intake.verify_passed and not any(e.startswith("claims prep did not finish") for e in intake.critical_errors):
         out.append({"stage": "claims_prep", "kind": "no_face_note" if intake.verify_passed is None else "verify_failed",
                     "item": "face note", "detail": "", "propagated": False})  # fmt: skip
     for group, ok in facenote.items():

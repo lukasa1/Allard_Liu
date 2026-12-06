@@ -109,7 +109,7 @@ class Persona:
     poa: dict[str, bool] = field(default_factory=dict)
     during_prep: dict[str, str] = field(default_factory=dict)  # message, condition
     believes: dict[str, Any] = field(default_factory=dict)  # truth fields as the veteran remembers them
-    # end-to-end personas (intake_eval/e2e_case.py): the claims-investigation case they belong to,
+    # end-to-end personas (agent/investigation/personas.py): the claims-investigation case they belong to,
     # and the veteran's scripted answer per topic for claims investigation's questions
     investigation_case: str | None = None
     answers: dict[str, str] = field(default_factory=dict)
