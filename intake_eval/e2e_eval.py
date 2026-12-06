@@ -161,6 +161,7 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
         "by_agent": intake.by_agent,
         "approvals": run.approvals,
         "veteran_replies": run.veteran_replies,
+        "key_notes": list(persona.cfile.get("notes", [])),  # where the case's records leave the key short
     }  # fmt: skip
 
 
@@ -305,6 +306,9 @@ def render_report(run_name: str, summary: dict) -> str:
               *[f"| {k} | {v['count']} | {v['propagated']} |" for k, v in a["errors_by_stage_and_kind"].items()], "",
               "## Cost by agent (mean per case, USD)", "", "| Agent | Cost |", "|---|---|",
               *[f"| {k} | {v:.4f} |" for k, v in a["cost_by_agent_usd"].items()], "",
+              "## Answer-key notes", "", "Where a case's records leave the answer key short (agent/investigation/personas.py):", "",
+              *([f"- {case}: {n}" for case, notes in {s["case"]: s.get("key_notes", []) for s in summary["scores"]}.items()
+                 for n in notes] or ["- none"]), "",
               "## Runs", "", "| Case | Trial | End | Checks | Fields | Face note | Recall | Precision | Cost | Failure |",
               "|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
     for s in summary["scores"]:

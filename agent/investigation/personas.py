@@ -16,19 +16,22 @@ special-cased):
   VA history filed before when VA lists a claim; the combined rating and the rated conditions from
              VA's ratings; a prior attorney or agent only when VA's POA is an individual (a
              numeric POA code is a service organization, which the firm's fee rule ignores)
-  exposures  the exposure flashes VA's records carry (Gulf War, PACT Act, Agent Orange, ...)
+  exposures  the flashes in VA's records that name an exposure (Gulf War, Agent Orange, burn pits...)
   MOS        the service history's `mos` when the generator writes one, else each DD-214's
              primary specialty (item 11) as the C-file shows it
   claim      the conditions the veteran already has a VA history for and still pursues: each
              rated condition the key claims as an increase, and each decided issue the key sends
              to a review. The veteran names these at intake; the conditions that were never
              claimed are the file review's to find, and he confirms them when asked
-  stories    per claimed condition, his own answer about it (the narrative prompts' source)
+  stories    per claimed condition, his own answer about it (the narrative prompts' source): the
+             answer the key's label for it keys (a primary's label; for a reviewed issue, the
+             left-off label naming the same condition)
   answers    every scripted answer (`veteran_sim`), for claims investigation's questions
-  C-file key VA's decided issues by decision date (granted with a percentage, or denied), the
-             filing a decision names when its page states it, the prior POA and pending claims: the
-             face note's answer key (agent/cfile/facts.truth_facts). What the records don't hold
-             (a MOS) is listed under `unscored`
+  C-file key VA's decided issues by decision date (each outcome as claims prep reads it), the
+             filing a decision names when its page states it, VA's POA and the one before it, and
+             pending claims: the face note's answer key (agent/cfile/facts.truth_facts). What the
+             records don't hold is listed under `unscored`, and each gap in `notes` (the e2e report
+             prints them)
 
 Everything else takes the persona defaults (agent/personas.py: marital status, next of kin, how
 they heard of the firm, ...), the same for every case. The persona id is `e2e-<case id>`.
@@ -40,6 +43,8 @@ import re
 from functools import cache
 from typing import Any
 
+from agent.cfile.extract import _outcome as _extract_outcome
+from agent.intake.conditions import normalize_condition
 from agent.intake.parsing import canonical_branch
 from agent.investigation.cases import InvestigationCase, load_case
 from agent.personas import DEFAULT_TRUTH, Persona, _default_identity
@@ -52,12 +57,11 @@ DISCHARGES = {"honorable": "honorable", "general": "general", "general (under ho
               "under honorable conditions": "general", "other than honorable": "oth", "bad conduct": "bad_conduct",
               "dishonorable": "dishonorable", "uncharacterized": "uncharacterized"}  # fmt: skip
 # VA's exposure flashes, in the words the intake question uses (questions.yaml `exposures`)
+# only flashes that name one exposure (a general "PACT Act" or "toxic exposure" flash names none)
 EXPOSURE_FLASHES = [(r"agent orange|herbicide", "agent orange"), (r"camp lejeune", "camp lejeune water"),
                     (r"radiation", "radiation"), (r"gulf war", "gulf war hazards"),
-                    (r"pact|toxic exposure|burn pit|airborne hazard", "burn pits")]  # fmt: skip
+                    (r"burn pit|airborne hazard", "burn pits")]  # fmt: skip
 _PHONE = re.compile(r"\b\d{3}[-. ]\d{3}[-. ]\d{4}\b")
-# veteran_sim keys that are not conditions
-NOT_CONDITIONS = {"address", "contact", "other", "generic_claim", "fallback"}
 _EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.]+\b")
 
 
@@ -119,36 +123,63 @@ def _ssn(file_number: str | None, pid: str) -> str:
     return _default_identity(pid)["ssn"]
 
 
-def _issue_names(va: dict[str, Any], key: dict[str, Any]) -> list[str]:
-    """The conditions the veteran names at intake (see the module docstring), in VA's words."""
+# words that name no condition by themselves (a side, a kind of injury)
+GENERIC = {"left", "right", "bilateral", "chronic", "strain", "sprain", "condition", "disorder", "disease",
+           "syndrome", "injury", "pain", "of", "the", "and", "with", "residuals", "limitation", "motion"}
+
+
+def _review_label(name: str, labels: list[str]) -> str | None:
+    """The key's label for a decided issue VA names: the label naming the same condition
+    (normalize_condition on both: "obstructive sleep apnea" and sleep_apnea), else the one label
+    sharing the most words with it, generic words aside; None when none does, or two tie (no guess)."""
+    want = normalize_condition(name)
+    same = [lb for lb in labels if normalize_condition(lb.replace("_", " ")) == want]
+    if len(same) == 1:
+        return same[0]
+    words = set(re.findall(r"[a-z]+", name.lower())) - GENERIC  # "strain" alone doesn't name the neck
+    scored = sorted(((len(words & set(lb.split("_"))), lb) for lb in labels), reverse=True)
+    if not scored or scored[0][0] == 0 or (len(scored) > 1 and scored[1][0] == scored[0][0]):
+        return None
+    return scored[0][1]
+
+
+def _intake_conditions(va: dict[str, Any], key: dict[str, Any]) -> list[tuple[str, str | None]]:
+    """The conditions the veteran names at intake (see the module docstring), in VA's words, each
+    with the key's label for it (which keys his scripted answer): a rated condition the key claims as
+    an increase (its label is the primary's), and each decided issue the key sends to a review (its
+    label one of the key's left-off conditions, `_review_label`)."""
     rated = {r["rated_disability_id"]: r["diagnostic_text"] for r in va.get("ratings", [])}
     issues = {i["id"]: i["issue"] for i in va.get("contestable_issues", [])}
-    names: list[str] = []
-    for spec in key.get("primaries", {}).values():
+    out: list[tuple[str, str | None]] = []
+    for label, spec in key.get("primaries", {}).items():
         if spec.get("action") == "INCREASE" and spec.get("ratedDisabilityId") in rated:
-            names.append(rated[spec["ratedDisabilityId"]])
+            out.append((rated[spec["ratedDisabilityId"]], label))
+    left_off = list(key.get("excluded", {}))
     for ids in key.get("reviews", {}).values():
-        names += [issues[i] for i in ids if i in issues]
-    return list(dict.fromkeys(names))
+        out += [(issues[i], _review_label(issues[i], left_off)) for i in ids if i in issues]
+    return list(dict.fromkeys(out))
 
 
-def _label(name: str, sim: dict[str, str]) -> str | None:
-    """The scripted answer about a condition VA names: the answer key whose words the name shares
-    most ("obstructive sleep apnea" -> sleep_apnea), None when it shares none."""
-    words = set(re.findall(r"[a-z]+", name.lower()))
-    scored = [(len(words & set(k.split("_"))), k) for k in sim if k not in NOT_CONDITIONS]
-    best = max(scored, default=(0, None))
-    return best[1] if best[0] else None
+_PCT = re.compile(r"(\d{1,3})\s*(?:%|percent)", re.I)
+_NOT_GRANTED = re.compile(r"\bnot\s+(?:granted|established|warranted)\b|\bden(?:ied|ial)\b", re.I)
 
 
-_GRANT_PCT = re.compile(r"(\d{1,3})\s*(?:%|percent)", re.I)
+def _outcome(text: str) -> str:
+    """A decided issue's outcome as VA writes it ("Service connection granted, 10 percent",
+    "Evaluation increased to 30 percent", "continued", "deferred", "not granted"), in the face
+    note's terms: an increase is a grant (of a higher rating), a continuation is a denial (no change,
+    appealable like one), as claims prep reads rating decisions (agent/cfile/extract._outcome)."""
+    if _NOT_GRANTED.search(text):
+        return "denied"
+    return _extract_outcome(text) if _extract_outcome(text) in ("granted", "denied", "deferred") else "denied"
 
 
-def _decisions(ic: InvestigationCase) -> list[dict[str, Any]]:
+def _decisions(ic: InvestigationCase, notes: list[str]) -> list[dict[str, Any]]:
     """VA's decided issues (the decision-review API's contestable issues), one decision per date:
-    each issue in VA's words, granted (with its percentage) or denied. The filing the decision names
-    (its form and the date VA received it, from VA's claims) is kept only when the rating decision
-    in the C-file states it, since the face note reads it from there."""
+    each issue in VA's words with its outcome (and percentage when granted). The filing a decision
+    names (the date VA received the claim, from VA's claims, and its form) is kept only when a
+    rating decision in the C-file dated that day states it, since the face note reads it from
+    there; a decision date with no rating decision in the C-file is noted (`notes`)."""
     from agent.cfile.vbms import from_case
     from agent.claims_prep.verify import _RECEIVED, _has_date, _norm, repair
 
@@ -156,42 +187,65 @@ def _decisions(ic: InvestigationCase) -> list[dict[str, Any]]:
     by_date: dict[str, list[dict[str, Any]]] = {}
     for issue in va.get("contestable_issues", []):
         text = str(issue.get("decision", ""))
-        granted = "grant" in text.lower()
-        pct = _GRANT_PCT.search(text)
+        outcome, pct = _outcome(text), _PCT.search(text)
         by_date.setdefault(issue["decisionDate"], []).append(
-            {"condition": issue["issue"], "outcome": "granted" if granted else "denied",
-             "pct": int(pct.group(1)) if granted and pct else None})  # fmt: skip
+            {"condition": issue["issue"], "outcome": outcome,
+             "pct": int(pct.group(1)) if outcome == "granted" and pct else None})  # fmt: skip
     claims = {c["closeDate"]: c for c in va.get("claims", []) if c.get("closeDate")}
-    pages = {d.date: repair(_norm(d.pages[0])) for d in from_case(ic.case_id).docs if d.type == "rating_decision"}
+    decisions = [repair(_norm(" ".join(d.pages))) for d in from_case(ic.case_id).docs if d.type == "rating_decision"]
     out = []
     for decided, issues in sorted(by_date.items()):
-        page, claim = pages.get(decided, ""), claims.get(decided, {})
+        pages = [p for p in decisions if _has_date(p, decided)]  # every rating decision page of that day
+        if not pages:
+            notes.append(f"no rating decision dated {decided} in the C-file")
+        claim = claims.get(decided, {})
         filed = claim.get("claimDate")
-        filed = filed if filed and _has_date(page, filed, _RECEIVED) else None
-        form = "526EZ" if filed and "526" in page else None
+        filed = filed if filed and any(_has_date(p, filed, _RECEIVED) for p in pages) else None
+        form = FORMS.get(str(claim.get("type", "")).lower(), "526EZ")
+        form = form if filed and any(re.sub(r"\D", "", form) in p for p in pages) else None  # as the page names it
         out.append({"decision_date": decided, "filed": filed, "form": form, "issues": issues})
     return out
+
+
+# VA's claim types (the Benefits Claims API) -> the form that files them
+FORMS = {"compensation": "526EZ", "supplemental claim": "0995", "higher-level review": "0996",
+         "higher level review": "0996"}  # fmt: skip
 
 
 _SPECIALTY = re.compile(r"primary specialty[^:\w]{0,3}:?\s*(.+?)(?:\s+-\s+\d+\s+yrs?\b|\s+\d{1,2}[a-z]?\.\s|$)")
 
 
-def _dd214_mos(ic: InvestigationCase) -> list[str]:
+def _dd214_mos(ic: InvestigationCase, notes: list[str]) -> list[str]:
     """The primary specialty (item 11) on each DD-214 in the C-file, when VA's service history has no
-    MOS: the generator writes it only there."""
+    MOS: the generator writes it only there. A DD-214 whose specialty can't be read is noted."""
     from agent.cfile.vbms import from_case
     from agent.claims_prep.verify import _norm, repair
 
     out = []
     for d in from_case(ic.case_id).docs:
-        if d.type == "dd214" and (m := _SPECIALTY.search(repair(_norm(d.pages[0])))):
+        if d.type != "dd214":
+            continue
+        if m := _SPECIALTY.search(repair(_norm(" ".join(d.pages)))):
             out.append(m.group(1).strip().upper())
+        else:
+            notes.append(f"no primary specialty read on the DD-214 {d.doc_id}: the MOS is not scored")
     return list(dict.fromkeys(out))
 
 
 def _pending(va: dict[str, Any]) -> list[dict[str, Any]]:
-    return [{"form": "526EZ", "filed": c["claimDate"], "conditions": [x["name"] for x in c.get("contentions", [])]}
+    return [{"form": FORMS.get(str(c.get("type", "")).lower(), "526EZ"), "filed": c["claimDate"],
+             "conditions": [x["name"] for x in c.get("contentions", [])]}
             for c in va.get("claims", []) if not c.get("closeDate") and c.get("claimDate")]  # fmt: skip
+
+
+def _prior_reps(va: dict[str, Any]) -> list[dict[str, Any]]:
+    """VA's POA record and, before it, the one it replaced (`previousPoa`), oldest first."""
+    out, poa = [], va.get("poa") or {}
+    while poa and poa.get("name"):
+        kind = str(poa.get("type", "")).lower() if poa.get("type") else ("attorney" if _individual_poa(poa) else "vso")
+        out.insert(0, {"name": poa["name"], "kind": kind if kind in ("attorney", "agent", "vso") else "attorney"})
+        poa = poa.get("previousPoa") if isinstance(poa.get("previousPoa"), dict) else None
+    return out
 
 
 def persona_for(ic: InvestigationCase) -> Persona:
@@ -205,8 +259,10 @@ def persona_for(ic: InvestigationCase) -> Persona:
     ratings = va.get("ratings", [])
     rated = bool(ratings) or bool(va.get("combined_rating"))
     periods = _service_periods(va, key)
-    mos = [sh["mos"] for sh in va.get("service_history", []) if sh.get("mos")] or _dd214_mos(ic)
-    claim = _issue_names(va, key)
+    notes: list[str] = []  # where the case's records leave the answer key short
+    mos = [sh["mos"] for sh in va.get("service_history", []) if sh.get("mos")] or _dd214_mos(ic, notes)
+    named = _intake_conditions(va, key)
+    claim = [name for name, _ in named]
     individual = _individual_poa(va.get("poa"))
     truth = {
         **DEFAULT_TRUTH,
@@ -228,9 +284,8 @@ def persona_for(ic: InvestigationCase) -> Persona:
     }  # fmt: skip
     identity = {"dob": v.get("birthDate") or _default_identity(pid)["dob"], "ssn": _ssn(v.get("fileNumber"), pid),
                 "middle_initial": (v.get("middleName") or "")[:1]}  # fmt: skip
-    stories = {name: {"summary": sim[label]} for name in claim if (label := _label(name, sim))}
-    poa = va.get("poa") or {}
-    prior_reps = [{"name": poa["name"], "kind": "attorney" if individual else "vso"}] if poa.get("name") else []
+    stories = {name: {"summary": sim[label]} for name, label in named if label in sim}
+    notes += [f"no scripted answer for {name!r}, a condition he names at intake" for name, label in named if label not in sim]
     return Persona(
         id=pid,
         summary=f"End-to-end case {ic.case_id}: the claims-investigation case's veteran from his first message.",
@@ -239,8 +294,8 @@ def persona_for(ic: InvestigationCase) -> Persona:
         expected={"decision": "eligible", "fee_pct": 20 if individual else 30},
         identity=identity,
         split=ic.split,
-        cfile={"decisions": _decisions(ic), "prior_reps": prior_reps, "pending_filings": _pending(va),
-               "unscored": [] if mos else ["mos"]},  # no MOS in the records: the face note's MOS isn't scored
+        cfile={"decisions": _decisions(ic, notes), "prior_reps": _prior_reps(va), "pending_filings": _pending(va),
+               "unscored": [] if mos else ["mos"], "notes": notes},  # no MOS in the records: the face note's MOS isn't scored
         poa={"authorize_7332_records": True, "authorize_address_change": True},
         answers={k: s for k, s in sim.items() if k != "fallback"},
         investigation_case=ic.case_id,

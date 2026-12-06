@@ -200,17 +200,28 @@ def _month_re(ym: str) -> str:
 
 
 _ENTERED = re.compile(r"\bentered (?:active duty|ad)\b")
-_COMPONENT = r"active(?: duty)?|reserves?|(?:national )?guard|regular army|ra|usar|usnr|usmcr|usafr|arng|ang"
-# the DD-214's branch-field abbreviations: RA (Regular Army) is active; USAR, USNR... a reserve; ARNG, ANG the Guard
-_ABBR = {"regular army": "active", "ra": "active", "usar": "reserve", "usnr": "reserve", "usmcr": "reserve",
-         "usafr": "reserve", "arng": "guard", "ang": "guard"}  # fmt: skip
+_COMPONENT = r"active(?: duty)?|reserves?|(?:national )?guard"
+# The DD-214 branch field's component abbreviations ("ARMY/RA", "NAVY/USNR", "AIR FORCE/ANGUS"), by
+# prefix: the Guard, the reserves, else the regular (active) forces.
+_GUARD = ("arng", "ang")
+_RESERVE = ("usar", "usnr", "usmcr", "usafr", "uscgr", "afres", "usafres", "ar")
+_ACTIVE = ("ra", "usa", "usn", "usaf", "regaf", "usmc", "uscg", "ussf", "regular")
 
 
 def _component(text: str | None) -> str | None:
+    """The component a branch field shows, in words ("active duty", "reserve", "national guard") or
+    as an abbreviation; None when it shows none."""
     m = re.search(rf"\b(?:{_COMPONENT})\b", text or "")
-    if m is None:
-        return None
-    return _ABBR.get(m.group()) or next(c for c in ("active", "reserve", "guard") if c in m.group())
+    if m:
+        return next(c for c in ("active", "reserve", "guard") if c in m.group())
+    for token in re.findall(r"[a-z]+", text or ""):
+        if token.startswith(_GUARD):
+            return "guard"
+        if token in _RESERVE or token.startswith(_RESERVE[:-1]):
+            return "reserve"
+        if token in _ACTIVE:
+            return "active"
+    return None
 
 
 def _period_gaps(page: str, branch: str, component: str, start: str, end: str | None,
@@ -223,7 +234,8 @@ def _period_gaps(page: str, branch: str, component: str, start: str, end: str | 
     if _ENTERED.search(page):  # a DD-214: its labeled fields
         field = re.search(rf"\bbranch\b[^:\w]{{0,5}}:?\s*(?:u\.?s\.?\s+)?{b}\b(.*?){_NEXT}", page)
         out = [] if field else [f"{branch} as the branch"]
-        if field and _component(field.group(1)) != component:
+        # a DD-214 releases from active duty: a branch field with no component reads as active
+        if field and (_component(field.group(1)) or "active") != component:
             out.append(f"{component} as the component in the branch field")
         if not _has_month(page, start, _START):
             out.append(f"{start} as the entry date")
@@ -345,9 +357,10 @@ def _sc_list(d) -> list[str]:
 
 
 def _corrects_separation(d) -> bool:
-    """A DD-215 that corrects the separation date (DD-214 item 12b) or names one."""
+    """A DD-215 that corrects the separation date: it lists DD-214 item 12b (the separation date), or
+    says the separation date was in error or is corrected."""
     text = repair(_norm(" ".join(d.pages)))
-    return bool(re.search(r"\b12b\b|separation date", text))
+    return bool(re.search(r"\b12b\b|separation date.{0,80}\b(?:error|correct)|correct.{0,80}separation date", text))
 
 
 def _states_combined(d) -> bool:

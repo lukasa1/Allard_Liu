@@ -91,10 +91,14 @@ _HEADINGS: list[tuple[str, tuple[str, ...]]] = [
     ("notification_letter", ("notification letter", "date of this letter", "we made a decision")),
     ("rating_decision", ("rating decision",)),
     ("poa_form", ("appointment of veterans service organization", "appointment of individual",
-                  "appointment of attorney", "claimant's representative", "21-22a", "21-22 ")),
+                  "appointment of attorney", "claimant's representative", "21-22a", "21-22")),
     ("claim_form", ("21-526", "21-0995", "20-0995", "20-0996", "10182", "application for disability")),
 ]  # fmt: skip
-HEADING_LINES = 3
+HEADING_LINES = 8  # a letterhead can run to several lines before the title and date
+# A form's number is its title only at the very top: further down, a letter or an agreement may name
+# the 21-22a or the 526EZ it is about.
+TITLE_LINES = 2
+FORM_TITLES = ("poa_form", "claim_form")
 # Without a heading match, the body: a claim form always names itself in its heading, so a body that
 # only mentions one is not a claim form.
 _BODY = [t for t in _TRIAGE if t[0] != "claim_form"]
@@ -115,24 +119,28 @@ _FOLDED = [(t, tuple(ocr_fold(p) for p in phrases)) for t, phrases in _HEADINGS]
 _SALUTATION = re.compile(r"^(?:dear|to whom)\b", re.IGNORECASE)
 
 
-def heading(text: str) -> str:
-    """A document's first lines, up to a letter's salutation ("Dear Mr. Doe:"): the body after it
-    may name forms the letter is only about."""
+def heading(text: str, n: int = HEADING_LINES) -> str:
+    """A document's first `n` lines, up to a letter's salutation ("Dear Mr. Doe:"): the body after
+    it may name forms the letter is only about."""
     lines = []
     for line in (raw.strip() for raw in text.splitlines()):
         if not line:
             continue
-        if _SALUTATION.match(line) or len(lines) == HEADING_LINES:
+        if _SALUTATION.match(line) or len(lines) == n:
             break
         lines.append(line)
     return "\n".join(lines)
 
 
 def triage(text: str) -> DocType:
-    head = ocr_fold(heading(text))
-    for doc_type, phrases in _FOLDED:
-        if any(p in head for p in phrases):
-            return doc_type  # type: ignore[return-value]
+    """The document's type: the heading phrase that comes first (a title precedes what the document
+    goes on to mention), else the body's patterns."""
+    heads = {n: ocr_fold(heading(text, n)) for n in {TITLE_LINES, HEADING_LINES}}
+    found = [(m.start(), i, doc_type) for i, (doc_type, phrases) in enumerate(_FOLDED) for p in phrases
+             if (m := re.search(rf"(?<![a-z0-9]){re.escape(p)}(?![a-z0-9])",
+                                heads[TITLE_LINES if doc_type in FORM_TITLES else HEADING_LINES]))]
+    if found:
+        return min(found)[2]  # type: ignore[return-value]
     body = text[:1500]
     for doc_type, pattern in _BODY:
         if pattern.search(body):

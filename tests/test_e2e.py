@@ -50,7 +50,9 @@ def test_a_case_becomes_a_persona_by_its_records_not_by_its_id():
     assert t.filed_before is True and t.prior_attorney is False  # a numeric POA code is an organization
     assert p.expected == {"decision": "eligible", "fee_pct": 30} and p.split == "dev"
     # he names at intake what he has a VA history for and still pursues: an increase and each review
-    assert len(t.claim_conditions) == 1 + sum(len(ids) for ids in key["reviews"].values())
+    increases = sum(spec["action"] == "INCREASE" for spec in key["primaries"].values())
+    assert len(t.claim_conditions) == increases + sum(len(ids) for ids in key["reviews"].values())
+    assert p.cfile["notes"] == []  # the records hold everything the key needs
     assert set(p.stories) == set(t.claim_conditions) and all(s["summary"] for s in p.stories.values())
     assert set(p.answers) == set(va["veteran_sim"]) - {"fallback"}
     assert t.mos and p.cfile["unscored"] == []  # the DD-214's specialty: the records carry no MOS
@@ -66,8 +68,8 @@ def test_the_persona_rules_are_general(monkeypatch):
     ic.va["service_history"][0]["service_type"] = "Reserve"
     ic.va["veteran"]["fileNumber"] = "C1234"
     ic.key["primaries"], ic.key["reviews"] = {}, {}
-    monkeypatch.setattr("agent.investigation.personas._dd214_mos", lambda ic: [])
-    monkeypatch.setattr("agent.investigation.personas._decisions", lambda ic: [])
+    monkeypatch.setattr("agent.investigation.personas._dd214_mos", lambda ic, notes: [])
+    monkeypatch.setattr("agent.investigation.personas._decisions", lambda ic, notes: [])
     p = persona_for(ic)
     t = p.truth
     assert (t.prior_attorney, t.prior_attorney_name, p.expected["fee_pct"]) == (True, "Pat Doe", 20)
@@ -75,6 +77,20 @@ def test_the_persona_rules_are_general(monkeypatch):
     assert t.service_periods[0].component == "reserve" and t.claim_conditions == [] and p.stories == {}
     assert p.identity["ssn"] != "C1234" and len(p.identity["ssn"]) == 11
     assert p.cfile["unscored"] == ["mos"] and p.split == "heldout"
+
+
+def test_outcomes_and_labels_follow_vas_words():
+    from agent.investigation.personas import _outcome, _review_label
+
+    assert [_outcome(t) for t in ("Service connection granted, 10 percent", "Evaluation increased to 30 percent",
+                                  "Evaluation continued at 20 percent", "Service connection not granted",
+                                  "Decision deferred", "Service connection denied")] == [
+        "granted", "granted", "denied", "denied", "deferred", "denied"]  # fmt: skip
+    labels = ["sleep_apnea", "hearing_loss", "ptsd", "tinnitus", "cervical_strain", "ankle"]
+    assert _review_label("obstructive sleep apnea", labels) == "sleep_apnea"
+    assert _review_label("bilateral hearing loss", labels) == "hearing_loss"
+    assert _review_label("posttraumatic stress disorder", labels) == "ptsd"
+    assert _review_label("lumbosacral strain", labels) is None  # shares a word with the neck: no guess
 
 
 def test_screening_settles_from_the_record():
