@@ -5,7 +5,8 @@
 One result directory per model (an `intake eval-investigation` run; its `--label` names it in the
 figures, else the model slug). Writes:
 
-  cost-breakdown.pdf   mean cost per completed case, stacked by agent, one bar per model
+  cost-breakdown.pdf   the agents' mean cost per case, stacked by agent, one bar per model (the
+                       simulated veteran is left out, as in accuracy-cost.pdf)
   accuracy-cost.pdf    pass^1 against the mean cost per case, one point per model
 
 Colors: the first three slots of a validated categorical palette (blue, orange, aqua), in a fixed
@@ -20,7 +21,7 @@ from pathlib import Path
 
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600"]  # fixed order, never cycled
 TEXT, TEXT_2, GRID = "#191919", "#666666", "#e6e6e6"
-AGENT_ORDER = ["investigation", "orchestrator", "simulator", "kb_search"]
+AGENT_ORDER = ["investigation", "orchestrator", "kb_search"]
 
 
 def load(dirs: list[Path]) -> list[dict]:
@@ -47,8 +48,8 @@ def _style(ax) -> None:
 def cost_breakdown(runs: list[dict], path: Path) -> None:
     import matplotlib.pyplot as plt
 
-    agents = [a for a in AGENT_ORDER if any(r["agg"]["cost_by_agent_usd"].get(a) for r in runs)]
-    agents += sorted({a for r in runs for a in r["agg"]["cost_by_agent_usd"]} - set(agents))
+    agents = [a for a in AGENT_ORDER if a != "simulator" and any(r["agg"]["cost_by_agent_usd"].get(a) for r in runs)]
+    agents += sorted({a for r in runs for a in r["agg"]["cost_by_agent_usd"]} - set(agents) - {"simulator"})
     fig, ax = plt.subplots(figsize=(3.4, 2.4))
     x = range(len(runs))
     bottom = [0.0] * len(runs)

@@ -9,7 +9,9 @@ case endpoint answers 503 with the same message. `intake serve --scripted` needs
 it plays one scripted case (agent/scripted/demo.py) on the same runtime with no model.
 
 The demo plays one synthetic test veteran, live or scripted: Hector Alvarez (recent_decision; its
-synthetic C-file is what claims prep pulls). Chat as the veteran. Agents reach the page only through the outbox, which the page polls
+synthetic C-file is what claims prep pulls). Live, it can also open a claims-investigation case
+(agent/data/investigation_cases): the case starts at stage 5, with intake's filings done, and the
+orchestrator hands it to claims investigation; the staff panel approves or returns its drafts. Chat as the veteran. Agents reach the page only through the outbox, which the page polls
 (GET /api/cases/<id>/updates?since=<seq>), so a reply from a background turn (the orchestrator's
 wake, claims prep's return, pass 2's first question) shows up without the veteran typing.
 
@@ -37,6 +39,8 @@ from agent import config
 from agent.casefile import STAGE_NAMES, CaseFile
 from agent.ingest import redact_chat
 from agent.intake import documents
+from agent.investigation import agent as inv_agent
+from agent.investigation.cases import case_ids, load_case
 from agent.personas import get_persona
 from agent.runtime import Runtime, make_runtime
 from agent.scripted.demo import (
@@ -136,15 +140,30 @@ def get_config(rt: MaybeRuntime):
            "scripted": scripted()}  # fmt: skip
     p = get_persona(DEMO_PERSONA)
     out["personas"] = [{"id": p.id, "name": p.display_name, "summary": p.summary}]
+    out["investigation_cases"] = [] if scripted() else [_icase_summary(i) for i in case_ids()]
     return out
 
 
+def _icase_summary(case_id: str) -> dict:
+    v = load_case(case_id).va["veteran"]
+    return {"id": case_id, "name": f"{v['firstName']} {v['lastName']}",
+            "summary": "Claims investigation: intake is done; review the C-file, confirm each claim, file."}  # fmt: skip
+
+
 class NewCase(BaseModel):
-    persona_id: str
+    persona_id: str | None = None
+    investigation_case: str | None = None
 
 
 @app.post("/api/cases")
 def new_case(body: NewCase, rt: Live):
+    if body.investigation_case is not None:
+        if scripted():
+            raise HTTPException(409, "The scripted demo plays the intake case only.")
+        if body.investigation_case not in case_ids():
+            raise HTTPException(404, f"no investigation case {body.investigation_case!r}")
+        case = inv_agent.imported_case(load_case(body.investigation_case))
+        return {"case_id": rt.import_case(case, "subagent_result", inv_agent.INTAKE_DONE, actor="intake").case_id}
     if body.persona_id != DEMO_PERSONA:
         raise HTTPException(404, f"the demo plays {DEMO_PERSONA!r} only")
     if scripted():  # one case at a time: a new case starts the story over
@@ -204,6 +223,14 @@ def suggest(case_id: str, rt: Live):
         raise HTTPException(409, f"Wait: {running} is still working.")
     if scripted():  # the story's line for the reply last shown; none once the chat left the script
         return {"text": _scripted_line(rt, case_id)}
+    if case.investigation_case:  # the eval's topic veteran: the case's scripted answers, no model
+        from intake_eval.investigation_veteran import TopicVeteran
+
+        chat = [e.data for e in rt.store.events(case_id, types=("message",))]
+        last_vet = max((i for i, m in enumerate(chat) if m["from"] == "veteran"), default=-1)
+        unread = "\n\n".join(m["text"] for m in chat[last_vet + 1:] if m.get("to") == "veteran")
+        done = case.parked or case.investigation.filed
+        return {"text": TopicVeteran(load_case(case.investigation_case)).respond(unread) if unread and not done else ""}
     sim = DSPySimulator(get_persona(case.persona_id), simulator_lm())
     unread = load_chat(sim, [e.data for e in rt.store.events(case_id, types=("message",))])
     return {"text": sim.respond(unread or "(The assistant is waiting for you.)")}
@@ -225,7 +252,15 @@ def character(case_id: str, rt: Live):
     from intake_eval.runner import SECURE_FIELDS, secure_form_values
     from intake_eval.simulator import character_card
 
-    persona = get_persona(_case(rt, case_id).persona_id)
+    case = _case(rt, case_id)
+    if case.investigation_case:
+        ic = load_case(case.investigation_case)
+        v = ic.va["veteran"]
+        rows = [[k.replace("_", " "), line] for k, line in ic.va["veteran_sim"].items()]
+        return {"name": f"{v['firstName']} {v['lastName']}", "secure": {},
+                "summary": "Intake is done. Claims investigation will ask you about your address and each condition.",
+                "sections": [{"title": "What you say about each topic", "rows": rows}]}  # fmt: skip
+    persona = get_persona(case.persona_id)
     return {"name": persona.display_name, "summary": persona.summary, "sections": character_card(persona),
             "secure": secure_form_values(persona, list(SECURE_FIELDS))}  # fmt: skip
 
@@ -322,6 +357,34 @@ def countersign(case_id: str, rt: Live):
     return {"countersigned": list(FORMS)}
 
 
+class ReturnNote(BaseModel):
+    note: str
+
+
+@app.post("/api/cases/{case_id}/approve")
+def approve_filings(case_id: str, rt: Live):
+    """The attorney approves claims investigation's drafts as they stand."""
+    _case(rt, case_id)
+    try:
+        inv_agent.approve(rt, case_id, by=STAFF)
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from e
+    return {"approved": True}
+
+
+@app.post("/api/cases/{case_id}/return")
+def return_filings(case_id: str, body: ReturnNote, rt: Live):
+    """The attorney sends the drafts back with a note."""
+    _case(rt, case_id)
+    if not body.note.strip():
+        raise HTTPException(400, "say what to change")
+    try:
+        inv_agent.return_drafts(rt, case_id, by=STAFF, note=body.note.strip())
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from e
+    return {"returned": True}
+
+
 @app.get("/api/cases/{case_id}/documents/{form}.pdf")
 def pdf(case_id: str, form: str, rt: Live):
     """The form's latest version: the draft, the veteran-signed PDF, or the countersigned one."""
@@ -371,5 +434,17 @@ def panel(case_id: str, rt: Live):
                  "prefill_done": case.prep.prefill_done, "done": case.prep.done},
         "face_note": case.prep.face_note.splitlines() if case.prep.face_note else [],
         "cost": {"by_agent": costs, "total": round(sum(costs.values()), 6)},
-        "can_countersign": case.side_state == "waiting_on_attorney",
+        "can_countersign": case.side_state == "waiting_on_attorney" and case.owner == "intake",
+        "investigation": _investigation(case),
+        "can_approve": case.investigation.approval == "pending" and case.owner == "investigation",
     }  # fmt: skip
+
+
+def _investigation(case: CaseFile) -> dict:
+    inv = case.investigation
+    return {"available": bool(case.investigation_case), "pages_read": len(inv.pages_read),
+            "findings": [{k: f[k] for k in ("id", "condition", "proposal", "secondary_to", "pages", "reason")}
+                         for f in inv.findings],
+            "confirmations": [{k: c.get(k) for k in ("id", "item", "wants", "address", "source")} for c in inv.confirmations],
+            "drafts": inv_agent.drafts_summary(inv.drafts).splitlines() if inv.drafts else [],
+            "approval": inv.approval, "approval_note": inv.approval_note, "filed": inv.filed}  # fmt: skip

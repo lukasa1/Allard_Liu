@@ -38,7 +38,7 @@ web chat / cards / staff panel ──▶ runtime (agent/runtime.py) ──▶ co
 | 2 Account opening (pass 1) | intake | every screening field answered or unknown, no stop rule fired |
 | 3 Filed (pass 1 ends) | intake → orchestrator | 21-22a submitted **and** intent to file filed (the fee agreement goes to OGC in the same turn; a 30-day task tracks it) |
 | 4 C-file requested | claims prep, then intake pass 2 | only by the orchestrator's `run_prep` handoff |
-| 5 Gaps closed: **ready for attorney review** (the demo's end) | claims investigation (when the case has its C-file and VA records loaded) | claims prep done and every pass-2 field filled or unknown |
+| 5 Gaps closed: **ready for attorney review** (the intake demo's end) | claims investigation (when the case has its C-file and VA records loaded) | claims prep done and every pass-2 field filled or unknown |
 | 6 Claims filed: ready for case management | — | claims investigation filed what the attorney approved (only through the orchestrator's `run_investigation` handoff at stage 5) |
 
 Side states, entered only through the guard: `waiting_on_veteran`, `waiting_on_attorney` (the
@@ -77,7 +77,7 @@ refused move is logged and its reason goes back to the model.
 | Orchestrator | `run_intake`, `run_prep`, `run_investigation`, `move_stage`, `staff_task` |
 | Intake | `kb_search`, `crisis_to_person`, `to_person`, `get_case`, `record_answer`, `fill_pdf`, `request_secure_info`, `update_draft`, `get_signature`, `submit_va`, `efax_ogc` |
 | Claims prep | `pull_cfile`, `list_docs`, `read_pages`, `search`, `record_facts`, `prefill`, `render`, `verify` |
-| Claims investigation | `va_lookup`, `search_cfile`, `read_pages`, `record_findings`, `record_confirmations`, `draft_526`, `draft_review`, `discard_draft`, `request_approval`, `submit_filings` |
+| Claims investigation | `kb_search`, `crisis_to_person`, `to_person`, `va_lookup`, `search_cfile`, `read_pages`, `record_findings`, `record_confirmations`, `draft_526`, `draft_review`, `discard_draft`, `request_approval`, `submit_filings` |
 | Support | `kb_search`, `crisis_to_person`, `get_case`, `log_event`, `flag_orchestrator`, `escalate` |
 
 Context per turn: the orchestrator sees the case file and the last 10 events (never a transcript
@@ -207,11 +207,16 @@ messages. Its four skills (`which-conditions`, `pick-appeal-lane`, `confirm-with
   first, with snippets) and read ten pages at a time.
 - **Guards (code):** a finding may cite only pages read; a confirmation is recorded only on a
   turn that answers a veteran message, which is kept verbatim as its source; every NEW, INCREASE
-  and SECONDARY condition, every review issue and the mailing address point to a confirmation in
-  which the veteran said yes; drafts pass VA's format check before they are kept; nothing is filed
-  before the attorney approves, and the approval is tied to a fingerprint of the drafts (a change
-  needs a new approval); a higher-level review takes no new evidence. The 21-22a and the intent to
-  file are intake's: claims investigation has no tool to file them.
+  and SECONDARY condition, every review issue and the mailing address point to their own
+  confirmation in which the veteran said yes. That a confirmation is about the item that points to
+  it is the model's reading of the veteran's words, which code can't check: the approval request
+  shows the attorney each drafted item beside its confirmation and the veteran's own message.
+  Drafts pass VA's format check before they are kept; nothing is filed before the attorney
+  approves, and the approval is tied to a fingerprint of the drafts (a change needs a new
+  approval); filing is all or nothing; a higher-level review takes no new evidence. The 21-22a and
+  the intent to file are intake's: claims investigation has no tool to file them. Crisis language
+  or a request for a person that code's checks miss goes through the same backstops intake has
+  (`crisis_to_person`, `to_person`), and general questions through `kb_search`.
 - **Turns:** 40 steps / 900 s. A turn that asks the veteran something, or leaves the drafts with
   the attorney, waits; one that ends with nothing to wait for (the file review ran out of steps) is
   continued, up to 5 turns in a row (the count starts over at each veteran message), then the case
@@ -219,7 +224,7 @@ messages. Its four skills (`which-conditions`, `pick-appeal-lane`, `confirm-with
 - **Stop rule:** the 526EZ is filed (stage 6), or the case is parked. It hands back to the
   orchestrator with a `SubagentResult`.
 - **The attorney** approves (`approve`) or returns the drafts with a note (`return_drafts`), as
-  staff actions.
+  staff actions: the demo's staff panel has both buttons; the eval's simulated attorney approves.
 
 ## Built on
 
@@ -283,11 +288,13 @@ steps (`runner.py`).
   result. The simulated veteran (`investigation_veteran.py`) gives the case's scripted answer for
   each topic a message names (a vague message gets a vague answer); `--veteran llm` has the
   simulator model play the same answers. A simulated attorney approves every draft sent for
-  approval. `investigation_score.py` scores what VA received, with the checks of the course task's
+  approval. The 21-22a and intent-to-file checks always pass here, so the report's check counts
+  leave them out (the reward is the course verifier's). `investigation_score.py` scores what VA received, with the checks of the course task's
   verifier generalized to any key: the reward is 1 only if every check passes; condition recall and
   precision, action-type accuracy, review-lane accuracy, the address, the service period and the
   facts only the veteran holds (the new address, the conditions declined) are reported beside it,
-  with cost, model calls and turn latency from the traces. `tests/test_investigation_score.py`
+  with cost, model calls and turn latency from the traces, and each failure by kind for the error
+analysis (`investigation_errors.py` tallies them across runs). `tests/test_investigation_score.py`
   runs the scorer on correct filings formatted differently (1) and on plausible wrong ones (0).
 - **Persona question** (`asks_question_mid_intake`): an LLM judge (`intake_eval/judge.py`) grades
   intake's answer against the persona's answer key.
@@ -353,7 +360,8 @@ agent/        runtime, harness, orchestrator, stages, casefile, store, traces, i
 poa_skill/    21-22a and fee agreement: vault, documents, PDF fill and signing
 demo/         app.py (FastAPI) and static/app.html
 intake_eval/  simulator, runner, scoring, evaluate (report), judge (LLM judge), support eval;
-              investigation_eval, investigation_score, investigation_veteran, import_case, figures
+              investigation_eval, investigation_score, investigation_veteran, investigation_errors,
+              import_case, figures
 tests/        fixtures, tests
 ```
 

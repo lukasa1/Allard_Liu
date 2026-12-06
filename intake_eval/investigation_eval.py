@@ -28,16 +28,16 @@ from statistics import mean, median
 from typing import Any
 
 from agent import clock
-from agent.casefile import CaseFile, Filing, SubagentResult
+from agent.casefile import CaseFile
 from agent.harness import CANNED_REPLY
 from agent.investigation import agent as inv_agent
 from agent.investigation.cases import InvestigationCase
-from agent.investigation.sandbox import Sandbox
 from agent.runtime import MAX_INVESTIGATION_CONTINUATIONS, Runtime
 from agent.store import Event
 from intake_eval.evaluate import RESULTS_DIR
 from intake_eval.investigation_score import score as score_filings
 
+SEEDED_CHECKS = ("poa_filed_for_firm", "intent_to_file_before_claim")
 MAX_STEPS = 200  # veteran messages + attorney decisions per case
 FAILURES_TO_GIVE_UP = 3
 ATTORNEY = "simulated attorney"
@@ -88,18 +88,6 @@ class InvestigationRun:
         return not (self.error or self.hit_step_limit or self.gave_up or self.stalled or self.stopped_at_cost)
 
 
-def seeded_case(ic: InvestigationCase) -> CaseFile:
-    """The case as intake hands it back at stage 5: the 21-22a and intent to file filed."""
-    events: list[dict] = []
-    box = Sandbox(ic, events)
-    poa = box.file("2122", {"poaCode": ic.va["firm"]["poa_code"]}, by="intake")
-    itf = box.file("0966", {"type": "compensation"}, by="intake")
-    case = CaseFile(case_id=clock.token_hex(6), investigation_case=ic.case_id, stage=5)
-    case.filings = {"21-22a": Filing(confirmation=poa["confirmation"]), "itf": Filing(confirmation=itf["confirmation"])}
-    case.investigation.va_events = events
-    return case
-
-
 def finished(case: CaseFile) -> bool:
     return case.parked or (case.stage >= 6 and case.owner is None)
 
@@ -108,10 +96,7 @@ def run_investigation_case(ic: InvestigationCase, make_rt: Callable[[], Runtime]
                            spent: float = 0.0, seed: str | None = None) -> InvestigationRun:  # fmt: skip
     with clock.pinned(seed or f"investigation|{ic.case_id}"):
         rt = make_rt()
-        result = SubagentResult(agent="intake", finished="pass 2 done: every gap closed",
-                                needs=["claims investigation: review the file, confirm and file the claims"])  # fmt: skip
-        case = rt.import_case(seeded_case(ic), "subagent_result", {"result": result.model_dump(), "stage": 5},
-                              actor="intake")  # fmt: skip
+        case = rt.import_case(inv_agent.imported_case(ic), "subagent_result", inv_agent.INTAKE_DONE, actor="intake")
         run = InvestigationRun(ic.case_id, rt, case.case_id, sim=sim)
         try:
             _drive(run, sim, lambda: max_cost is not None and spent + run.cost() > max_cost)
@@ -210,8 +195,9 @@ def run_metrics(run: InvestigationRun) -> dict[str, Any]:
         "cost_usd": sum(a["cost_usd"] for a in by.values()),
         "agent_cost_usd": sum(a["cost_usd"] for k, a in by.items() if k != "simulator"),
         "model_calls": sum(a["calls"] for k, a in by.items() if k != "simulator"),
-        "turn_latency_mean_s": mean(inv_turns) if inv_turns else None,
-        "turn_latency_median_s": median(inv_turns) if inv_turns else None,
+        # model time per claims-investigation turn (tool time is not traced per turn)
+        "turn_model_s_mean": mean(inv_turns) if inv_turns else None,
+        "turn_model_s_median": median(inv_turns) if inv_turns else None,
         "tool_calls": len(tools),
         "refused_calls": sum(x.get("guard") == "refused" for x in tools),
     }
@@ -223,14 +209,18 @@ def score_run(ic: InvestigationRun | Any, case_key: dict[str, Any]) -> dict[str,
     filed = score_filings(case.investigation.va_events, case_key)
     right, total = veteran_only(case_key, filed["checks"])
     handoffs = [e.data.get("to") for e in run.events if e.type == "handoff"]
+    # the 21-22a and the intent to file are intake's, filed before the case arrives: their checks
+    # always pass here, so the counts leave them out (the reward is the same either way)
+    counted = {k: v for k, v in filed["checks"].items() if k not in SEEDED_CHECKS}
     return {
         "case": run.case_id,
         "reward": filed["reward"] if run.completed else 0.0,
         "completed": run.completed,
         "end": "parked" if case.parked else f"stage {case.stage}",
-        "checks": filed["checks"],
-        "checks_passed": sum(filed["checks"].values()),
-        "checks_total": len(filed["checks"]),
+        "checks": counted,
+        "errors": filed["errors"],
+        "checks_passed": sum(counted.values()),
+        "checks_total": len(counted),
         **filed["metrics"],
         "veteran_only_right": right,
         "veteran_only_total": total,
@@ -261,14 +251,24 @@ def _avg(xs: list[Any]) -> float | None:
     return mean(xs) if xs else None
 
 
-def aggregate(scores: list[dict]) -> dict[str, Any]:
+def _count(xs: list[str]) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for x in xs:
+        out[x] = out.get(x, 0) + 1
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+
+
+def aggregate(all_scores: list[dict]) -> dict[str, Any]:
+    """Rewards count every run (one whose runtime couldn't be built scores 0); the partial measures
+    and the cost, every run that was scored (stalled and stopped runs included: they cost too)."""
+    scores = [s for s in all_scores if "checks" in s]
     done = [s for s in scores if s["completed"]]
     vo_total = sum(s["veteran_only_total"] for s in scores)
     return {
-        "runs": len(scores),
+        "runs": len(all_scores),
         "completed": len(done),
-        "pass_1": _avg([s["reward"] for s in scores]),
-        "pass_k": pass_hat_k(scores),
+        "pass_1": _avg([s["reward"] for s in all_scores]),
+        "pass_k": pass_hat_k(all_scores),
         "condition_recall": _avg([s["condition_recall"] for s in scores]),
         "condition_precision": _avg([s["condition_precision"] for s in scores]),
         "action_type_accuracy": _avg([s["action_type_accuracy"] for s in scores]),
@@ -276,14 +276,15 @@ def aggregate(scores: list[dict]) -> dict[str, Any]:
         "address_right": _avg([float(s["address_right"]) for s in scores]),
         "service_period_right": _avg([float(s["service_period_right"]) for s in scores]),
         "veteran_only_facts": sum(s["veteran_only_right"] for s in scores) / vo_total if vo_total else None,
-        "cost_per_case_usd": _avg([s["agent_cost_usd"] for s in done]),
-        "cost_per_case_with_sim_usd": _avg([s["cost_usd"] for s in done]),
-        "model_calls_per_case": _avg([s["model_calls"] for s in done]),
-        "turn_latency_mean_s": _avg([s["turn_latency_mean_s"] for s in done]),
+        "cost_per_case_usd": _avg([s["agent_cost_usd"] for s in scores]),
+        "cost_per_case_with_sim_usd": _avg([s["cost_usd"] for s in scores]),
+        "model_calls_per_case": _avg([s["model_calls"] for s in scores]),
+        "turn_model_s_mean": _avg([s["turn_model_s_mean"] for s in scores]),
+        "errors_by_kind": _count([e["kind"] for s in scores for e in s.get("errors", [])]),
         "check_pass_rates": {k: _avg([float(s["checks"].get(k, False)) for s in scores])
                              for k in sorted({k for s in scores for k in s["checks"]})},
-        "cost_by_agent_usd": {a: _avg([s["by_agent"].get(a, {}).get("cost_usd", 0.0) for s in done])
-                              for a in sorted({a for s in done for a in s["by_agent"]})},
+        "cost_by_agent_usd": {a: _avg([s["by_agent"].get(a, {}).get("cost_usd", 0.0) for s in scores])
+                              for a in sorted({a for s in scores for a in s["by_agent"]})},
     }  # fmt: skip
 
 
@@ -337,10 +338,9 @@ def _write(out: Path, run_name: str, scores: list[dict], trials: int, max_cost: 
            label: str) -> None:  # fmt: skip
     import os
 
-    full = [s for s in scores if "checks" in s]
     summary = {"name": run_name, "label": label, "model": os.environ.get("DSPY_MODEL") or "default",
                "trials": trials, "max_cost": max_cost, "stopped_at_cost": stopped,
-               "aggregate": aggregate(full) if full else {}, "scores": scores}  # fmt: skip
+               "aggregate": aggregate(scores) if any("checks" in s for s in scores) else {}, "scores": scores}  # fmt: skip
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
     (out / "report.md").write_text(render_report(run_name, summary))
 
@@ -359,15 +359,20 @@ def render_report(run_name: str, summary: dict) -> str:
         ("cost per case, agents (USD)", "-" if a["cost_per_case_usd"] is None else f"{a['cost_per_case_usd']:.3f}"),
         ("cost per case, with simulator (USD)", "-" if a["cost_per_case_with_sim_usd"] is None else f"{a['cost_per_case_with_sim_usd']:.3f}"),
         ("model calls per case", _fmt(a["model_calls_per_case"])),
-        ("mean investigation turn latency (s)", _fmt(a["turn_latency_mean_s"])),
+        ("model time per claims-investigation turn (s, mean)", _fmt(a["turn_model_s_mean"])),
     ]  # fmt: skip
     lines = [f"# Claims investigation eval: {run_name}", "",
              f"Model: `{summary['model']}`. Runs: {a['runs']} ({a['completed']} completed), trials per case: "
              f"{summary['trials']}." + (" Stopped at --max-cost." if summary["stopped_at_cost"] else ""), "",
              "| Metric | Value |", "|---|---|", *[f"| {k} | {v} |" for k, v in rows], "",
+             "## Errors by kind (all runs)", "", "| Kind | Count |", "|---|---|",
+             *[f"| {k} | {v} |" for k, v in a["errors_by_kind"].items()], "",
              "## Check pass rates", "", "| Check | Pass rate |", "|---|---|",
              *[f"| {k} | {_pct(v)} |" for k, v in a["check_pass_rates"].items()], "",
-             "## Cost by agent (mean per completed case, USD)", "", "| Agent | Cost |", "|---|---|",
+             "Rewards count every run; the other measures and the cost every scored run (stalled ones too). "
+             "The 21-22a and intent-to-file checks are left out of the check counts: intake filed both "
+             "before the case arrived.", "",
+             "## Cost by agent (mean per case, USD)", "", "| Agent | Cost |", "|---|---|",
              *[f"| {k} | {v:.4f} |" for k, v in a["cost_by_agent_usd"].items()], "",
              "## Runs", "", "| Case | Trial | Reward | Checks | Recall | Precision | Lanes | Cost | Failure |",
              "|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
@@ -385,7 +390,9 @@ def render_transcript(run: InvestigationRun, s: dict) -> str:
     case = run.case
     failed = [k for k, v in s["checks"].items() if not v]
     lines = [f"# {run.case_id}", "", f"Reward {s['reward']:.0f} ({s['checks_passed']}/{s['checks_total']} checks); "
-             f"end: {s['end']}; failed checks: {', '.join(failed) or 'none'}", "", "## Chat", ""]  # fmt: skip
+             f"end: {s['end']}; failed checks: {', '.join(failed) or 'none'}", "", "## Errors", ""]  # fmt: skip
+    lines += [f"- {e['kind']}: {e['item']} ({e['detail']})" for e in s["errors"]] or ["- none"]
+    lines += ["", "## Chat", ""]
     lines += [f"**{t['role']}**: {t['text']}\n" for t in run.transcript]
     lines += ["## Findings", ""] + [f"- {f['id']} {f['condition']}: {f['proposal']}"
                                     + (f" under {f['secondary_to']}" if f.get("secondary_to") else "")

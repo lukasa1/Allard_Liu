@@ -12,7 +12,7 @@ from agent.investigation import agent as inv
 from agent.investigation.cases import load_case
 from agent.scripted.investigation import oracle_calls, script
 from agent.scripted.lm import call, final
-from intake_eval.investigation_eval import aggregate, run_investigation_case, score_run, seeded_case
+from intake_eval.investigation_eval import aggregate, run_investigation_case, score_run
 from intake_eval.investigation_veteran import TopicVeteran
 
 CASE = "delgado"
@@ -28,7 +28,7 @@ def handed(rt, lm, ic, first=()):
     """A case at stage 5 that the orchestrator hands to claims investigation; its first turn ran."""
     lm.turn("orchestrator", call("run_investigation", goal=GOAL), final())
     lm.turn("investigation", *first, final(reply="What is your current mailing address?"))
-    case = rt.import_case(seeded_case(ic), "subagent_result", {"result": {"finished": "pass 2 done"}, "stage": 5},
+    case = rt.import_case(inv.imported_case(ic), "subagent_result", {"result": {"finished": "pass 2 done"}, "stage": 5},
                           actor="intake")  # fmt: skip
     rt.wait_until_idle()
     return case.case_id
@@ -156,7 +156,7 @@ def test_a_review_that_stops_early_is_continued_then_goes_to_a_person(rt, lm, ic
     lm.turn("orchestrator", call("run_investigation", goal=GOAL), final())
     for _ in range(6):  # the first turn and five continuations, none asks the veteran anything
         lm.turn("investigation", call("va_lookup", what="claims"), final())
-    case = rt.import_case(seeded_case(ic), "subagent_result", {"result": {"finished": "pass 2"}, "stage": 5},
+    case = rt.import_case(inv.imported_case(ic), "subagent_result", {"result": {"finished": "pass 2"}, "stage": 5},
                           actor="intake")  # fmt: skip
     rt.wait_until_idle()
     case = rt.store.get_case(case.case_id)
@@ -193,5 +193,37 @@ def test_the_runner_drives_and_scores_the_scripted_oracle(tmp_path, lm, ic):
     assert s["veteran_only_right"] == s["veteran_only_total"] >= 2  # the new address and a declined condition
     assert s["model_calls"] > 0 and s["by_agent"]["investigation"]["calls"] > 0
     assert s["findings"] == len(ic.oracle["526"]["disabilities"]) and s["veteran_replies"] == 1
+    assert "poa_filed_for_firm" not in s["checks"] and s["checks_passed"] == s["checks_total"]  # intake's, seeded
     a = aggregate([s, {**s, "reward": 0.0, "trial": 2}])
     assert a["pass_1"] == 0.5 and a["pass_k"] == 0.0
+    broken = {"case": "other", "reward": 0.0, "completed": False, "failure": "runtime not built"}
+    a = aggregate([s, broken])
+    assert a["pass_1"] == 0.5 and a["runs"] == 2 and a["condition_recall"] == 1  # counted in the reward only
+
+
+def test_each_confirmation_backs_one_item_and_the_attorney_sees_the_veteran_s_words(rt, lm, ic):
+    cid = handed(rt, lm, ic)
+    calls = oracle_calls(ic)
+    reuse = copy.deepcopy(calls[1])
+    reuse.args["disabilities"][1]["confirmation"] = reuse.args["disabilities"][0]["confirmation"]
+    lm.turn("investigation", calls[0], reuse, *calls[1:], final(reply="Sent to the attorney."))
+    rt.message(cid, "915 Mesquite Hollow Dr, Georgetown, TX 78626. Yes to all.")
+    rt.wait_until_idle()
+    case = rt.store.get_case(cid)
+    first = [t for t in rt.harness.traces.read(cid) if t["kind"] == "tool" and t["tool"] == "draft_526"][0]
+    assert "already backs" in str(first.get("result") or first.get("output"))
+    assert case.investigation.approval == "pending"  # the corrected draft went through
+    backing = events(rt, cid, "approval_requested")[-1].data["backing"]
+    assert len(backing) == len(case.investigation.confirmations)
+    assert all("the veteran said: '915 Mesquite" in line for line in backing)
+
+
+def test_crisis_language_reaching_investigation_goes_to_a_person(rt, lm, ic):
+    cid = handed(rt, lm, ic)
+    lm.turn("investigation", call("crisis_to_person", reason="tired of being alive"), final(reply="Next question?"))
+    lm.turn("orchestrator", final())
+    rt.message(cid, "Honestly I'm tired of being alive. Yes to the knee.")
+    rt.wait_until_idle()
+    case = rt.store.get_case(cid)
+    assert case.side_state == "needs_human" and case.owner is None
+    assert "Next question?" not in [t for _, t in messages(rt, cid)]

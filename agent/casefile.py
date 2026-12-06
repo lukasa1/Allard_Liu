@@ -107,6 +107,7 @@ class InvestigationState(BaseModel):
     findings: list[dict[str, Any]] = Field(default_factory=list)  # the file review, each with its pages
     confirmations: list[dict[str, Any]] = Field(default_factory=list)  # the veteran's yes / no, verbatim
     drafts: dict[str, dict[str, Any]] = Field(default_factory=dict)  # "526" | "0995" | "0996" -> VA body
+    backing: dict[str, dict[str, str]] = Field(default_factory=dict)  # per draft: item -> the confirmation id it points to
     approval: Literal["none", "pending", "approved", "returned"] = "none"
     approval_note: str | None = None  # the attorney's note when the drafts came back
     approved_drafts: str | None = None  # fingerprint of the drafts the attorney approved

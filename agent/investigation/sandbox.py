@@ -85,6 +85,8 @@ class Sandbox:
     # ------------------------------------------------------------------ validation (format only)
 
     def validate_526(self, body: dict[str, Any]) -> list[str]:
+        if not isinstance(body, dict):
+            return ["body must be a JSON object"]
         errors: list[str] = []
         disability_ids = {d["id"] for d in self.va["disabilities"]}
         rated_ids = {r["rated_disability_id"] for r in self.va["ratings"]}
@@ -109,6 +111,11 @@ class Sandbox:
             errors.append("disabilities must contain at least one item")
         for i, item in enumerate(items):
             where = f"disabilities[{i}]"
+            if not isinstance(item, dict):
+                errors.append(f"{where} must be an object")
+                continue
+            if not isinstance(item.get("name"), str) or not item["name"].strip():
+                errors.append(f"{where}.name is required")
             action = item.get("disabilityActionType")
             if action not in ("NEW", "INCREASE", "NONE"):
                 errors.append(f"{where}.disabilityActionType must be NEW, INCREASE or NONE")
@@ -122,6 +129,13 @@ class Sandbox:
                 if s not in specials:
                     errors.append(f"{where}.specialIssues: {s!r} is not a special issue name")
             for j, sec in enumerate(item.get("secondaryDisabilities") or []):
+                if not isinstance(sec, dict):
+                    errors.append(f"{where}.secondaryDisabilities[{j}] must be an object")
+                    continue
+                if sec.get("disabilityActionType") != "SECONDARY":
+                    errors.append(f"{where}.secondaryDisabilities[{j}].disabilityActionType must be SECONDARY")
+                if not isinstance(sec.get("name"), str) or not sec["name"].strip():
+                    errors.append(f"{where}.secondaryDisabilities[{j}].name is required")
                 if sec.get("classificationCode") not in disability_ids:
                     errors.append(f"{where}.secondaryDisabilities[{j}].classificationCode must be an id from the "
                                   "disabilities list")  # fmt: skip

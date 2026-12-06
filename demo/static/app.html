@@ -48,7 +48,7 @@
   .err { color:var(--warn); font-size:12px; }
   canvas.pad { width:100%; height:150px; border:1px dashed var(--muted); border-radius:8px; touch-action:none; }
   .sigmode { display:flex; gap:4px; margin:4px 0 8px; }
-  .sigmode[hidden] { display:none; }
+  .sigmode[hidden], #pdf[hidden], #docrow[hidden] { display:none; }
   .sigmode button { padding:4px 12px; font-size:13px; }
   .sigmode button:not(.on) { background:#fff; color:var(--ink); }
   .sigtype { margin-bottom:8px; }
@@ -115,7 +115,7 @@
     </div>
     <div class="pane on" id="pane-attorney">
       <div class="staff" id="staff"><b>Attorney</b> <span class="muted">(the presenter plays the attorney)</span><p class="muted">No documents yet.</p></div>
-      <div><button class="ghost" data-doc="21-22a">VA Form 21-22a</button> <button class="ghost" data-doc="fee_agreement">Fee agreement</button> <span class="muted" id="docmeta">No document yet.</span></div>
+      <div id="docrow"><button class="ghost" data-doc="21-22a">VA Form 21-22a</button> <button class="ghost" data-doc="fee_agreement">Fee agreement</button> <span class="muted" id="docmeta">No document yet.</span></div>
       <iframe id="pdf" title="Document"></iframe>
     </div>
     <div class="pane" id="pane-case"><p class="muted">The stage, the orchestrator's decisions, filings, tasks, support and cost appear here.</p></div>
@@ -128,7 +128,7 @@
 const $ = (s, el = document) => el.querySelector(s);
 const log = $("#log");
 const FORM = {"21-22a": "VA Form 21-22a", fee_agreement: "fee agreement"};
-const STAGES = {1: "Screening", 2: "Account opening", 3: "Filed", 4: "C-file: claims prep, pass 2", 5: "Ready for attorney review"};
+const STAGES = {1: "Screening", 2: "Account opening", 3: "Filed", 4: "C-file: claims prep, pass 2", 5: "Ready for attorney review", 6: "Claims filed"};
 let caseId = null, since = 0, timer = null, panel = null, shownDoc = null, secureSample = null, vetName = "";
 
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -163,7 +163,8 @@ function showDoc(form) {
 // ── setup and polling ───────────────────────────────────────────────────────────────────────
 (async () => {
   const cfg = await api("/api/config");
-  $("#persona").innerHTML = cfg.personas.map(p => `<option value="${p.id}" title="${esc(p.summary)}">${esc(p.name)} · ${p.id.replace(/_/g, " ")}</option>`).join("");
+  $("#persona").innerHTML = cfg.personas.map(p => `<option value="${p.id}" title="${esc(p.summary)}">${esc(p.name)} · ${p.id.replace(/_/g, " ")}</option>`).join("")
+    + (cfg.investigation_cases || []).map(c => `<option value="inv:${c.id}" title="${esc(c.summary)}">${esc(c.name)} · claims investigation</option>`).join("");
   if (!cfg.ready) { $("#banner").textContent = cfg.message; $("#banner").style.display = "block"; $("#start").disabled = true; }
   if (cfg.scripted) {  // no model; the agents replay a recorded run (agent/scripted/demo.py)
     isScripted = true; $("#text").readOnly = true;
@@ -178,7 +179,8 @@ $("#start").onclick = async () => {
   const p = $("#persona").selectedOptions[0];
   say(`New case. You are playing ${p.textContent}: ${p.title}`, "sys");
   try {
-    caseId = (await api("/api/cases", {persona_id: p.value})).case_id;
+    const inv = p.value.startsWith("inv:");
+    caseId = (await api("/api/cases", inv ? {investigation_case: p.value.slice(4)} : {persona_id: p.value})).case_id;
     const ch = await api(casePath("/character"));
     secureSample = ch.secure; vetName = ch.name || ""; renderCharacter(ch);
     $("#text").disabled = false; $("#send").disabled = false;
@@ -400,7 +402,7 @@ function fmt(v) { return v === null || v === undefined ? "" : typeof v === "obje
 function renderCharacter(ch) {  // who the presenter plays (the simulated veteran's own facts): not part of the app
   const rows = s => s.rows.map(([k, v]) => k ? `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>` : `<dd style="grid-column:1/-1">• ${esc(v)}</dd>`).join("");
   $("#role-title").textContent = `🎭 You are playing ${ch.name} (for the presenter; the app doesn't show this)`;
-  $("#pane-character").innerHTML = `<p class="muted">${esc(ch.summary)} Answer the agents from these facts, in your own words; the secure form is filled in for you.</p>`
+  $("#pane-character").innerHTML = `<p class="muted">${esc(ch.summary)} Answer the agents from these facts, in your own words${Object.keys(ch.secure || {}).length ? "; the secure form is filled in for you" : ""}.</p>`
     + ch.sections.map(s => `<h4>${esc(s.title)}</h4><dl class="kv">${rows(s)}</dl>`).join("");
   $("#role").hidden = false; $("#role").open = true;
 }
@@ -417,27 +419,53 @@ function renderPanel(p) {
   const cost = Object.entries(p.cost.by_agent).map(([a, c]) => `<dt>${esc(a.replace("_", " "))}</dt><dd>$${c.toFixed(4)}</dd>`).join("");
   const answers = Object.entries(p.answers).map(([k, a]) => `<dt>${esc(k.replace(/_/g, " "))}</dt><dd>${a.unknown ? "<i>unknown</i>" : esc(fmt(a.value))}<span class="src">${esc(a.source)}</span></dd>`).join("");
   const support = p.events.filter(e => ["support_log", "support_flag", "escalated"].includes(e.type));
-  const pr = p.prep;
-  $("#staff").innerHTML = `<b>Attorney</b> <span class="muted">(the presenter plays the attorney)</span>
+  const pr = p.prep, iv = p.investigation;
+  const drafts = iv.drafts.map(l => `<div>${esc(l)}</div>`).join("");
+  const staffHtml = iv.available
+    ? `<b>Attorney</b> <span class="muted">(the presenter plays the attorney)</span>
+      <h4>Claims investigation's drafts</h4><div class="note">${drafts || "<span class='muted'>No drafts yet.</span>"}</div>
+      <p class="muted">Approval: <b>${esc(iv.approval)}</b>${iv.approval_note ? ` (note: ${esc(iv.approval_note)})` : ""}${iv.filed ? " · <b>filed</b>" : ""}</p>
+      <button id="approve" ${p.can_approve ? "" : "disabled"}>Approve and let it file</button>
+      <input id="return-note" placeholder="What to change" ${p.can_approve ? "" : "disabled"}> <button class="ghost" id="return" ${p.can_approve ? "" : "disabled"}>Return</button>
+      <span class="err" id="cs-err"></span>${p.can_approve ? ` <b>← waiting for you</b>` : ""}`
+    : `<b>Attorney</b> <span class="muted">(the presenter plays the attorney)</span>
       <ul class="plain">${docs || "<li class='muted'>No documents yet.</li>"}</ul>
       <button id="countersign" style="margin-top:6px" ${p.can_countersign ? "" : "disabled"}>Countersign both documents</button>
       <span class="err" id="cs-err"></span>${p.can_countersign ? ` <b>← waiting for you</b>` : ""}`;
+  // only when it changed: a re-render every poll would wipe a note the attorney is typing
+  const staffChanged = staffHtml !== $("#staff").dataset.html;
+  if (staffChanged) { $("#staff").innerHTML = staffHtml; $("#staff").dataset.html = staffHtml; }
+  $("#docrow").hidden = $("#pdf").hidden = iv.available;  // no 21-22a or fee agreement on these cases
+  const findings = iv.findings.map(f => `<li><span class="src">${esc(f.proposal.replace(/_/g, " "))}</span> ${esc(f.condition)}${f.secondary_to ? ` (under ${esc(f.secondary_to)})` : ""}${f.pages.length ? ` · p. ${esc(f.pages.join(", "))}` : ""}: ${esc(f.reason)}</li>`).join("");
+  const confirms = iv.confirmations.map(c => `<li><span class="src">${c.wants ? "yes" : "no"}</span> ${esc(c.item)}${c.address ? `: ${esc(Object.values(c.address).join(", "))}` : ""}</li>`).join("");
   $("#pane-answers").innerHTML = `<p class="muted">The case file's answers; the tag is each one's source (the veteran's chat, the secure form or a C-file page).</p><dl class="kv">${answers || "<dt class='muted'>Nothing yet.</dt>"}</dl>`;
   $("#pane-case").innerHTML = `
     <div class="steps">${steps}</div>
     <dl class="kv"><dt>owner</dt><dd>${esc(p.owner || "none")}${p.running.length ? ` · running: ${esc(p.running.join(", "))}` : ""}</dd>
       <dt>side state</dt><dd>${esc(p.side_state || "none")}${p.side_reason ? ` (${esc(p.side_reason)})` : ""}</dd>
       <dt>goal</dt><dd>${esc(p.goal || "")}</dd>
-      <dt>claims prep</dt><dd>${pr.pulled ? `C-file pulled · ${pr.pages_read} pages read · ${pr.facts} facts · verified ${pr.verified}${pr.uncertain.length ? ` · ${pr.uncertain.length} uncertain` : ""} · prefill ${pr.prefill_done ? "done" : "not yet"}` : "not started"}</dd></dl>
+      ${iv.available ? `<dt>claims investigation</dt><dd>${iv.pages_read} C-file pages read · ${iv.findings.length} findings · ${iv.confirmations.length} confirmations · approval ${esc(iv.approval)}${iv.filed ? " · filed" : ""}</dd>`
+        : `<dt>claims prep</dt><dd>${pr.pulled ? `C-file pulled · ${pr.pages_read} pages read · ${pr.facts} facts · verified ${pr.verified}${pr.uncertain.length ? ` · ${pr.uncertain.length} uncertain` : ""} · prefill ${pr.prefill_done ? "done" : "not yet"}` : "not started"}</dd>`}</dl>
+    ${iv.available ? `<h4>File review (findings)</h4><ul class="plain">${findings || "<li class='muted'>None yet.</li>"}</ul>
+    <h4>The veteran's confirmations</h4><ul class="plain">${confirms || "<li class='muted'>None yet.</li>"}</ul>` : ""}
     <h4>Orchestrator decisions</h4><div>${p.decisions.map(ev).join("") || "<p class='muted'>None yet.</p>"}</div>
     <h4>Filings (simulated)</h4><ul class="plain">${filings || "<li class='muted'>None yet.</li>"}</ul>
     <h4>Tasks</h4><ul class="plain">${tasks || "<li class='muted'>None.</li>"}</ul>
     <h4>Support</h4><div>${support.map(ev).join("") || "<p class='muted'>Nothing yet.</p>"}${flags ? `<ul class="plain">${flags}</ul>` : ""}</div>
     <h4>Cost per agent (from the traces)</h4><dl class="kv">${cost || "<dt class='muted'>None yet.</dt>"}<dt><b>total</b></dt><dd><b>$${p.cost.total.toFixed(4)}</b></dd></dl>`;
-  if (p.can_countersign && !(panel_prev && panel_prev.can_countersign)) showTab("attorney");
-  $("#countersign").onclick = async (e) => {
+  if ((p.can_countersign && !(panel_prev && panel_prev.can_countersign)) || (p.can_approve && !(panel_prev && panel_prev.can_approve))) showTab("attorney");
+  if (staffChanged && $("#countersign")) $("#countersign").onclick = async (e) => {
     e.target.disabled = true;
     try { await api(casePath("/countersign"), {}); poll(); } catch (err) { $("#cs-err").textContent = err.message; }
+  };
+  if (staffChanged && $("#approve")) $("#approve").onclick = async (e) => {
+    e.target.disabled = true;
+    try { await api(casePath("/approve"), {}); poll(); } catch (err) { $("#cs-err").textContent = err.message; }
+  };
+  if (staffChanged && $("#return")) $("#return").onclick = async (e) => {
+    const note = $("#return-note").value.trim(); if (!note) { $("#cs-err").textContent = "Say what to change."; return; }
+    e.target.disabled = true;
+    try { await api(casePath("/return"), {note}); poll(); } catch (err) { $("#cs-err").textContent = err.message; }
   };
   $("#pane-events").innerHTML = p.events.map(ev).join("") || "<p class='muted'>No events yet.</p>";
   if (p.face_note.length) {

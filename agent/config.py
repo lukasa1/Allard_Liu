@@ -24,6 +24,10 @@ DEFAULT_DSPY_MODEL = "openrouter/anthropic/claude-haiku-5.5"
 PRICES: dict[str, tuple[float, float]] = {
     "openrouter/anthropic/claude-haiku-5.5": (0.10, 0.50),
     "anthropic/claude-haiku-5.5": (0.10, 0.50),
+    # small open models for the model comparison (OpenRouter list prices, 2026-10-31; check before a run)
+    "openrouter/qwen/qwen3.5-9b": (0.17, 0.25),
+    "openrouter/mistralai/ministral-8b-2512": (0.15, 0.15),
+    "openrouter/meta-llama/llama-3.1-8b-instruct": (0.05, 0.08),
 }
 
 

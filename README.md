@@ -167,12 +167,15 @@ uv run intake eval-investigation --trials 3 --name investigation --max-cost 30  
 DSPY_MODEL=openrouter/<provider>/<model> uv run intake eval-investigation --trials 3 \
     --name investigation-<model> --label "<model>" --max-cost 30                       # another model
 uv run --with matplotlib python -m intake_eval.figures results/investigation results/investigation-<model>
+uv run python -m intake_eval.investigation_errors results/investigation results/investigation-<model>
 ```
 
 The simulated veteran answers from the case's scripted answers by topic (`--veteran topic`, no
 model; `--veteran llm` has the simulator model play the same answers). Add a new model's price to
 `PRICES` in `agent/config.py` first, or its cost counts as $0 and `--max-cost` is refused. The
-last command writes `figures/cost-breakdown.pdf` and `figures/accuracy-cost.pdf`. A new case
+figures command writes `figures/cost-breakdown.pdf` and `figures/accuracy-cost.pdf`; the last one
+counts each kind of error (a condition missed, the wrong action type, a secondary under the wrong
+primary, an extra condition and why it should be left off, an issue in the wrong lane) per model. A new case
 generated in the course task's layout is added with
 `uv run python -m intake_eval.import_case <task dir> <case id>`.
 

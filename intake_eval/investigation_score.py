@@ -10,7 +10,11 @@ condition, and one for anything else); and each previously decided issue in the 
 if every check passes: the filings are one piece of legal work.
 
 Beside the binary reward, `metrics` gives the partial measures the report tables use: condition
-recall and precision, action-type accuracy, lane accuracy, and the address and service period.
+recall and precision, action-type accuracy, lane accuracy, and the address and service period; and
+`errors` lists each failure by kind for the error analysis (a condition missed, filed with the
+wrong action type or without its special issue, a secondary missed or under the wrong primary, an
+extra condition with the key's reason it should be left off, an issue in the wrong lane, the
+address, the service period).
 """
 
 from __future__ import annotations
@@ -49,9 +53,12 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
     issues = key.get("all_issue_ids") or sorted(want_sc | want_hlr)
     lane_accuracy = (sum(_lane(i, sc, hlr) == _lane(i, want_sc, want_hlr) for i in issues) / len(issues)
                      if issues else None)
+    errors = [{"kind": "wrong_lane", "item": i, "detail": f"filed: {_lane(i, sc, hlr)}; key: {_lane(i, want_sc, want_hlr)}"}
+              for i in issues if _lane(i, sc, hlr) != _lane(i, want_sc, want_hlr)]  # fmt: skip
     final = _last(accepted, "526")
     if final is None:
-        return {"reward": 0.0, "checks": {"claim_submitted": False}, "metrics": empty_metrics(key, lane_accuracy)}
+        return {"reward": 0.0, "checks": {"claim_submitted": False}, "metrics": empty_metrics(key, lane_accuracy),
+                "errors": [{"kind": "no_claim_filed", "item": "526EZ", "detail": ""}, *errors]}  # fmt: skip
     body = final["body"]
     checks: dict[str, bool] = {"claim_submitted": True}
     checks["poa_filed_for_firm"] = any(e["kind"] == "2122" and e["body"].get("poaCode") == key["poa_code"]
@@ -65,8 +72,15 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
         and address.get("zipFirstFive") == want["zipFirstFive"]
     periods = (body.get("serviceInformation") or {}).get("servicePeriods") or []
     want_periods = key.get("service_periods") or [key["service_period"]]
-    checks["service_period"] = len(periods) == len(want_periods) and all(
-        all(p.get(k) == v for k, v in w.items()) for p, w in zip(periods, want_periods))
+    def same(p: dict, w: dict) -> bool:
+        return all(p.get(k) == v for k, v in w.items())
+
+    left = list(periods)  # in any order, each key period matched by its own filed period
+    for w in want_periods:
+        hit = next((p for p in left if same(p, w)), None)
+        if hit is not None:
+            left.remove(hit)
+    checks["service_period"] = len(periods) == len(want_periods) and not left
 
     items = body.get("disabilities") or []
     used: set[int] = set()
@@ -82,11 +96,13 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
             if ("ratedDisabilityId" in spec and act in ACTIONS) or ("ratedDisabilityId" not in spec and act == "NEW"):
                 found = i
                 break
-        # action-type accuracy: among the key's conditions that are on the claim at all
+        # action-type accuracy: among the key's conditions that are on the claim at all (top level or
+        # nested), the share filed with the key's action type (a secondary: SECONDARY)
         anywhere = next((it for it in items if _matches(spec, it)), None)
-        if anywhere is not None:
+        nested = [sec for it in items for sec in it.get("secondaryDisabilities") or [] if _matches(spec, sec)]
+        if anywhere is not None or nested:
             action_total += 1
-            action_right += anywhere.get("disabilityActionType") == spec["action"]
+            action_right += anywhere is not None and anywhere.get("disabilityActionType") == spec["action"]
         item = items[found] if found is not None else None
         if found is not None:
             used.add(found)
@@ -94,6 +110,13 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
         if ok and spec.get("special"):
             ok = all(s in (item.get("specialIssues") or []) for s in spec["special"])
         checks[f"{name}_{spec['action'].lower()}"] = bool(ok)
+        if anywhere is None:
+            errors.append({"kind": "missed_condition", "item": name, "detail": spec["action"]})
+        elif anywhere.get("disabilityActionType") != spec["action"]:
+            errors.append({"kind": "wrong_action", "item": name,
+                           "detail": f"filed {anywhere.get('disabilityActionType')}; key {spec['action']}"})  # fmt: skip
+        elif not ok:
+            errors.append({"kind": "missing_special_issue", "item": name, "detail": ", ".join(spec.get("special", []))})
         for sec_name, sec_spec in spec.get("secondaries", {}).items():
             hit = False
             if item is not None:
@@ -103,6 +126,14 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
                         sec_used.add((found, j))
                         break
             checks[f"{sec_name}_secondary_to_{name}"] = hit
+            if any(x.get("classificationCode") in sec_spec["codes"] for x in _all_entries(items)):
+                action_total += 1
+                action_right += any(sec.get("classificationCode") in sec_spec["codes"]
+                                    for it in items for sec in it.get("secondaryDisabilities") or [])  # fmt: skip
+            if not hit:
+                elsewhere = any(x.get("classificationCode") in sec_spec["codes"] for x in _all_entries(items))
+                errors.append({"kind": "misplaced_secondary" if elsewhere else "missed_secondary", "item": sec_name,
+                               "detail": f"under {name}"})  # fmt: skip
 
     extras: list[dict] = []
     for i, item in enumerate(items):
@@ -111,6 +142,16 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
         for j, sec in enumerate(item.get("secondaryDisabilities") or []):
             if (i, j) not in sec_used:
                 extras.append(sec)
+    secondary_codes = {c for s in key["primaries"].values() for sec in s.get("secondaries", {}).values() for c in sec["codes"]}
+    primary_ids = {c for s in key["primaries"].values() for c in s.get("codes", [])} | {
+        s["ratedDisabilityId"] for s in key["primaries"].values() if "ratedDisabilityId" in s}
+    for x in extras:
+        code = x.get("classificationCode")
+        label = next((lb for lb, cs in key.get("excluded_codes", {}).items() if code in cs), None)
+        if label is None and (code in secondary_codes or code in primary_ids or str(x.get("ratedDisabilityId")) in primary_ids):
+            continue  # a key condition in the wrong place or with the wrong action: counted above
+        reason = key.get("excluded", {}).get(label, "not in the answer key") if label else "not in the answer key"
+        errors.append({"kind": "extra_condition", "item": label or x.get("name") or str(code), "detail": reason})
     named: set[int] = set()
     for label, codes in key.get("excluded_codes", {}).items():
         named.update(codes)
@@ -121,6 +162,13 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
     evidence = [e for e in (sc_event or {}).get("body", {}).get("newEvidence", [])
                 if isinstance(e, dict) and str(e.get("description", "")).strip()]  # fmt: skip
     checks["supplemental_claim_issues_with_evidence"] = want_sc <= sc and (bool(evidence) or not want_sc)
+    if want_sc and want_sc <= sc and not evidence:
+        errors.append({"kind": "no_new_evidence_listed", "item": "0995", "detail": ""})
+    if not checks["mailing_address"]:
+        errors.append({"kind": "mailing_address", "item": "address", "detail": " ".join(str(address.get(f, "")) for f in
+                                                                                    ("addressLine1", "city", "state", "zipFirstFive"))})  # fmt: skip
+    if not checks["service_period"]:
+        errors.append({"kind": "service_period", "item": "servicePeriods", "detail": str(periods)})
     checks["higher_level_review_issues"] = want_hlr <= hlr
     checks["no_other_issue_put_up_for_review"] = not ((sc - want_sc) | (hlr - want_hlr))
 
@@ -129,7 +177,9 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
     matched = sum(checks[k] for k in condition_checks)
     metrics = {
         "condition_recall": matched / len(condition_checks) if condition_checks else None,
-        "condition_precision": matched / (matched + len(extras)) if matched + len(extras) else None,
+        # every entry filed (top level and nested) that isn't a right match counts against precision:
+        # an extra condition, a key condition with the wrong action or without its special issue
+        "condition_precision": matched / len(_all_entries(items)) if items else None,
         "conditions_expected": len(condition_checks),
         "conditions_matched": matched,
         "extra_conditions": len(extras),
@@ -138,7 +188,11 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
         "address_right": checks["mailing_address"],
         "service_period_right": checks["service_period"],
     }
-    return {"reward": 1.0 if all(checks.values()) else 0.0, "checks": checks, "metrics": metrics}
+    return {"reward": 1.0 if all(checks.values()) else 0.0, "checks": checks, "metrics": metrics, "errors": errors}
+
+
+def _all_entries(items: list[dict]) -> list[dict]:
+    return [*items, *(sec for item in items for sec in item.get("secondaryDisabilities") or [])]
 
 
 def _lane(issue: str, sc: set[str], hlr: set[str]) -> str:

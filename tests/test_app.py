@@ -345,3 +345,34 @@ def test_the_live_demo_plays_the_scripted_demos_veteran_only(rt):
         assert c.post("/api/cases", json={"persona_id": "baseline_clean"}).status_code == 404
     finally:
         app.dependency_overrides.clear()
+
+
+def test_a_claims_investigation_case_through_the_http_api(client, rt, lm):
+    from agent.investigation.cases import load_case
+    from agent.scripted.investigation import script
+
+    ic = load_case("delgado")
+    cfg = client.get("/api/config").json()
+    assert {"id": "delgado", "name": "Marcus Delgado"}.items() <= cfg["investigation_cases"][0].items()
+    assert client.post("/api/cases", json={"investigation_case": "nobody"}).status_code == 404
+    script(lm, ic)
+    r = client.post("/api/cases", json={"investigation_case": "delgado"})
+    assert r.status_code == 200, r.text
+    d = Demo(client, rt, r.json()["case_id"])
+    rt.wait_until_idle()
+    ch = client.get(f"/api/cases/{d.id}/character").json()
+    assert ch["name"] == "Marcus Delgado" and ch["sections"][0]["rows"]
+    p = d.panel()
+    assert p["owner"] == "investigation" and p["investigation"]["available"] and len(p["investigation"]["findings"]) > 0
+    assert not p["can_countersign"] and not p["can_approve"]
+    suggestion = d.post("/suggest")["text"]  # the case's scripted answers, no model
+    assert ic.va["veteran_sim"]["address"] in suggestion and ic.va["veteran_sim"]["knee"] in suggestion
+    d.post("/approve", status=409)  # nothing to approve yet
+    d.say(suggestion)
+    p = d.panel()
+    assert p["can_approve"] and p["side_state"] == "waiting_on_attorney" and p["investigation"]["drafts"]
+    d.post("/return", {"note": " "}, status=400)
+    d.post("/approve")
+    p = d.panel()
+    assert p["stage"] == 6 and p["investigation"]["filed"] and "526EZ" in p["filings"] and not p["can_approve"]
+    assert any("filed with VA" in o["payload"].get("text", "") for o in d.poll() + d.seen if o["kind"] == "message")

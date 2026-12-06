@@ -178,3 +178,85 @@ def test_partial_metrics_count_what_is_right():
 def _secondaries_of_first_new(case):
     first = next(x for x in case.oracle["526"]["disabilities"] if x["disabilityActionType"] == "NEW")
     return len(first.get("secondaryDisabilities") or [])
+
+
+def test_errors_name_each_failure_by_kind(case):
+    poa, itf, sc, hl = scenario(case)
+    claim = ("526", case.oracle["526"])
+    kinds = lambda out: sorted({e["kind"] for e in out["errors"]})  # noqa: E731
+    assert file(case, [poa, itf, claim, *sc, *hl])["errors"] == []
+    assert kinds(file(case, [poa, itf, edited(case, drop_first_new), *sc, *hl]))[0] == "missed_condition"
+    assert "misplaced_secondary" in kinds(file(case, [poa, itf, edited(case, flatten_secondaries), *sc, *hl]))
+    assert "extra_condition" not in kinds(file(case, [poa, itf, edited(case, flatten_secondaries), *sc, *hl]))
+    if any(x["disabilityActionType"] == "NONE" for x in case.oracle["526"]["disabilities"]):
+        assert kinds(file(case, [poa, itf, edited(case, none_to_increase), *sc, *hl])) == ["wrong_action"]
+    label, codes = next(iter(case.key["excluded_codes"].items()))
+    extra = edited(case, lambda b: b["disabilities"].append({"name": "x", "disabilityActionType": "NEW", "classificationCode": codes[0]}))
+    errs = file(case, [poa, itf, extra, *sc, *hl])["errors"]
+    assert errs == [{"kind": "extra_condition", "item": label, "detail": case.key["excluded"][label]}]
+    lanes = file(case, [poa, itf, claim])["errors"]  # no reviews filed
+    assert {e["kind"] for e in lanes} == {"wrong_lane"} and len(lanes) == len(case.key["reviews"]["supplemental"]) + len(case.key["reviews"]["hlr"])
+    assert kinds(file(case, [])) == ["no_claim_filed", "wrong_lane"] or kinds(file(case, [])) == ["no_claim_filed"]
+
+
+def test_the_error_tally_reads_eval_summaries(tmp_path, capsys):
+    import json
+
+    from intake_eval.investigation_errors import main
+
+    run = tmp_path / "r"
+    run.mkdir()
+    errs = [{"kind": "missed_condition", "item": "scar", "detail": "NEW"}, {"kind": "wrong_lane", "item": "CI-1", "detail": ""}]
+    (run / "summary.json").write_text(json.dumps({"label": "m", "scores": [
+        {"case": "a", "trial": 1, "failure": "", "errors": errs},
+        {"case": "a", "trial": 2, "failure": "step limit", "errors": errs[:1]}]}))
+    main([str(run), "--csv", str(tmp_path / "e.csv")])
+    out = capsys.readouterr().out
+    assert "m: 3 errors" in out and "missed_condition" in out and "scar (2)" in out and "step limit" in out
+    assert len((tmp_path / "e.csv").read_text().splitlines()) == 4
+
+
+def test_partial_metrics_count_wrong_actions_and_misplaced_secondaries(case):
+    poa, itf, sc, hl = scenario(case)
+    flat = file(case, [poa, itf, edited(case, flatten_secondaries), *sc, *hl])["metrics"]
+    assert flat["action_type_accuracy"] < 1 and flat["condition_precision"] < 1
+    if any(x["disabilityActionType"] == "NONE" for x in case.oracle["526"]["disabilities"]):
+        inc = file(case, [poa, itf, edited(case, none_to_increase), *sc, *hl])["metrics"]
+        assert inc["action_type_accuracy"] < 1 and inc["condition_precision"] < 1
+
+    def drop_special(body):
+        for x in body["disabilities"]:
+            x.pop("specialIssues", None)
+
+    if any(x.get("specialIssues") for x in case.oracle["526"]["disabilities"]):
+        out = file(case, [poa, itf, edited(case, drop_special), *sc, *hl])
+        assert out["reward"] == 0 and out["metrics"]["condition_precision"] < 1
+        assert "missing_special_issue" in {e["kind"] for e in out["errors"]}
+
+
+def test_service_periods_match_in_any_order(case):
+    import copy as _copy
+
+    key = _copy.deepcopy(case.key)
+    second = {"serviceBranch": "Army Reserve", "activeDutyBeginDate": "2017-01-01", "activeDutyEndDate": "2018-01-01"}
+    key["service_periods"] = [key["service_period"], second]
+    body = _copy.deepcopy(case.oracle["526"])
+    body["serviceInformation"]["servicePeriods"] = [second, *body["serviceInformation"]["servicePeriods"]]
+    events = [{"seq": 1, "kind": "526", "accepted": True, "body": body}]
+    assert score(events, key)["checks"]["service_period"]
+    body["serviceInformation"]["servicePeriods"] = [second, second]
+    assert not score(events, key)["checks"]["service_period"]
+
+
+def test_the_sandbox_rejects_what_the_course_sandbox_rejects(case):
+    box = Sandbox(case, [])
+    body = copy.deepcopy(case.oracle["526"])
+    sec = next(x for x in body["disabilities"] if x.get("secondaryDisabilities"))["secondaryDisabilities"][0]
+    sec["disabilityActionType"] = "NEW"
+    assert any("must be SECONDARY" in e for e in box.validate_526(body))
+    body = copy.deepcopy(case.oracle["526"])
+    body["disabilities"][0]["name"] = " "
+    body["disabilities"].append("not an object")
+    errs = box.validate_526(body)
+    assert any("name is required" in e for e in errs) and any("must be an object" in e for e in errs)
+    assert box.validate_526([]) == ["body must be a JSON object"]

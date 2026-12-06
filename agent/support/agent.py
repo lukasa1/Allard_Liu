@@ -92,6 +92,10 @@ def done(case: CaseFile) -> list[str]:
     if case.prep.pulled:
         out.append("the claims file arrived" + (" and our team finished reading it" if case.prep.done else
                                                 "; our team is reading it now"))  # fmt: skip
+    for key, name in (("526EZ", "the disability claim (VA Form 21-526EZ)"), ("0995", "a supplemental claim (VA Form 20-0995)"),
+                      ("0996", "a higher-level review (VA Form 20-0996)")):  # fmt: skip
+        if key in filed:
+            out.append(f"our attorney approved and we filed {name} with VA on {_date(filed[key].at)}")
     return out
 
 
