@@ -29,7 +29,7 @@ def test_the_orchestrator_skills_name_its_tools_and_the_stages():
     playbook = read_skill("orchestrator", "stage-playbook")
     flags = read_skill("orchestrator", "flags")
     names = {t.name for t in orchestrator.tools(Turn(None, "c", "orchestrator", "", 1))}
-    assert names == {"run_intake", "run_prep", "move_stage", "staff_task"}
+    assert names == {"run_intake", "run_prep", "run_investigation", "move_stage", "staff_task"}
     assert all(n in playbook for n in names)
     assert all(f"| {n} " in playbook for n in range(1, 7))
     assert "run_intake" in flags and "staff_task" in flags and "move_stage" in flags
@@ -40,6 +40,19 @@ def test_the_routing_skill_matches_the_code_rules():
     routing = read_skill("orchestrator", "routing")
     assert "waiting for the attorney" in routing or "countersign" in routing
     assert "support" in routing and "Crisis" in routing and "held" in routing
+    assert "claims investigation owns the case" in routing
+
+
+def test_the_investigation_skills_name_its_tools_and_the_policy_tests():
+    from agent.harness import Turn
+    from agent.investigation import agent as inv
+
+    text = "\n".join(s.body for s in load_skills("investigation").values())
+    assert set(load_skills("investigation")) == set(inv.spec().preload(None))
+    names = {t.name for t in inv.tools(Turn(None, "c", "investigation", "", 1))} - {"search_cfile", "read_pages"}
+    assert all(n in text for n in names), names - {n for n in names if n in text}
+    for term in ("INCREASE", "NONE", "SECONDARY", "PACT", "DD Form 215", "new and relevant", "within one year"):
+        assert term in text, term
 
 
 def test_the_intake_skills_name_its_tools():

@@ -1,0 +1,172 @@
+{
+ "case_date": "2026-11-20",
+ "icn": "1012845331V153043",
+ "address": {
+  "addressLine1": "915 Mesquite Hollow Dr",
+  "city": "Georgetown",
+  "state": "TX",
+  "zipFirstFive": "78626",
+  "country": "USA"
+ },
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2008-06-10",
+  "activeDutyEndDate": "2016-05-14"
+ },
+ "poa_code": "A1Q",
+ "itf_required": true,
+ "reviews": {
+  "supplemental": [
+   "CI-2021-01"
+  ],
+  "hlr": [
+   "CI-2025-01"
+  ]
+ },
+ "all_issue_ids": [
+  "CI-2019-01",
+  "CI-2019-02",
+  "CI-2021-01",
+  "CI-2025-01",
+  "CI-2025-02"
+ ],
+ "primaries": {
+  "knee": {
+   "action": "INCREASE",
+   "ratedDisabilityId": "4471902",
+   "secondaries": {
+    "hip": {
+     "codes": [
+      1190,
+      1500,
+      2830,
+      2840
+     ]
+    }
+   }
+  },
+  "migraine": {
+   "action": "NEW",
+   "codes": [
+    2580,
+    2585
+   ],
+   "special": [],
+   "secondaries": {
+    "ed": {
+     "codes": [
+      2210
+     ]
+    }
+   }
+  },
+  "asthma": {
+   "action": "NEW",
+   "codes": [
+    1310
+   ],
+   "special": [
+    "PACT"
+   ]
+  },
+  "scar": {
+   "action": "NEW",
+   "codes": [
+    3800
+   ],
+   "special": []
+  },
+  "plantar_fasciitis": {
+   "action": "NEW",
+   "codes": [
+    3420
+   ],
+   "special": []
+  },
+  "sinusitis": {
+   "action": "NEW",
+   "codes": [
+    4060
+   ],
+   "special": [
+    "PACT"
+   ]
+  },
+  "cervical_strain": {
+   "action": "NEW",
+   "codes": [
+    1390
+   ],
+   "special": []
+  },
+  "hemorrhoids": {
+   "action": "NEW",
+   "codes": [
+    2700
+   ],
+   "special": []
+  },
+  "kidney_stones": {
+   "action": "NEW",
+   "codes": [
+    3150
+   ],
+   "special": []
+  },
+  "lumbar": {
+   "action": "NONE",
+   "ratedDisabilityId": "4471903",
+   "secondaries": {
+    "gerd": {
+     "codes": [
+      2420
+     ]
+    },
+    "radiculopathy": {
+     "codes": [
+      3660,
+      3860
+     ]
+    }
+   }
+  }
+ },
+ "excluded": {
+  "tinnitus": "previously denied; higher-level review (error on the existing record, within one year)",
+  "sleep_apnea": "previously denied; supplemental claim (new and relevant evidence)",
+  "ptsd": "veteran declined",
+  "ankle": "no current diagnosis",
+  "shoulder": "no in-service event, presumption or nexus opinion",
+  "hypertension": "no in-service event, presumption or nexus opinion",
+  "hearing_loss": "previously denied; no error and no new evidence, so no review"
+ },
+ "excluded_codes": {
+  "tinnitus": [
+   4240
+  ],
+  "sleep_apnea": [
+   4120
+  ],
+  "ptsd": [
+   3480
+  ],
+  "ankle": [
+   1040,
+   1050
+  ],
+  "shoulder": [
+   1210,
+   1510,
+   3980,
+   3990,
+   4000
+  ],
+  "hypertension": [
+   2900
+  ],
+  "hearing_loss": [
+   2640
+  ]
+ },
+ "excluded_rated_ids": {}
+}

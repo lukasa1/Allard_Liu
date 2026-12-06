@@ -1,0 +1,82 @@
+"""Claims investigation's correct run of a case, as scripted model turns (no model, no key).
+
+`script(lm, case)` queues, on a ScriptedLM, the turns a correct run takes through the real runtime,
+tools and guards: the orchestrator hands the case to claims investigation; claims investigation
+looks up VA's records, reads the C-file pages the answer key rests on and records its findings,
+then asks the veteran about the address and each item; with the veteran's answer it records the
+confirmations, drafts the case's oracle filings and asks for approval; once the attorney approves
+it files and reports back. `intake eval-investigation --scripted` runs it to check the pipeline and
+the scorer end to end, and the tests use the same calls.
+"""
+
+from __future__ import annotations
+
+from agent.investigation.cases import InvestigationCase
+from agent.scripted.lm import Call, ScriptedLM, call, final
+
+GOAL = "Review the file, confirm each claim and appeal with the veteran, draft and file once the attorney approves."
+
+
+def oracle_calls(case: InvestigationCase) -> list[Call]:
+    """The confirmations, drafts and approval request that file the case's oracle."""
+    claim = case.oracle["526"]
+    items = [{"item": "mailing address", "wants": True, "address": claim["veteran"]["currentMailingAddress"]}]
+    entries = []
+    for d in claim["disabilities"]:
+        e = {"name": d["name"], "action": d["disabilityActionType"], "special_issues": d.get("specialIssues", [])}
+        if d["disabilityActionType"] == "NEW":
+            e["classification_code"] = d["classificationCode"]
+        else:
+            e["rated_disability_id"] = d["ratedDisabilityId"]
+        if d["disabilityActionType"] != "NONE":
+            items.append({"item": d["name"], "wants": True})
+            e["confirmation"] = f"C{len(items)}"
+        e["secondaries"] = []
+        for s in d.get("secondaryDisabilities", []):
+            items.append({"item": s["name"], "wants": True})
+            e["secondaries"].append({"name": s["name"], "classification_code": s["classificationCode"],
+                                     "confirmation": f"C{len(items)}"})  # fmt: skip
+        entries.append(e)
+    reviews = []
+    for form, lane in (("0995", "supplemental_claim"), ("0996", "higher_level_review")):
+        if form not in case.oracle:
+            continue
+        issues = []
+        for issue in case.oracle[form]["issues"]:
+            items.append({"item": issue["contestableIssueId"], "wants": True})
+            issues.append({"contestable_issue_id": issue["contestableIssueId"], "confirmation": f"C{len(items)}"})
+        reviews.append(call("draft_review", lane=lane, issues=issues, new_evidence=case.oracle[form].get("newEvidence", [])))
+    return [
+        call("record_confirmations", items=items),
+        call("draft_526", address_confirmation="C1", service_periods=claim["serviceInformation"]["servicePeriods"],
+             disabilities=entries),
+        *reviews,
+        call("request_approval", summary="The 526EZ and the decision reviews the firm's policy calls for."),
+    ]  # fmt: skip
+
+
+def review_calls(case: InvestigationCase) -> list[Call]:
+    """A short file review: VA's records, one search, a read and a finding per claimed condition."""
+    calls = [call("va_lookup", what=w) for w in ("disability_rating", "contestable_issues", "service_history", "poa", "itf")]
+    calls += [call("search_cfile", query="DD 215 correction"), call("read_pages", pages=[1])]
+    findings = [{"condition": d["name"], "pages": [1], "va_records": [],
+                 "proposal": {"NEW": "claim_new", "INCREASE": "claim_increase", "NONE": "carry_rated_for_secondary"}[d["disabilityActionType"]],
+                 "reason": "meets the policy test (scripted run)"} for d in case.oracle["526"]["disabilities"]]  # fmt: skip
+    return calls + [call("record_findings", findings=findings)]
+
+
+def question(case: InvestigationCase) -> str:
+    names = [d["name"] for d in case.oracle["526"]["disabilities"]]
+    names += [s["name"] for d in case.oracle["526"]["disabilities"] for s in d.get("secondaryDisabilities", [])]
+    asks = "\n".join(f"{n}. Do you want to claim your {name}?" for n, name in enumerate(names, 2))
+    return f"I've finished reviewing your file. 1. What is your current mailing address?\n{asks}"
+
+
+def script(lm: ScriptedLM, case: InvestigationCase) -> None:
+    lm.turn("orchestrator", call("run_investigation", goal=GOAL), final())
+    lm.turn("investigation", *review_calls(case), final(reply=question(case)))
+    lm.turn("investigation", *oracle_calls(case), final(reply="Thank you. I've sent your claim to our attorney to approve."))
+    lm.turn("investigation", call("submit_filings"),
+            final(reply="Your claim and decision reviews are filed with VA. VA will write to you as it works on them.",
+                  result={"finished": "claims filed", "wrote": ["investigation", "filings"]}))  # fmt: skip
+    lm.turn("orchestrator", final())

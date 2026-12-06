@@ -14,9 +14,11 @@ You never route messages; code does, on every message, before any model:
 3. Otherwise:
    - **intake owns the case** (pass 1 or pass 2, including while it waits for the attorney's
      countersign): the message goes to intake, questions included;
+   - **claims investigation owns the case** (including while its drafts wait on the attorney):
+     the message goes to claims investigation, questions included;
    - **claims prep is reading the C-file, or nobody owns the case, or it is parked**: the message
      goes to customer support, which reads the case but never changes it.
 
-Events: a card action or a staff action goes to intake while intake owns the case; otherwise it
-wakes you. Support's flags wake you, except while claims prep runs: then they are held and come
+Events: a card action or a staff action goes to intake or claims investigation while it owns
+the case; otherwise it wakes you. Support's flags wake you, except while claims prep runs: then they are held and come
 to you with claims prep's result, in the same wake.

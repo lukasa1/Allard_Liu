@@ -16,8 +16,9 @@ from pydantic import BaseModel, Field
 from agent import clock
 from agent.ingest import untrusted
 
-Agent = Literal["orchestrator", "intake", "claims_prep", "support"]
-Owner = Literal["intake", "claims_prep"]  # the case-owning sub-agents (one at a time)
+Agent = Literal["orchestrator", "intake", "claims_prep", "investigation", "support"]
+Owner = Literal["intake", "claims_prep", "investigation"]  # the case-owning sub-agents (one at a time)
+CHAT_OWNERS = ("intake", "investigation")  # owners that talk to the veteran (they get their messages)
 SideState = Literal["waiting_on_veteran", "waiting_on_attorney", "waiting_on_va", "needs_human", "closed"]
 PARKED = ("needs_human", "closed")
 # The eval's conditions. The demo always runs `cfile`.
@@ -32,7 +33,7 @@ STAGE_NAMES = {
     3: "filed",
     4: "C-file requested",
     5: "gaps closed (ready for attorney review)",
-    6: "file review done",
+    6: "claims filed (ready for case management)",
 }
 
 
@@ -98,6 +99,26 @@ class PrepState(BaseModel):
         return bool(self.face_note) and (self.verified or bool(self.uncertain)) and self.prefill_done
 
 
+class InvestigationState(BaseModel):
+    """Claims investigation's working memory and output (agent/investigation). It is done when the
+    attorney-approved filings were submitted (stage 6)."""
+
+    pages_read: list[int] = Field(default_factory=list)  # C-file pages read so far (citable)
+    findings: list[dict[str, Any]] = Field(default_factory=list)  # the file review, each with its pages
+    confirmations: list[dict[str, Any]] = Field(default_factory=list)  # the veteran's yes / no, verbatim
+    drafts: dict[str, dict[str, Any]] = Field(default_factory=dict)  # "526" | "0995" | "0996" -> VA body
+    approval: Literal["none", "pending", "approved", "returned"] = "none"
+    approval_note: str | None = None  # the attorney's note when the drafts came back
+    approved_drafts: str | None = None  # fingerprint of the drafts the attorney approved
+    va_events: list[dict[str, Any]] = Field(default_factory=list)  # every filing the simulated VA received
+    filed: bool = False
+    continuations: int = 0
+
+    @property
+    def done(self) -> bool:
+        return self.filed
+
+
 class Task(BaseModel):
     kind: str  # staff | deadline | urgent
     text: str
@@ -157,6 +178,7 @@ class CaseFile(BaseModel):
     case_id: str
     created_at: str = Field(default_factory=now)
     persona_id: str | None = None  # demo/eval only: which synthetic veteran the simulators serve
+    investigation_case: str | None = None  # demo/eval only: the synthetic C-file and VA records for claims investigation
     eval_condition: EvalCondition = "cfile"  # eval only; never shown to a model
 
     stage: int = 1
@@ -175,6 +197,7 @@ class CaseFile(BaseModel):
     documents: dict[str, DocState] = Field(default_factory=dict)  # "21-22a" | "fee_agreement"
     filings: dict[str, Filing] = Field(default_factory=dict)  # "21-22a" | "itf" | "fee_agreement"
     prep: PrepState = Field(default_factory=PrepState)
+    investigation: InvestigationState = Field(default_factory=InvestigationState)
     tasks: list[Task] = Field(default_factory=list)
     flags: list[Flag] = Field(default_factory=list)
     reopen: Reopen | None = None  # the last move back to pass 2
@@ -208,6 +231,10 @@ class CaseFile(BaseModel):
         data["prep"] = {"done": self.prep.done, "facts": len(self.prep.facts), "verified": self.prep.verified,
                         "prefill_done": self.prep.prefill_done, "face_note": bool(self.prep.face_note),
                         "uncertain": len(self.prep.uncertain)}  # fmt: skip
+        inv = self.investigation
+        data["investigation"] = {"available": bool(self.investigation_case), "findings": len(inv.findings),
+                                 "confirmations": len(inv.confirmations), "drafts": sorted(inv.drafts),
+                                 "approval": inv.approval, "filed": inv.filed}  # fmt: skip
         data["answered"] = len(self.answers)
         text = {
             "answers": {k: a.model_dump(mode="json", exclude={"raw"}) for k, a in self.answers.items()},

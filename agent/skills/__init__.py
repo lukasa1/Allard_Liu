@@ -12,6 +12,7 @@ model, and tests keep the two in sync.
   orchestrator/  stage-playbook, routing, flags
   intake/        screen-veteran, poa-and-fees, intent-to-file, close-gaps
   claims_prep/   face-note-format, cite-check
+  investigation/ which-conditions, pick-appeal-lane, confirm-with-veteran, forms-and-filing
   support/       case-status, answer-questions, hand-to-a-person
 """
 
@@ -21,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-AGENTS = ("orchestrator", "intake", "claims_prep", "support")
+AGENTS = ("orchestrator", "intake", "claims_prep", "investigation", "support")
 
 
 @dataclass(frozen=True)

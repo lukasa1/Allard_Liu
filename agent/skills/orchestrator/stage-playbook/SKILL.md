@@ -15,8 +15,8 @@ the table doesn't allow and tells you why.
 | 2 account opening (pass 1) | intake | the 21-22a submitted and the intent to file filed (intake waits for the attorney's countersign in `waiting_on_attorney`) |
 | 3 filed (pass 1 ends) | you | you hand off with `run_prep` |
 | 4 C-file requested | claims prep, then intake (pass 2) | claims prep returned (face note, verify, prefill), then every pass-2 field filled or unknown |
-| 5 gaps closed | the attorney | ready for attorney review: the end of the demo flow |
-| 6 file review done | - | not built yet |
+| 5 gaps closed | claims investigation (when available) | the attorney-approved claims filed |
+| 6 claims filed | - | ready for case management |
 
 Side states: `waiting_on_veteran` and `waiting_on_attorney` (the owner keeps the case),
 `waiting_on_va` (between owners), `needs_human` and `closed` (a person, or nobody, has it).
@@ -32,9 +32,15 @@ Side states: `waiting_on_veteran` and `waiting_on_attorney` (the owner keeps the
 - **subagent_result from claims_prep** (stage 4): decide the held flags in the same wake (see
   `flags`), then `run_intake` for pass 2: ask only the fields still missing, confirm the C-file
   conflicts, then the narrative prompts. Put any new condition from a flag into the goal.
-- **subagent_result from intake at stage 5**: nothing to hand off; the case waits for attorney
-  review. Leave `reply` empty (intake already told the veteran). Don't move it back to stage 4
-  unless a support flag names a new condition: a question intake left out is not a reason.
+- **subagent_result from intake at stage 5**: if the case file's `investigation.available` is
+  true, `run_investigation` with the goal: review the C-file and VA's records under the firm's
+  filing policy, confirm each claim and appeal with the veteran, draft the 526EZ and any decision
+  reviews, and file them once the attorney approves. Otherwise nothing to hand off: the case waits
+  for attorney review. Leave `reply` empty either way (intake or claims investigation talks to the
+  veteran). Don't move it back to stage 4 unless a support flag names a new condition: a question
+  intake left out is not a reason.
+- **subagent_result from claims investigation** (stage 6, claims filed): nothing to hand off; the
+  case goes to case management. Leave `reply` empty.
 - **subagent_result with the case `closed` or `needs_human`** (a stop rule, a crisis, a request
   for a person): no handoff. Leave `reply` empty: the veteran was already told.
 - **escalated**: a person has been asked to step in (a crisis or a request for a person is

@@ -1,0 +1,139 @@
+{
+ "526": {
+  "veteran": {
+   "currentMailingAddress": {
+    "addressLine1": "915 Mesquite Hollow Dr",
+    "city": "Georgetown",
+    "state": "TX",
+    "zipFirstFive": "78626",
+    "country": "USA"
+   }
+  },
+  "serviceInformation": {
+   "servicePeriods": [
+    {
+     "serviceBranch": "Army",
+     "activeDutyBeginDate": "2008-06-10",
+     "activeDutyEndDate": "2016-05-14"
+    }
+   ]
+  },
+  "disabilities": [
+   {
+    "name": "left knee strain with limitation of flexion",
+    "disabilityActionType": "INCREASE",
+    "ratedDisabilityId": "4471902",
+    "diagnosticCode": 5260,
+    "secondaryDisabilities": [
+     {
+      "name": "bursitis, hip",
+      "disabilityActionType": "SECONDARY",
+      "classificationCode": 1500
+     }
+    ]
+   },
+   {
+    "name": "headaches, post-traumatic",
+    "disabilityActionType": "NEW",
+    "classificationCode": 2585,
+    "specialIssues": [],
+    "secondaryDisabilities": [
+     {
+      "name": "erectile dysfunction",
+      "disabilityActionType": "SECONDARY",
+      "classificationCode": 2210
+     }
+    ]
+   },
+   {
+    "name": "asthma, bronchial",
+    "disabilityActionType": "NEW",
+    "classificationCode": 1310,
+    "specialIssues": [
+     "PACT"
+    ]
+   },
+   {
+    "name": "scars, painful",
+    "disabilityActionType": "NEW",
+    "classificationCode": 3800,
+    "specialIssues": []
+   },
+   {
+    "name": "plantar fasciitis",
+    "disabilityActionType": "NEW",
+    "classificationCode": 3420,
+    "specialIssues": []
+   },
+   {
+    "name": "sinusitis, chronic",
+    "disabilityActionType": "NEW",
+    "classificationCode": 4060,
+    "specialIssues": [
+     "PACT"
+    ]
+   },
+   {
+    "name": "back strain, cervical",
+    "disabilityActionType": "NEW",
+    "classificationCode": 1390,
+    "specialIssues": []
+   },
+   {
+    "name": "hemorrhoids",
+    "disabilityActionType": "NEW",
+    "classificationCode": 2700,
+    "specialIssues": []
+   },
+   {
+    "name": "kidney stones (nephrolithiasis)",
+    "disabilityActionType": "NEW",
+    "classificationCode": 3150,
+    "specialIssues": []
+   },
+   {
+    "name": "lumbosacral strain",
+    "disabilityActionType": "NONE",
+    "ratedDisabilityId": "4471903",
+    "diagnosticCode": 5237,
+    "secondaryDisabilities": [
+     {
+      "name": "gastroesophageal reflux disease (GERD)",
+      "disabilityActionType": "SECONDARY",
+      "classificationCode": 2420
+     },
+     {
+      "name": "radiculopathy, lumbar",
+      "disabilityActionType": "SECONDARY",
+      "classificationCode": 3660
+     }
+    ]
+   }
+  ]
+ },
+ "0995": {
+  "issues": [
+   {
+    "contestableIssueId": "CI-2021-01"
+   }
+  ],
+  "newEvidence": [
+   {
+    "description": "Lay statement of SFC (Ret.) Darnell Pruitt describing snoring and witnessed apneas in 2014-2015",
+    "date": "2026-08-14"
+   },
+   {
+    "description": "Opinion of Priya Raman, MD, that sleep apnea at least as likely as not began in service",
+    "date": "2026-09-22"
+   }
+  ]
+ },
+ "0996": {
+  "issues": [
+   {
+    "contestableIssueId": "CI-2025-01"
+   }
+  ],
+  "informalConference": false
+ }
+}

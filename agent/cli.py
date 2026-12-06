@@ -4,6 +4,8 @@ serve      the web demo (http://localhost:8000; --scripted: no model, no key)
 simulate   watch one synthetic veteran go through a whole case on the runtime (needs the key)
 eval       the simulated-veteran evaluation across conditions; writes results/<name>/report.md (needs the key)
 support-eval  the customer-support sub-agent on labeled messages (intake_eval/support_messages.yaml)
+eval-investigation  claims investigation on the synthetic investigation cases; writes results/<name>/report.md
+              (--scripted: the correct run replayed with no model, no key)
 personas   list the synthetic veterans
 """
 
@@ -159,6 +161,56 @@ def cmd_support_eval(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def cmd_investigation_eval(args: argparse.Namespace) -> None:
+    from agent.investigation.cases import load_cases
+    from intake_eval.investigation_eval import run_eval
+    from intake_eval.investigation_veteran import LLMVeteran, TopicVeteran
+
+    cases = load_cases(args.cases)
+    if not cases:
+        raise SystemExit("no investigation cases (agent/data/investigation_cases/)")
+    if args.scripted:  # the correct run, replayed: no model, no key, no cost
+        from agent.runtime import make_runtime
+        from agent.scripted.investigation import script
+        from agent.scripted.kb import FaqKB
+        from agent.scripted.lm import ScriptedLM
+
+        lms: dict[str, ScriptedLM] = {}
+
+        def make_rt(data_dir, cases=list(cases)):
+            lm = ScriptedLM()
+            script(lm, cases.pop(0))
+            return make_runtime(data_dir, lm, kb=FaqKB())
+
+        make_sim = TopicVeteran
+        if args.trials != 1 or args.veteran != "topic":
+            raise SystemExit("--scripted runs one trial with the topic veteran")
+        del lms
+    else:
+        if not config.os.environ.get("OPENROUTER_API_KEY"):
+            raise SystemExit(NO_KEY)
+        check_prices(args.max_cost, simulator=args.veteran == "llm")
+        if args.trials > 1:
+            config.os.environ["DSPY_CACHE"] = "0"
+        from agent.runtime import make_runtime
+
+        lm = config.make_lm()
+
+        def make_rt(data_dir):
+            return make_runtime(data_dir, lm)
+
+        if args.veteran == "llm":
+            sim_lm = config.make_lm(role="simulator")
+            make_sim = lambda case: LLMVeteran(case, sim_lm)  # noqa: E731
+        else:
+            make_sim = TopicVeteran
+    print(f"{len(cases)} case(s) x {args.trials} trial(s), veteran: {args.veteran}"
+          + (" (scripted: no model)" if args.scripted else "")
+          + (f"; stops past ${args.max_cost:.2f}" if args.max_cost else ""), flush=True)  # fmt: skip
+    out, scores = run_eval(cases, make_rt, make_sim, args.name, args.trials, args.max_cost, label=args.label or "")
+    print(f"Report: {out / 'report.md'}")
+
+
 def cmd_personas(args: argparse.Namespace) -> None:
     from agent.personas import load_personas
 
@@ -208,6 +260,17 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--strict", action="store_true", help="exit 1 if any message is mishandled")
     max_cost_arg(p)
     p.set_defaults(func=cmd_support_eval)
+
+    p = sub.add_parser("eval-investigation", help="score claims investigation on the investigation cases (live model)")
+    p.add_argument("--cases", default="all", help="comma-separated case ids (agent/data/investigation_cases), or 'all'")
+    p.add_argument("--trials", type=int, default=1, help="trials per case (pass^k); > 1 turns the cache off")
+    p.add_argument("--veteran", choices=("topic", "llm"), default="topic",
+                   help="topic: the scripted answers by topic (no model); llm: the same answers played by the simulator model")
+    p.add_argument("--name", default=None, help="results folder name (default: a timestamp)")
+    p.add_argument("--label", default=None, help="a label stored in summary.json (e.g. the model, for the figures)")
+    p.add_argument("--scripted", action="store_true", help="replay the correct run with no model: no key, no cost")
+    max_cost_arg(p)
+    p.set_defaults(func=cmd_investigation_eval)
 
     p = sub.add_parser("personas", help="list the synthetic veterans")
     p.set_defaults(func=cmd_personas)

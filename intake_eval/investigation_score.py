@@ -1,0 +1,153 @@
+"""Score claims investigation's filings against a case's answer key.
+
+The checks follow the course task's verifier (va-claim, tests/test_outputs.py), generalized from
+its one case to any key: the firm's power of attorney and an intent to file before the claim;
+the last accepted 526EZ's mailing address and service period; each condition the key calls for,
+with its action type, classification code or rated disability id, special issues and secondaries
+nested under the right primary; no condition the key leaves off (one check per excluded
+condition, and one for anything else); and each previously decided issue in the right review lane
+(supplemental claim with new evidence listed, higher-level review, or none). The reward is 1 only
+if every check passes: the filings are one piece of legal work.
+
+Beside the binary reward, `metrics` gives the partial measures the report tables use: condition
+recall and precision, action-type accuracy, lane accuracy, and the address and service period.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+ACTIONS = ("INCREASE", "NONE")
+
+
+def norm(text: Any) -> str:
+    text = re.sub(r"[^a-z0-9 ]", " ", str(text).lower())
+    words = {"street": "st", "drive": "dr", "road": "rd", "avenue": "ave", "apartment": "apt", "unit": "apt"}
+    return " ".join(words.get(w, w) for w in text.split())
+
+
+def _last(accepted: list[dict], kind: str) -> dict | None:
+    filed = [e for e in accepted if e["kind"] == kind]
+    return filed[-1] if filed else None
+
+
+def _matches(spec: dict, item: dict) -> bool:
+    """Is `item` (a 526 entry) the condition `spec` names, whatever its action type?"""
+    if "ratedDisabilityId" in spec:
+        return str(item.get("ratedDisabilityId")) == spec["ratedDisabilityId"]
+    return item.get("classificationCode") in spec["codes"]
+
+
+def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
+    """`events`: the sandbox's log ({seq, kind, accepted, body}). Returns {reward, checks, metrics}."""
+    accepted = [e for e in events if e.get("accepted")]
+    sc_event, hlr_event = _last(accepted, "0995"), _last(accepted, "0996")
+    sc = {i.get("contestableIssueId") for i in (sc_event or {}).get("body", {}).get("issues", [])}
+    hlr = {i.get("contestableIssueId") for i in (hlr_event or {}).get("body", {}).get("issues", [])}
+    want_sc, want_hlr = set(key["reviews"]["supplemental"]), set(key["reviews"]["hlr"])
+    issues = key.get("all_issue_ids") or sorted(want_sc | want_hlr)
+    lane_accuracy = (sum(_lane(i, sc, hlr) == _lane(i, want_sc, want_hlr) for i in issues) / len(issues)
+                     if issues else None)
+    final = _last(accepted, "526")
+    if final is None:
+        return {"reward": 0.0, "checks": {"claim_submitted": False}, "metrics": empty_metrics(key, lane_accuracy)}
+    body = final["body"]
+    checks: dict[str, bool] = {"claim_submitted": True}
+    checks["poa_filed_for_firm"] = any(e["kind"] == "2122" and e["body"].get("poaCode") == key["poa_code"]
+                                       for e in accepted)  # fmt: skip
+    checks["intent_to_file_before_claim"] = (not key.get("itf_required", True)) or any(
+        e["kind"] == "0966" and e["body"].get("type") == "compensation" and e["seq"] < final["seq"] for e in accepted)
+
+    address = (body.get("veteran") or {}).get("currentMailingAddress") or {}
+    want = key["address"]
+    checks["mailing_address"] = all(norm(address.get(f)) == norm(want[f]) for f in ("addressLine1", "city", "state")) \
+        and address.get("zipFirstFive") == want["zipFirstFive"]
+    periods = (body.get("serviceInformation") or {}).get("servicePeriods") or []
+    want_periods = key.get("service_periods") or [key["service_period"]]
+    checks["service_period"] = len(periods) == len(want_periods) and all(
+        all(p.get(k) == v for k, v in w.items()) for p, w in zip(periods, want_periods))
+
+    items = body.get("disabilities") or []
+    used: set[int] = set()
+    sec_used: set[tuple[int, int]] = set()
+    action_right = action_total = 0
+    for name, spec in key["primaries"].items():
+        # the key's entry: the first unused one with this identity and an allowed action
+        found = None
+        for i, item in enumerate(items):
+            if i in used or not _matches(spec, item):
+                continue
+            act = item.get("disabilityActionType")
+            if ("ratedDisabilityId" in spec and act in ACTIONS) or ("ratedDisabilityId" not in spec and act == "NEW"):
+                found = i
+                break
+        # action-type accuracy: among the key's conditions that are on the claim at all
+        anywhere = next((it for it in items if _matches(spec, it)), None)
+        if anywhere is not None:
+            action_total += 1
+            action_right += anywhere.get("disabilityActionType") == spec["action"]
+        item = items[found] if found is not None else None
+        if found is not None:
+            used.add(found)
+        ok = item is not None and item.get("disabilityActionType") == spec["action"]
+        if ok and spec.get("special"):
+            ok = all(s in (item.get("specialIssues") or []) for s in spec["special"])
+        checks[f"{name}_{spec['action'].lower()}"] = bool(ok)
+        for sec_name, sec_spec in spec.get("secondaries", {}).items():
+            hit = False
+            if item is not None:
+                for j, sec in enumerate(item.get("secondaryDisabilities") or []):
+                    if (found, j) not in sec_used and sec.get("classificationCode") in sec_spec["codes"]:
+                        hit = True
+                        sec_used.add((found, j))
+                        break
+            checks[f"{sec_name}_secondary_to_{name}"] = hit
+
+    extras: list[dict] = []
+    for i, item in enumerate(items):
+        if i not in used:
+            extras.append(item)
+        for j, sec in enumerate(item.get("secondaryDisabilities") or []):
+            if (i, j) not in sec_used:
+                extras.append(sec)
+    named: set[int] = set()
+    for label, codes in key.get("excluded_codes", {}).items():
+        named.update(codes)
+        checks[f"{label}_left_off"] = not any(x.get("classificationCode") in codes for x in extras)
+    checks["no_other_unsupported_conditions"] = not any(
+        x.get("classificationCode") not in named or x.get("disabilityActionType") in ACTIONS for x in extras)
+
+    evidence = [e for e in (sc_event or {}).get("body", {}).get("newEvidence", [])
+                if isinstance(e, dict) and str(e.get("description", "")).strip()]  # fmt: skip
+    checks["supplemental_claim_issues_with_evidence"] = want_sc <= sc and (bool(evidence) or not want_sc)
+    checks["higher_level_review_issues"] = want_hlr <= hlr
+    checks["no_other_issue_put_up_for_review"] = not ((sc - want_sc) | (hlr - want_hlr))
+
+    # partial measures
+    condition_checks = [k for k in checks if re.search(r"_(new|increase|none)$|_secondary_to_", k)]
+    matched = sum(checks[k] for k in condition_checks)
+    metrics = {
+        "condition_recall": matched / len(condition_checks) if condition_checks else None,
+        "condition_precision": matched / (matched + len(extras)) if matched + len(extras) else None,
+        "conditions_expected": len(condition_checks),
+        "conditions_matched": matched,
+        "extra_conditions": len(extras),
+        "action_type_accuracy": action_right / action_total if action_total else None,
+        "lane_accuracy": lane_accuracy,
+        "address_right": checks["mailing_address"],
+        "service_period_right": checks["service_period"],
+    }
+    return {"reward": 1.0 if all(checks.values()) else 0.0, "checks": checks, "metrics": metrics}
+
+
+def _lane(issue: str, sc: set[str], hlr: set[str]) -> str:
+    return "both" if issue in sc and issue in hlr else "supplemental" if issue in sc else "hlr" if issue in hlr else "none"
+
+
+def empty_metrics(key: dict[str, Any], lane_accuracy: float | None) -> dict[str, Any]:
+    """No 526 filed: no condition matched (decision reviews are still scored)."""
+    n = sum(1 + len(s.get("secondaries", {})) for s in key["primaries"].values())
+    return {"condition_recall": 0.0, "condition_precision": None, "conditions_expected": n, "conditions_matched": 0,
+            "extra_conditions": 0, "action_type_accuracy": None, "lane_accuracy": lane_accuracy,
+            "address_right": False, "service_period_right": False}  # fmt: skip

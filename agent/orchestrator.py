@@ -7,7 +7,7 @@ waking event. Text from outside the firm in it (answers, flags, tasks, the face 
 is inside <untrusted> blocks. It makes at most one handoff per wake; the sub-agent's first turn runs after the
 wake ends.
 
-Tools: read_skill (from the harness), run_intake(goal), run_prep(goal), move_stage(to, reason)
+Tools: read_skill (from the harness), run_intake(goal), run_prep(goal), run_investigation(goal), move_stage(to, reason)
 for the move back to stage 4, needs_human and closed, and staff_task(text) for a flag that goes to a
 person, also allowed after the wake's handoff. Its `reply` is the short update to the veteran
 at a handoff (code sends a reply from any wake, except on a case a rule handed to a person).
@@ -31,7 +31,7 @@ MEMORY_EVENTS = 10
 INSTRUCTIONS = """You are the orchestrator for one veteran's case at a law firm that represents \
 veterans before VA. You keep the case moving between the sub-agents; you never answer the veteran's \
 questions (intake or support do). Each wake: read the waking event and the memory block, decide, and \
-act with at most ONE handoff (run_intake or run_prep). Code moves the stage forward when the exit \
+act with at most ONE handoff (run_intake, run_prep or run_investigation). Code moves the stage forward when the exit \
 criteria hold; your guard refuses anything else, and a refusal tells you why. For a support flag, read \
 the `flags` skill and decide: reopen intake, or a staff task. When you hand off, you may send the \
 veteran one short update in `reply`; otherwise leave `reply` empty."""
@@ -64,6 +64,8 @@ def _handoff(turn: Turn, agent: str, goal: str) -> str:
         if agent == "claims_prep":
             events.append(stages.move(case, 4, "handoff", goal))
             case.prep.continuations = 0
+        elif agent == "investigation":
+            case.investigation.continuations = 0
         elif (case.stage == 4 and any(case.flags[i].kind == "new_condition" for i in turn.flags_shown)
               and not (case.reopen and case.reopen.pending(case.answers.get("claim_conditions")))):
             # Pass 2 must record claim_conditions again before stage 5 (as after a move back).
@@ -81,7 +83,7 @@ def _handoff(turn: Turn, agent: str, goal: str) -> str:
 
 
 def _short(agent: str) -> str:
-    return "prep" if agent == "claims_prep" else agent
+    return {"claims_prep": "prep"}.get(agent, agent)
 
 
 def _move(turn: Turn, args: MoveArgs) -> str:
@@ -114,6 +116,10 @@ def tools(turn: Turn) -> list[ToolSpec]:
         ToolSpec("run_prep", "Hand the case to claims prep at stage 3 (21-22a and ITF filed): pull and read "
                  "the C-file, prefill, write the face note. One handoff per wake.", GoalArgs,
                  lambda a: _handoff(turn, "claims_prep", a.goal)),
+        ToolSpec("run_investigation", "Hand the case to claims investigation at stage 5 (gaps closed) when the "
+                 "case file shows investigation available: review the file, confirm the claims with the veteran, "
+                 "draft and file them once the attorney approves. One handoff per wake.", GoalArgs,
+                 lambda a: _handoff(turn, "investigation", a.goal)),
         ToolSpec("move_stage", "Move the case back from stage 5 to stage 4 (pass 2: code then hands it to "
                  "intake with your reason as the goal), or to needs_human or closed, with a reason. Forward moves happen in "
                  "code.", MoveArgs, lambda a: _move(turn, a)),
@@ -126,8 +132,8 @@ def guard(turn: Turn, name: str, args: BaseModel) -> str | None:
     if turn.handoff and name != "staff_task":  # a staff task and one handoff may share a wake
         return f"this wake already handed the case to {turn.handoff}; finish now"
     case = turn.case
-    if name in ("run_intake", "run_prep"):
-        agent = "intake" if name == "run_intake" else "claims_prep"
+    if name in ("run_intake", "run_prep", "run_investigation"):
+        agent = {"run_intake": "intake", "run_prep": "claims_prep", "run_investigation": "investigation"}[name]
         return stages.check_handoff(case, agent, turn.rt.running(turn.case_id) - {"orchestrator"})
     if name == "move_stage":
         to = int(args.to) if args.to.isdigit() else args.to

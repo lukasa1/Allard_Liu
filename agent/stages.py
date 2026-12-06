@@ -7,8 +7,10 @@
   4 C-file requested (prep, then intake pass 2)
                                      -> 5 when claims prep is done and every pass-2 checklist
                                           field is filled or marked unknown
-  5 gaps closed: ready for attorney review (the demo's end)
-  6 file review done: not reachable (needs claims investigation)
+  5 gaps closed: ready for attorney review
+                                     -> 6 when claims investigation has filed what the attorney
+                                          approved (it starts only with `run_investigation`)
+  6 claims filed: ready for case management
 
 Code derives the stage and the waiting state from the case file after every change (`settle`)
 and runs each proposed change through the same guard (`check_stage`, `check_side`) that checks
@@ -24,7 +26,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent.casefile import PARKED, CaseFile, Reopen
+from agent.casefile import CHAT_OWNERS, PARKED, CaseFile, Reopen
 
 SIDE_STATES = ("waiting_on_veteran", "waiting_on_attorney", "waiting_on_va", *PARKED)
 SIGNED_FORMS = ("21-22a", "fee_agreement")
@@ -59,7 +61,9 @@ def entry_unmet(case: CaseFile, stage: int) -> str | None:
             return f"stage 4 exit criteria not met: intake fields missing: {', '.join(missing)}"
         return None
     if stage == 6:
-        return "stage 5 exit criteria not met: no file review (claims investigation is not built)"
+        if not case.investigation.filed:
+            return "stage 5 exit criteria not met: claims investigation has not filed the approved claims"
+        return None
     return f"no stage {stage}"
 
 
@@ -123,6 +127,14 @@ def check_handoff(case: CaseFile, agent: str, running: set[str]) -> str | None:
         if case.stage == 5:
             return "stage 5: move the case back to stage 4 with a reason first"
         return f"intake has no pass at stage {case.stage}"
+    if agent == "investigation":
+        if case.stage != 5:
+            return f"claims investigation starts at stage 5 (the case is at stage {case.stage})"
+        if not case.investigation_case:
+            return "no C-file and VA records are loaded for claims investigation on this case"
+        if case.investigation.filed:
+            return "claims investigation already filed this case's claims"
+        return None
     if agent == "claims_prep":
         if case.stage != 3:
             return f"claims prep starts at stage 3 (the case is at stage {case.stage})"
@@ -133,7 +145,9 @@ def check_handoff(case: CaseFile, agent: str, running: set[str]) -> str | None:
 def _derived_side(case: CaseFile) -> str | None:
     if case.owner == "intake" and case.stage == 2 and _awaiting_countersign(case):
         return "waiting_on_attorney"
-    if case.owner == "intake" and case.awaiting_veteran:
+    if case.owner == "investigation" and case.investigation.approval == "pending":
+        return "waiting_on_attorney"
+    if case.owner in CHAT_OWNERS and case.awaiting_veteran:
         return "waiting_on_veteran"
     if case.owner is None and case.stage in (3, 4):
         return "waiting_on_va"  # between stages: filed, or claims prep returned
@@ -162,6 +176,8 @@ def settle(case: CaseFile) -> list[dict[str, Any]]:
         if entry_unmet(case, to):
             break
         events.append(_move_stage(case, to, "derive", "exit criteria met"))
+    if case.owner == "investigation" and case.stage == 5 and not entry_unmet(case, 6):
+        events.append(_move_stage(case, 6, "derive", "exit criteria met"))
     side = _derived_side(case)
     if side != case.side_state and case.side_state not in PARKED:
         if refusal := check_side(case, side, "derive"):

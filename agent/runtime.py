@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any
 
 from agent import clock, stages
-from agent.casefile import CaseFile, EvalCondition, Flag, SubagentResult, Task
+from agent.casefile import CHAT_OWNERS, CaseFile, EvalCondition, Flag, SubagentResult, Task
 from agent.harness import CANNED_REPLY, OWNING, AgentSpec, Harness, Turn, TurnOutcome
 from agent.ingest import (
     CRISIS_MESSAGE,
@@ -50,6 +50,9 @@ from agent.store import Event, Store
 from agent.traces import TraceLog
 
 MAX_CONTINUATIONS = 3  # claims prep turns that end before the stop rule (max_iters, early) are continued
+# claims investigation: turns in a row that end with nothing to wait for (no question to the veteran,
+# no request to the attorney) are continued; the count starts over at each veteran message
+MAX_INVESTIGATION_CONTINUATIONS = 5
 CHAT_EVENT_TYPES = ("message",)  # never in the orchestrator's memory block (no transcripts)
 # Wakes whose data may quote the veteran; a sub-agent's result is model text written from it.
 QUOTING_WAKES = ("support_flag", "escalated", "subagent_result")
@@ -89,6 +92,13 @@ class Runtime:
         self._wake(case.case_id, self.store.append_event(case.case_id, "case_opened", {}, actor="host"))
         return case
 
+    def import_case(self, case: CaseFile, event_type: str, data: dict, actor: str) -> CaseFile:
+        """A case that arrives part-way through (the investigation eval: intake's work already done),
+        with the event that wakes the orchestrator on it."""
+        case = self.store.create_case(case)
+        self._wake(case.case_id, self.store.append_event(case.case_id, event_type, data, actor=actor))
+        return case
+
     def message(self, case_id: str, text: str) -> None:
         """A chat message from the veteran: redact, crisis and person checks in code, then route."""
         msg = ingest(text)
@@ -108,12 +118,12 @@ class Runtime:
     def event(self, case_id: str, type: str, data: dict | None = None, actor: str = "host",
               apply: Callable[[CaseFile], Any] | None = None) -> Event:  # fmt: skip
         """A card action or a staff action. `apply` records its effect on the case file first.
-        The owner (intake) handles it in its next turn; with no owner it wakes the orchestrator."""
+        The owner (intake or claims investigation) handles it in its next turn; with no owner it
+        wakes the orchestrator."""
         if apply:
             self.patch(case_id, apply, actor=actor)
         event = self.store.append_event(case_id, type, data or {}, actor=actor)
-        owner = self.store.get_case(case_id).owner
-        self._enqueue(case_id, Job("intake" if owner == "intake" else "orchestrator", event.line(), "event"))
+        self._enqueue(case_id, Job(event_agent(self.store.get_case(case_id)), event.line(), "event"))
         return event
 
     def updates(self, case_id: str, since: int = 0):
@@ -293,8 +303,8 @@ class Runtime:
             agent = route(case)
             moved = {"rerouted_from": job.agent} if agent != job.agent else {}
             self._log_message(case_id, "veteran", agent, job.incoming, redacted=job.redacted, **moved)
-        else:  # intake handles it while it owns the case; otherwise it wakes the orchestrator
-            agent = "intake" if case.owner == "intake" else "orchestrator"
+        else:  # the owner that talks to the veteran handles it; otherwise it wakes the orchestrator
+            agent = event_agent(case)
         if agent == job.agent:
             return job
         new = dataclasses.replace(job, agent=agent)
@@ -340,12 +350,12 @@ class Runtime:
             return []
         key = (case_id, job.agent)
         self._turns[key] = self._turns.get(key, 0) + 1
-        text = f"[event] {job.incoming}" if (job.kind, job.agent) == ("event", "intake") else job.incoming
+        text = f"[event] {job.incoming}" if job.kind == "event" and job.agent in CHAT_OWNERS else job.incoming
         turn = Turn(self, case_id, job.agent, text, self._turns[key], owner_at_start=case.owner == job.agent,
                     kind=job.kind)  # fmt: skip
         try:
             outcome = self.harness.run(spec, turn)
-            if outcome.reply and job.agent != "claims_prep":  # claims prep never writes to the veteran
+            if outcome.reply and spec.talks:  # claims prep never writes to the veteran
                 self._deliver(case_id, turn.agent, outcome.reply, job.to_person, turn.owner_at_start)
         finally:  # the cards its tools made follow the reply that introduces them (even if it crashed)
             self._post_cards(case_id, turn, job.to_person)
@@ -434,6 +444,8 @@ class Runtime:
             return [self.wake_job(event)]
         if outcome.result is not None:
             self.store.append_event(case_id, "result_ignored", {"reason": "stop rule not met"}, actor=spec.name)
+        if spec.name == "investigation":
+            return self._after_investigation_turn(case_id, spec, turn, outcome, job)
         if spec.on_limit == "continue":
             # Claims prep has nobody to wait for: a turn that ends before its stop rule holds (at the
             # step limit, or early) is continued, and the new turn picks up from the case file.
@@ -462,6 +474,35 @@ class Runtime:
         return []
 
 
+    def _after_investigation_turn(self, case_id: str, spec: AgentSpec, turn: Turn, outcome: TurnOutcome,
+                                  job: Job) -> list[Job]:  # fmt: skip
+        """Claims investigation waits when it asked the veteran something or the drafts wait on the
+        attorney; otherwise (its review ran out of steps, or ended early) it is continued, up to
+        MAX_INVESTIGATION_CONTINUATIONS turns in a row (the count starts over at each veteran
+        message), then a person takes the case."""
+        if job.kind == "message":
+            self.patch(case_id, lambda c: setattr(c.investigation, "continuations", 0), spec.name)
+        if outcome.status == "failed":
+            self.to_staff(case_id, f"{spec.name} turn failed: {outcome.detail}")
+            return []
+        if outcome.reply:
+            self.patch(case_id, lambda c: setattr(c, "awaiting_veteran", True), actor=spec.name)
+            return []
+        case = self.store.get_case(case_id)
+        if case.investigation.approval == "pending":
+            return []
+        if case.investigation.continuations >= MAX_INVESTIGATION_CONTINUATIONS:
+            self.to_staff(case_id, f"{spec.name} turn {outcome.status}: stop rule not met after "
+                                   f"{MAX_INVESTIGATION_CONTINUATIONS} continuations")  # fmt: skip
+            return []
+        self.patch(case_id, lambda c: setattr(c.investigation, "continuations", c.investigation.continuations + 1),
+                   spec.name)  # fmt: skip
+        why = "hit its step limit" if outcome.status == "limit" else "ended without a question for the veteran"
+        note = f"[continue] Your last turn {why}; pick up where it stopped. Goal: {case.goal}"
+        turn.deferred.append(Job(spec.name, note, "continue"))
+        return []
+
+
 def _last_of_each(cards: list[dict]) -> list[dict]:
     """The cards in order, an exact repeat kept only where it last appears."""
     keys = [json.dumps(c, sort_keys=True) for c in cards]
@@ -474,12 +515,13 @@ def make_runtime(data_dir: Path, lm, kb: QATool | None = None) -> Runtime:
     from agent import orchestrator
     from agent.claims_prep import agent as claims_prep
     from agent.intake import agent as intake
+    from agent.investigation import agent as investigation
     from agent.qa import WebSearchQA
     from agent.support import agent as support
 
     harness = Harness(lm, TraceLog(Path(data_dir) / "traces.jsonl"))
     agents = {"orchestrator": orchestrator.spec(), "intake": intake.spec(), "claims_prep": claims_prep.spec(),
-              "support": support.spec()}  # fmt: skip
+              "investigation": investigation.spec(), "support": support.spec()}  # fmt: skip
     return Runtime(Store(Path(data_dir) / "cases.sqlite"), harness, agents, kb=kb or WebSearchQA())
 
 
@@ -497,7 +539,11 @@ def add_task(rt: Runtime, case_id: str, task: Task, actor: str) -> bool:
 
 
 def route(case: CaseFile) -> str:
-    """Who answers the veteran's message."""
-    if case.owner == "intake":  # a parked case has no owner (stages.move)
-        return "intake"
-    return "support"
+    """Who answers the veteran's message: the owner that talks to the veteran (intake or claims
+    investigation; a parked case has no owner, stages.move), otherwise support."""
+    return case.owner if case.owner in CHAT_OWNERS else "support"
+
+
+def event_agent(case: CaseFile) -> str:
+    """Who handles a card or staff event: the owner that talks to the veteran, else the orchestrator."""
+    return case.owner if case.owner in CHAT_OWNERS else "orchestrator"

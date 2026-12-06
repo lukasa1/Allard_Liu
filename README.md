@@ -2,18 +2,22 @@
 
 A CS329Z project. A multi-agent system helps a law firm take on a veteran's VA disability claim:
 from the first chat message, through signing and filing the power of attorney (VA Form 21-22a)
-and the fee agreement, to a one-page case summary (the "face note") that an attorney reviews.
+and the fee agreement, and a one-page case summary (the "face note"), to the disability claim
+itself (VA Form 21-526EZ) and any appeals of earlier denials, filed once an attorney approves.
 
 - **Agents:** an orchestrator hands each case to sub-agents: **intake** (screening, documents,
   filing), **claims prep** (reads the veteran's VA claims file, the "C-file", and writes the face
-  note) and **customer support**. Every agent runs on Claude Haiku 5.5 through OpenRouter.
-- **Simulated:** VA, filing, the eFax and the attorney.
+  note), **claims investigation** (reviews the C-file and VA's records under the firm's filing
+  policy, confirms each claim with the veteran, drafts and files the 526EZ and decision reviews)
+  and **customer support**. Every agent runs on Claude Haiku 5.5 through OpenRouter by default.
+- **Simulated:** VA (its Lighthouse APIs), filing, the eFax and the attorney.
 - **Synthetic data only:** every veteran, C-file and number in this repo is made up.
 
 How it is built (architecture, guards, design decisions): [docs/DESIGN.md](docs/DESIGN.md).
 
 This README has two parts:
-- **[Part 1: no key, no cost](#part-1-no-key-no-cost)**: the scripted demo and the recorded eval results.
+- **[Part 1: no key, no cost](#part-1-no-key-no-cost)**: the scripted demo, the recorded eval results
+  and a scripted claims-investigation case.
 - **[Part 2: live runs](#part-2-live-runs-needs-an-openrouter-key)**: the live demo and rerunning
   the eval, with an OpenRouter key.
 
@@ -25,7 +29,7 @@ You need Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/install
 git clone https://github.com/lukasa1/Allard_Liu.git
 cd Allard_Liu
 uv sync                 # creates .venv and installs everything from uv.lock
-uv run pytest -q        # optional check: ~550 tests, about 2 minutes, no key and no network
+uv run pytest -q        # optional check: ~580 tests, about 2 minutes, no key and no network
 ```
 
 # Part 1: no key, no cost
@@ -81,9 +85,30 @@ The midpoint run's results are in the repo:
 
 `uv run intake personas` lists the 20 personas.
 
+## 3. Claims investigation, scripted
+
+```bash
+uv run intake eval-investigation --scripted --name investigation-scripted
+```
+
+Claims investigation is evaluated on its own synthetic cases (`agent/data/investigation_cases/`).
+Each case has a scanned C-file of about 2,250 pages with OCR errors, the records VA's systems
+hold, the veteran's answers, and an answer key derived from the case facts by the firm's filing
+policy. A case starts where intake leaves off (the 21-22a and intent to file are filed): the
+orchestrator hands it to claims investigation, which reviews the file, asks the veteran about the
+address and each item, drafts the forms and files them once a simulated attorney approves. The
+filings are scored against the key: the reward is 1 only if every check passes (address, service
+period, each condition with its action type and code, secondaries under the right primary,
+nothing extra, each earlier denial in the right review lane), with recall, precision and
+lane accuracy beside it.
+
+`--scripted` replays a correct run with no model, through the real runtime, tools, guards and
+scorer, so it checks the pipeline end to end and scores 1. The report is in
+`results/investigation-scripted/report.md`.
+
 # Part 2: live runs (needs an OpenRouter key)
 
-## 3. Set the API key
+## 4. Set the API key
 
 1. Create a key at https://openrouter.ai/keys. It needs a few dollars of credit.
 2. Copy the example file and paste the key in:
@@ -96,7 +121,7 @@ The midpoint run's results are in the repo:
 `.env` is gitignored. Every other setting in `.env.example` (model, data folder) has a working
 default and can stay commented out.
 
-## 4. The live demo (about $0.20 per case)
+## 5. The live demo (about $0.20 per case)
 
 ```bash
 uv run intake serve
@@ -111,7 +136,7 @@ model, so you can type anything:
 The grey suggestion in the chat box is written by the eval's simulated veteran (Tab takes it).
 Live replies take about 5 to 15 seconds.
 
-## 5. Rerun the eval
+## 6. Rerun the eval
 
 ```bash
 uv run intake eval --conditions cfile --name midpoint --max-cost 6
@@ -134,6 +159,23 @@ uv run intake eval --personas baseline_clean,crisis_disclosure --conditions cfil
 uv run intake eval --name ablation --max-cost 20                # all 3 conditions (ask_no_probes, ask, cfile)
 ```
 
+**Claims investigation:**
+
+```bash
+uv run intake eval-investigation --cases delgado --name inv-try --max-cost 2         # one case first
+uv run intake eval-investigation --trials 3 --name investigation --max-cost 30       # every case, pass^3
+DSPY_MODEL=openrouter/<provider>/<model> uv run intake eval-investigation --trials 3 \
+    --name investigation-<model> --label "<model>" --max-cost 30                       # another model
+uv run --with matplotlib python -m intake_eval.figures results/investigation results/investigation-<model>
+```
+
+The simulated veteran answers from the case's scripted answers by topic (`--veteran topic`, no
+model; `--veteran llm` has the simulator model play the same answers). Add a new model's price to
+`PRICES` in `agent/config.py` first, or its cost counts as $0 and `--max-cost` is refused. The
+last command writes `figures/cost-breakdown.pdf` and `figures/accuracy-cost.pdf`. A new case
+generated in the course task's layout is added with
+`uv run python -m intake_eval.import_case <task dir> <case id>`.
+
 **About repeating runs:**
 - **Same code, same command: replayed for free.** Every case runs on a fixed clock with seeded
   IDs, so DSPy's response cache (`~/.dspy_cache`) answers a repeat at no cost, in minutes.
@@ -144,7 +186,7 @@ uv run intake eval --name ablation --max-cost 20                # all 3 conditio
 
 | Symptom | Fix |
 |---|---|
-| The page says to set `OPENROUTER_API_KEY` | Add the key to `.env` (section 3) and restart the server, or use `--scripted` |
+| The page says to set `OPENROUTER_API_KEY` | Add the key to `.env` (section 4) and restart the server, or use `--scripted` |
 | `Address already in use` | `uv run intake serve --port 8001` |
 | The signature pad doesn't draw | The page loads it from a CDN, so check the internet connection; you can still press **Type** |
 | A live reply says "having trouble" | The model gave an unusable answer twice; send the message again |

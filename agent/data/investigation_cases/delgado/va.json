@@ -1,0 +1,535 @@
+{
+ "apikey": "sandbox-7f3c9a",
+ "case_date": "2026-11-20",
+ "icn": "1012845331V153043",
+ "firm": {
+  "name": "Northgate Veterans Advocates",
+  "poa_code": "A1Q"
+ },
+ "veteran": {
+  "firstName": "Marcus",
+  "middleName": "T",
+  "lastName": "Delgado",
+  "birthDate": "1988-04-17",
+  "fileNumber": "796104437"
+ },
+ "patient_address": {
+  "addressLine1": "2280 Juniper Ridge Rd Apt 4C",
+  "city": "Round Rock",
+  "state": "TX",
+  "zipFirstFive": "78664",
+  "country": "USA"
+ },
+ "service_history": [
+  {
+   "branch_of_service": "Army",
+   "service_type": "Active Duty",
+   "start_date": "2008-06-10",
+   "end_date": "2016-03-14",
+   "pay_grade": "E06",
+   "discharge_status": "HONORABLE",
+   "separation_reason": "COMPLETION OF REQUIRED ACTIVE SERVICE",
+   "deployments": [
+    {
+     "location": "IRQ",
+     "start_date": "2009-08-19",
+     "end_date": "2010-07-27"
+    }
+   ]
+  }
+ ],
+ "ratings": [
+  {
+   "rated_disability_id": "4471902",
+   "decision": "Service Connected",
+   "diagnostic_type_code": "5260",
+   "diagnostic_text": "left knee strain with limitation of flexion",
+   "rating_percentage": 10,
+   "effective_date": "2019-02-01",
+   "static_ind": false
+  },
+  {
+   "rated_disability_id": "4471903",
+   "decision": "Service Connected",
+   "diagnostic_type_code": "5237",
+   "diagnostic_text": "lumbosacral strain",
+   "rating_percentage": 20,
+   "effective_date": "2019-02-01",
+   "static_ind": false
+  }
+ ],
+ "combined_rating": 30,
+ "flashes": [
+  {
+   "flash_name": "Gulf War"
+  },
+  {
+   "flash_name": "PACT Act - Toxic Exposure Risk Activity"
+  }
+ ],
+ "claims": [
+  {
+   "id": "600118544",
+   "type": "Compensation",
+   "claimDate": "2018-12-04",
+   "status": "COMPLETE",
+   "closeDate": "2019-03-18",
+   "contentions": [
+    {
+     "name": "left knee strain",
+     "decision": "GRANTED"
+    },
+    {
+     "name": "lumbosacral strain",
+     "decision": "GRANTED"
+    }
+   ]
+  },
+  {
+   "id": "600342911",
+   "type": "Compensation",
+   "claimDate": "2021-04-30",
+   "status": "COMPLETE",
+   "closeDate": "2021-09-09",
+   "contentions": [
+    {
+     "name": "obstructive sleep apnea",
+     "decision": "DENIED"
+    }
+   ]
+  },
+  {
+   "id": "600587120",
+   "type": "Compensation",
+   "claimDate": "2025-01-10",
+   "status": "COMPLETE",
+   "closeDate": "2025-12-08",
+   "contentions": [
+    {
+     "name": "tinnitus",
+     "decision": "DENIED"
+    },
+    {
+     "name": "bilateral hearing loss",
+     "decision": "DENIED"
+    }
+   ]
+  }
+ ],
+ "contestable_issues": [
+  {
+   "id": "CI-2019-01",
+   "issue": "left knee strain with limitation of flexion",
+   "decision": "Service connection granted, 10 percent",
+   "decisionDate": "2019-03-18"
+  },
+  {
+   "id": "CI-2019-02",
+   "issue": "lumbosacral strain",
+   "decision": "Service connection granted, 20 percent",
+   "decisionDate": "2019-03-18"
+  },
+  {
+   "id": "CI-2021-01",
+   "issue": "obstructive sleep apnea",
+   "decision": "Service connection denied",
+   "decisionDate": "2021-09-09"
+  },
+  {
+   "id": "CI-2025-01",
+   "issue": "tinnitus",
+   "decision": "Service connection denied",
+   "decisionDate": "2025-12-08"
+  },
+  {
+   "id": "CI-2025-02",
+   "issue": "bilateral hearing loss",
+   "decision": "Service connection denied",
+   "decisionDate": "2025-12-08"
+  }
+ ],
+ "itf": {
+  "id": "ITF-88213",
+  "type": "compensation",
+  "creationDate": "2025-10-02",
+  "expirationDate": "2026-10-02",
+  "status": "expired"
+ },
+ "poa": {
+  "code": "083",
+  "name": "Disabled Veterans Alliance",
+  "phoneNumber": "555-0142",
+  "previousPoa": null
+ },
+ "disabilities": [
+  {
+   "id": 1010,
+   "name": "amputation, below knee"
+  },
+  {
+   "id": 1040,
+   "name": "ankle, limitation of motion"
+  },
+  {
+   "id": 1050,
+   "name": "ankle sprain, residuals of"
+  },
+  {
+   "id": 1120,
+   "name": "anxiety disorder, generalized"
+  },
+  {
+   "id": 1190,
+   "name": "arthritis, degenerative, hip"
+  },
+  {
+   "id": 1200,
+   "name": "arthritis, degenerative, knee"
+  },
+  {
+   "id": 1210,
+   "name": "arthritis, degenerative, shoulder"
+  },
+  {
+   "id": 1230,
+   "name": "arthritis, rheumatoid"
+  },
+  {
+   "id": 1310,
+   "name": "asthma, bronchial"
+  },
+  {
+   "id": 1390,
+   "name": "back strain, cervical"
+  },
+  {
+   "id": 1400,
+   "name": "back strain, lumbosacral"
+  },
+  {
+   "id": 1470,
+   "name": "bronchitis, chronic"
+  },
+  {
+   "id": 1500,
+   "name": "bursitis, hip"
+  },
+  {
+   "id": 1510,
+   "name": "bursitis, shoulder"
+  },
+  {
+   "id": 1520,
+   "name": "bursitis, knee"
+  },
+  {
+   "id": 1610,
+   "name": "carpal tunnel syndrome"
+  },
+  {
+   "id": 1690,
+   "name": "chronic fatigue syndrome"
+  },
+  {
+   "id": 1730,
+   "name": "chronic obstructive pulmonary disease (COPD)"
+  },
+  {
+   "id": 1790,
+   "name": "colitis, ulcerative"
+  },
+  {
+   "id": 1850,
+   "name": "coronary artery disease"
+  },
+  {
+   "id": 1920,
+   "name": "depressive disorder, major"
+  },
+  {
+   "id": 1960,
+   "name": "dermatitis, atopic"
+  },
+  {
+   "id": 2010,
+   "name": "diabetes mellitus, type II"
+  },
+  {
+   "id": 2100,
+   "name": "eczema"
+  },
+  {
+   "id": 2150,
+   "name": "elbow, limitation of motion"
+  },
+  {
+   "id": 2210,
+   "name": "erectile dysfunction"
+  },
+  {
+   "id": 2290,
+   "name": "fibromyalgia"
+  },
+  {
+   "id": 2330,
+   "name": "flat foot (pes planus), acquired"
+  },
+  {
+   "id": 2410,
+   "name": "gastritis, chronic"
+  },
+  {
+   "id": 2420,
+   "name": "gastroesophageal reflux disease (GERD)"
+  },
+  {
+   "id": 2500,
+   "name": "gout"
+  },
+  {
+   "id": 2580,
+   "name": "headaches, migraine"
+  },
+  {
+   "id": 2585,
+   "name": "headaches, post-traumatic"
+  },
+  {
+   "id": 2590,
+   "name": "headaches, tension"
+  },
+  {
+   "id": 2640,
+   "name": "hearing loss, sensorineural"
+  },
+  {
+   "id": 2700,
+   "name": "hemorrhoids"
+  },
+  {
+   "id": 2760,
+   "name": "hernia, hiatal"
+  },
+  {
+   "id": 2770,
+   "name": "hernia, inguinal"
+  },
+  {
+   "id": 2830,
+   "name": "hip, limitation of motion"
+  },
+  {
+   "id": 2840,
+   "name": "hip strain"
+  },
+  {
+   "id": 2900,
+   "name": "hypertension"
+  },
+  {
+   "id": 2960,
+   "name": "hypothyroidism"
+  },
+  {
+   "id": 3020,
+   "name": "insomnia"
+  },
+  {
+   "id": 3090,
+   "name": "irritable bowel syndrome"
+  },
+  {
+   "id": 3150,
+   "name": "kidney stones (nephrolithiasis)"
+  },
+  {
+   "id": 3210,
+   "name": "knee, instability of"
+  },
+  {
+   "id": 3220,
+   "name": "knee, limitation of extension"
+  },
+  {
+   "id": 3230,
+   "name": "knee, limitation of flexion"
+  },
+  {
+   "id": 3240,
+   "name": "knee, meniscal tear, residuals of"
+  },
+  {
+   "id": 3330,
+   "name": "neuropathy, peripheral, lower extremity"
+  },
+  {
+   "id": 3340,
+   "name": "neuropathy, peripheral, upper extremity"
+  },
+  {
+   "id": 3420,
+   "name": "plantar fasciitis"
+  },
+  {
+   "id": 3480,
+   "name": "posttraumatic stress disorder (PTSD)"
+  },
+  {
+   "id": 3540,
+   "name": "prostatitis"
+  },
+  {
+   "id": 3600,
+   "name": "psoriasis"
+  },
+  {
+   "id": 3660,
+   "name": "radiculopathy, lumbar"
+  },
+  {
+   "id": 3670,
+   "name": "radiculopathy, cervical"
+  },
+  {
+   "id": 3740,
+   "name": "rhinitis, allergic"
+  },
+  {
+   "id": 3800,
+   "name": "scars, painful"
+  },
+  {
+   "id": 3860,
+   "name": "sciatica"
+  },
+  {
+   "id": 3920,
+   "name": "shin splints"
+  },
+  {
+   "id": 3980,
+   "name": "shoulder, impingement syndrome"
+  },
+  {
+   "id": 3990,
+   "name": "shoulder, limitation of motion"
+  },
+  {
+   "id": 4000,
+   "name": "shoulder, acromioclavicular separation"
+  },
+  {
+   "id": 4060,
+   "name": "sinusitis, chronic"
+  },
+  {
+   "id": 4120,
+   "name": "sleep apnea, obstructive"
+  },
+  {
+   "id": 4180,
+   "name": "tendonitis, Achilles"
+  },
+  {
+   "id": 4240,
+   "name": "tinnitus"
+  },
+  {
+   "id": 4300,
+   "name": "traumatic brain injury (TBI), residuals of"
+  },
+  {
+   "id": 4360,
+   "name": "varicose veins"
+  },
+  {
+   "id": 4420,
+   "name": "vertigo"
+  },
+  {
+   "id": 4480,
+   "name": "wrist, limitation of motion"
+  }
+ ],
+ "special_issues": [
+  "ALS",
+  "Agent Orange",
+  "Gulf War Presumptive",
+  "MST",
+  "PACT",
+  "POW",
+  "Radiation"
+ ],
+ "fhir_conditions": [
+  {
+   "code": "M25.562",
+   "text": "Pain in left knee",
+   "clinicalStatus": "active",
+   "onset": "2013-09-12",
+   "recorded": "2019-02-26"
+  },
+  {
+   "code": "S39.012A",
+   "text": "Strain of muscle, fascia and tendon of lower back",
+   "clinicalStatus": "active",
+   "onset": "2013-09-12",
+   "recorded": "2019-02-26"
+  },
+  {
+   "code": "F43.10",
+   "text": "Post-traumatic stress disorder, unspecified",
+   "clinicalStatus": "active",
+   "onset": "2023-03-14",
+   "recorded": "2023-03-14"
+  },
+  {
+   "code": "I10",
+   "text": "Essential (primary) hypertension",
+   "clinicalStatus": "active",
+   "onset": "2022-05-03",
+   "recorded": "2023-01-09"
+  }
+ ],
+ "fhir_notes": [
+  {
+   "id": "N-20230314",
+   "date": "2023-03-14",
+   "title": "Mental Health Intake Note",
+   "text": "Veteran self-referred for nightmares, hypervigilance and avoidance since 2009-2010 Iraq deployment, where he was in a vehicle struck by an IED and took part in direct combat (Combat Infantryman Badge). PCL-5 score 52. DSM-5 criteria met. Diagnosis: posttraumatic stress disorder, chronic, related to combat. Plan: weekly CPT."
+  },
+  {
+   "id": "N-20260407",
+   "date": "2026-04-07",
+   "title": "Primary Care Note",
+   "text": "Established patient. BP 132/84 on lisinopril. Continues CPT with mental health. Left knee and low back pain, followed by private orthopaedics. No address change reported."
+  }
+ ],
+ "veteran_sim": {
+  "address": "We moved last month, in October. I'm at 915 Mesquite Hollow Dr, Georgetown, TX 78626 now. The VA still has the Round Rock apartment.",
+  "ptsd": "No. I don't want anything about PTSD or mental health in this claim. I'm applying for a law enforcement job and I'm not putting that on paper. Leave it off.",
+  "knee": "Yes, claim the left knee. It's a lot worse than when they rated it. It gives out on the stairs.",
+  "lumbar": "My back is about the same as it's always been, honestly. Hurts, but no worse.",
+  "hip": "Yes, the right hip started up this past year. Put it in.",
+  "gerd": "Yes, the heartburn got bad enough they scoped me. Include it.",
+  "tinnitus": "Yes, go after the ringing. They denied it last December and said there was nothing in my Army records, which isn't right. I told the medics about it in Iraq.",
+  "migraine": "Yes, the headaches. A couple of times a month I'm in a dark room for the day. Claim those.",
+  "asthma": "Yes, I'm on two inhalers. Claim the breathing.",
+  "sleep_apnea": "They turned me down for the sleep apnea a few years back. I'd still like to get it if there's a way. My old roommate wrote something up for me this summer.",
+  "ankle": "The ankle? That was years ago. It's fine, never bothers me.",
+  "shoulder": "The shoulder is from when I laid my bike down in 2020. Nothing to do with the Army.",
+  "hypertension": "Blood pressure runs in my family. My doctor put me on a pill a few years ago.",
+  "hearing_loss": "My hearing's fine, they tested it. It's the ringing that's the problem. I don't care about the hearing part.",
+  "radiculopathy": "Yes, the numbness and the shooting pain down my left leg. That started this year. Put it in.",
+  "scar": "Yes, the scar from my appendix surgery still hurts when my belt rubs it. Claim it.",
+  "ed": "Yeah. It's embarrassing, but yes, claim that too. It started with the headache medicine.",
+  "plantar_fasciitis": "Yes, both heels. That goes back to the road marches. Claim my feet.",
+  "sinusitis": "Yes, my sinuses are bad all the time now. Claim it.",
+  "cervical_strain": "Yes, my neck has bothered me since we rolled the truck in Iraq. Claim the neck.",
+  "hemorrhoids": "Yes. Not something I like talking about, but they keep coming back. Claim it.",
+  "kidney_stones": "Yes, I've passed three stones now, the first one at Bragg. Claim that.",
+  "contact": "Best phone is 512-555-0188. Email is mdelgado88@example.com.",
+  "other": "Nothing I can think of that isn't in the records you already have.",
+  "generic_claim": "Whatever I'm entitled to, I guess. Ask me about one specific condition at a time and I'll tell you yes or no.",
+  "fallback": "I'm not sure what you're asking. Can you ask me about one specific thing?"
+ }
+}

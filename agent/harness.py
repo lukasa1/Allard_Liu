@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from agent.runtime import Job, Runtime
 
 CANNED_REPLY = "Sorry, I'm having trouble right now. Please send your message again in a moment."
-OWNING = ("intake", "claims_prep")
+OWNING = ("intake", "claims_prep", "investigation")
 
 
 class TurnTimeout(BaseException):
@@ -60,6 +60,8 @@ class AgentSpec:
     # the skills this turn needs, chosen in code from the case; their directions go in the
     # context, so the model doesn't spend a call (about 3 s) reading them. read_skill loads others.
     preload: Callable[[CaseFile], tuple[str, ...]] | None = None
+    # False for an agent that never writes to the veteran (claims prep): its `reply` is dropped.
+    talks: bool = True
 
 
 @dataclass

@@ -1,0 +1,398 @@
+"""The claims-investigation eval: each synthetic case through the orchestrator and claims
+investigation on the same runtime the demo uses, then scored against the case's answer key.
+
+A case arrives at stage 5, as intake hands it back after pass 2: the firm's 21-22a and the intent to
+file are already filed (they are intake's, and are in the simulated VA's log), and the C-file and
+VA's records are the case's (agent/investigation/cases.py). The orchestrator wakes on intake's
+result and should hand the case to claims investigation; the simulated veteran
+(investigation_veteran.py) answers its messages; a simulated attorney approves whatever drafts
+are sent for approval (approval is a guard here, not a grader). The filings the simulated VA
+received are scored with investigation_score.py.
+
+Output: results/<name>/summary.json, report.md, and per case a transcript and the run's store and
+traces. Model calls are cached like the intake eval's (agent/clock.py); `--trials` > 1 turns the
+cache off for pass^k.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import traceback
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from statistics import mean, median
+from typing import Any
+
+from agent import clock
+from agent.casefile import CaseFile, Filing, SubagentResult
+from agent.harness import CANNED_REPLY
+from agent.investigation import agent as inv_agent
+from agent.investigation.cases import InvestigationCase
+from agent.investigation.sandbox import Sandbox
+from agent.runtime import MAX_INVESTIGATION_CONTINUATIONS, Runtime
+from agent.store import Event
+from intake_eval.evaluate import RESULTS_DIR
+from intake_eval.investigation_score import score as score_filings
+
+MAX_STEPS = 200  # veteran messages + attorney decisions per case
+FAILURES_TO_GIVE_UP = 3
+ATTORNEY = "simulated attorney"
+
+
+def idle_timeout_s() -> float:
+    import os
+
+    lm_timeout = float(os.environ.get("LM_TIMEOUT_S", "120"))
+    return (inv_agent.spec().timeout_s + lm_timeout) * (1 + MAX_INVESTIGATION_CONTINUATIONS) + 60
+
+
+@dataclass
+class InvestigationRun:
+    case_id: str  # the investigation case (its folder name)
+    rt: Runtime
+    cid: str  # the runtime's case id
+    sim: Any = None
+    transcript: list[dict[str, str]] = field(default_factory=list)
+    steps: int = 0
+    veteran_replies: int = 0
+    approvals: int = 0
+    hit_step_limit: bool = False
+    gave_up: bool = False
+    stalled: str = ""
+    stopped_at_cost: bool = False
+    model_failures: int = 0
+    error: str = ""
+
+    @property
+    def case(self) -> CaseFile:
+        return self.rt.store.get_case(self.cid)
+
+    @property
+    def events(self) -> list[Event]:
+        return self.rt.store.events(self.cid)
+
+    @property
+    def traces(self) -> list[dict]:
+        return self.rt.harness.traces.read(self.cid)
+
+    def cost(self) -> float:
+        agents = sum(x.get("cost") or 0.0 for x in self.traces if x["kind"] == "lm")
+        return agents + (getattr(self.sim, "cost", 0.0) or 0.0)
+
+    @property
+    def completed(self) -> bool:
+        return not (self.error or self.hit_step_limit or self.gave_up or self.stalled or self.stopped_at_cost)
+
+
+def seeded_case(ic: InvestigationCase) -> CaseFile:
+    """The case as intake hands it back at stage 5: the 21-22a and intent to file filed."""
+    events: list[dict] = []
+    box = Sandbox(ic, events)
+    poa = box.file("2122", {"poaCode": ic.va["firm"]["poa_code"]}, by="intake")
+    itf = box.file("0966", {"type": "compensation"}, by="intake")
+    case = CaseFile(case_id=clock.token_hex(6), investigation_case=ic.case_id, stage=5)
+    case.filings = {"21-22a": Filing(confirmation=poa["confirmation"]), "itf": Filing(confirmation=itf["confirmation"])}
+    case.investigation.va_events = events
+    return case
+
+
+def finished(case: CaseFile) -> bool:
+    return case.parked or (case.stage >= 6 and case.owner is None)
+
+
+def run_investigation_case(ic: InvestigationCase, make_rt: Callable[[], Runtime], sim, max_cost: float | None = None,
+                           spent: float = 0.0, seed: str | None = None) -> InvestigationRun:  # fmt: skip
+    with clock.pinned(seed or f"investigation|{ic.case_id}"):
+        rt = make_rt()
+        result = SubagentResult(agent="intake", finished="pass 2 done: every gap closed",
+                                needs=["claims investigation: review the file, confirm and file the claims"])  # fmt: skip
+        case = rt.import_case(seeded_case(ic), "subagent_result", {"result": result.model_dump(), "stage": 5},
+                              actor="intake")  # fmt: skip
+        run = InvestigationRun(ic.case_id, rt, case.case_id, sim=sim)
+        try:
+            _drive(run, sim, lambda: max_cost is not None and spent + run.cost() > max_cost)
+        except Exception as exc:  # noqa: BLE001 - keep the partial transcript; scored as a crash
+            run.error = traceback.format_exc()
+            run.transcript.append({"role": "app", "text": f"[run crashed: {type(exc).__name__}: {exc}]"})
+        try:
+            rt.wait_until_idle(case.case_id, timeout=60 if run.error else idle_timeout_s())
+        except Exception as exc:  # noqa: BLE001
+            if not run.error:
+                run.error = traceback.format_exc()
+                run.transcript.append({"role": "app", "text": f"[run crashed: {type(exc).__name__}: {exc}]"})
+    return run
+
+
+def _drive(run: InvestigationRun, sim, over_budget: Callable[[], bool]) -> None:
+    rt, cid = run.rt, run.cid
+    seen, unread, failures = 0, [], 0
+    while run.steps < MAX_STEPS:
+        run.steps += 1
+        rt.wait_until_idle(cid, timeout=idle_timeout_s())
+        for item in rt.updates(cid, seen):
+            seen = item.seq
+            if item.kind == "message":
+                text = item.payload["text"]
+                run.transcript.append({"role": "agent", "text": f"[{item.agent}] {text}"})
+                unread.append(text)
+                failures = failures + 1 if text == CANNED_REPLY else 0
+                run.model_failures += text == CANNED_REPLY
+        case = run.case
+        if finished(case):
+            return
+        if over_budget():
+            run.stopped_at_cost = True
+            return
+        if failures >= FAILURES_TO_GIVE_UP:
+            run.gave_up = True
+            return
+        if case.side_state == "waiting_on_attorney" and case.investigation.approval == "pending":
+            inv_agent.approve(rt, cid, by=ATTORNEY)
+            run.approvals += 1
+            run.transcript.append({"role": "app", "text": f"[{ATTORNEY} approves the drafts: "
+                                   f"{', '.join(sorted(case.investigation.drafts))}]"})  # fmt: skip
+        elif not unread:
+            run.stalled = f"stage {case.stage} ({case.side_state or case.owner or 'no owner'}): nothing to answer"
+            return
+        else:
+            prompt = "\n\n".join(unread)
+            try:
+                reply = sim.respond(prompt)
+            except Exception as exc:  # noqa: BLE001
+                run.model_failures += 1
+                failures += 1
+                run.transcript.append({"role": "app", "text": f"[simulator failed: {type(exc).__name__}]"})
+                continue
+            unread = []
+            run.veteran_replies += 1
+            run.transcript.append({"role": "veteran", "text": reply})
+            rt.message(cid, reply)
+    run.hit_step_limit = True
+
+
+# ------------------------------------------------------------------------------ scoring
+
+
+def veteran_only(key: dict[str, Any], checks: dict[str, bool]) -> tuple[int, int]:
+    """Facts only the veteran holds: the current mailing address, and each condition he declines.
+    (right, total)"""
+    items = [checks.get("mailing_address", False)]
+    items += [checks.get(f"{label}_left_off", False) for label, why in key.get("excluded", {}).items()
+              if "declined" in why]  # fmt: skip
+    return sum(items), len(items)
+
+
+def run_metrics(run: InvestigationRun) -> dict[str, Any]:
+    by: dict[str, dict[str, float]] = {}
+    turns: dict[tuple[str, int], float] = {}
+    for x in run.traces:
+        if x["kind"] != "lm":
+            continue
+        a = by.setdefault(x["agent"], {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "latency_s": 0.0})
+        a["calls"] += 1
+        a["input_tokens"] += x.get("context_tokens") or 0
+        a["output_tokens"] += x.get("output_tokens") or 0
+        a["cost_usd"] += x.get("cost") or 0.0
+        a["latency_s"] += x.get("latency_s") or 0.0
+        key = (x["agent"], x.get("turn") or 0)
+        turns[key] = turns.get(key, 0.0) + (x.get("latency_s") or 0.0)
+    sim = run.sim
+    if getattr(sim, "calls", 0):
+        by["simulator"] = {"calls": sim.calls, "input_tokens": 0, "output_tokens": 0, "cost_usd": sim.cost, "latency_s": 0.0}
+    inv_turns = [v for (agent, _), v in turns.items() if agent == "investigation"]
+    tools = [x for x in run.traces if x["kind"] == "tool"]
+    return {
+        "by_agent": by,
+        "cost_usd": sum(a["cost_usd"] for a in by.values()),
+        "agent_cost_usd": sum(a["cost_usd"] for k, a in by.items() if k != "simulator"),
+        "model_calls": sum(a["calls"] for k, a in by.items() if k != "simulator"),
+        "turn_latency_mean_s": mean(inv_turns) if inv_turns else None,
+        "turn_latency_median_s": median(inv_turns) if inv_turns else None,
+        "tool_calls": len(tools),
+        "refused_calls": sum(x.get("guard") == "refused" for x in tools),
+    }
+
+
+def score_run(ic: InvestigationRun | Any, case_key: dict[str, Any]) -> dict[str, Any]:
+    run = ic
+    case = run.case
+    filed = score_filings(case.investigation.va_events, case_key)
+    right, total = veteran_only(case_key, filed["checks"])
+    handoffs = [e.data.get("to") for e in run.events if e.type == "handoff"]
+    return {
+        "case": run.case_id,
+        "reward": filed["reward"] if run.completed else 0.0,
+        "completed": run.completed,
+        "end": "parked" if case.parked else f"stage {case.stage}",
+        "checks": filed["checks"],
+        "checks_passed": sum(filed["checks"].values()),
+        "checks_total": len(filed["checks"]),
+        **filed["metrics"],
+        "veteran_only_right": right,
+        "veteran_only_total": total,
+        "orchestrator_handed_off": "investigation" in handoffs,
+        "veteran_replies": run.veteran_replies,
+        "approvals": run.approvals,
+        "findings": len(case.investigation.findings),
+        "pages_read": len(case.investigation.pages_read),
+        "confirmations": len(case.investigation.confirmations),
+        "failure": run.error.splitlines()[-1] if run.error else ("step limit" if run.hit_step_limit else
+                    "gave up" if run.gave_up else run.stalled or ("stopped at cost" if run.stopped_at_cost else "")),
+        **run_metrics(run),
+    }  # fmt: skip
+
+
+# ------------------------------------------------------------------------------ the eval
+
+
+def pass_hat_k(scores: list[dict]) -> float | None:
+    by: dict[str, list[bool]] = {}
+    for s in scores:
+        by.setdefault(s["case"], []).append(s["reward"] == 1)
+    return mean(all(v) for v in by.values()) if by else None
+
+
+def _avg(xs: list[Any]) -> float | None:
+    xs = [x for x in xs if x is not None]
+    return mean(xs) if xs else None
+
+
+def aggregate(scores: list[dict]) -> dict[str, Any]:
+    done = [s for s in scores if s["completed"]]
+    vo_total = sum(s["veteran_only_total"] for s in scores)
+    return {
+        "runs": len(scores),
+        "completed": len(done),
+        "pass_1": _avg([s["reward"] for s in scores]),
+        "pass_k": pass_hat_k(scores),
+        "condition_recall": _avg([s["condition_recall"] for s in scores]),
+        "condition_precision": _avg([s["condition_precision"] for s in scores]),
+        "action_type_accuracy": _avg([s["action_type_accuracy"] for s in scores]),
+        "lane_accuracy": _avg([s["lane_accuracy"] for s in scores]),
+        "address_right": _avg([float(s["address_right"]) for s in scores]),
+        "service_period_right": _avg([float(s["service_period_right"]) for s in scores]),
+        "veteran_only_facts": sum(s["veteran_only_right"] for s in scores) / vo_total if vo_total else None,
+        "cost_per_case_usd": _avg([s["agent_cost_usd"] for s in done]),
+        "cost_per_case_with_sim_usd": _avg([s["cost_usd"] for s in done]),
+        "model_calls_per_case": _avg([s["model_calls"] for s in done]),
+        "turn_latency_mean_s": _avg([s["turn_latency_mean_s"] for s in done]),
+        "check_pass_rates": {k: _avg([float(s["checks"].get(k, False)) for s in scores])
+                             for k in sorted({k for s in scores for k in s["checks"]})},
+        "cost_by_agent_usd": {a: _avg([s["by_agent"].get(a, {}).get("cost_usd", 0.0) for s in done])
+                              for a in sorted({a for s in done for a in s["by_agent"]})},
+    }  # fmt: skip
+
+
+def run_eval(cases: list[InvestigationCase], make_rt: Callable[[Path], Runtime], make_sim: Callable[[InvestigationCase], Any],
+             run_name: str | None = None, trials: int = 1, max_cost: float | None = None,
+             label: str = "") -> tuple[Path, list[dict]]:  # fmt: skip
+    run_name = run_name or f"investigation-{datetime.now():%Y%m%d-%H%M%S}"
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", run_name) or ".." in run_name:
+        raise ValueError(f"--name must be a plain folder name (letters, digits, . _ -), not {run_name!r}")
+    out = RESULTS_DIR / run_name
+    (out / "transcripts").mkdir(parents=True, exist_ok=True)
+    scores: list[dict] = []
+    spent, stopped = 0.0, False
+    for ic in cases:
+        for trial in range(trials):
+            if stopped:
+                break
+            name = f"{ic.case_id}-t{trial + 1}" if trials > 1 else ic.case_id
+            data_dir = out / "runs" / name
+            shutil.rmtree(data_dir, ignore_errors=True)
+            try:
+                run = run_investigation_case(ic, lambda d=data_dir: make_rt(d), make_sim(ic), max_cost=max_cost,
+                                             spent=spent, seed=f"investigation|{ic.case_id}|{trial}")  # fmt: skip
+            except Exception:  # noqa: BLE001 - the runtime couldn't be built: record it, go on
+                s = {"case": ic.case_id, "reward": 0.0, "completed": False, "failure": traceback.format_exc().splitlines()[-1]}
+                scores.append(s)
+                continue
+            spent += run.cost()
+            stopped = run.stopped_at_cost
+            s = score_run(run, ic.key)
+            s["trial"] = trial + 1
+            scores.append(s)
+            (out / "transcripts" / f"{name}.md").write_text(render_transcript(run, s))
+            print(f"  {name:<28} reward={s['reward']:.0f} checks={s['checks_passed']}/{s['checks_total']} "
+                  f"recall={_fmt(s['condition_recall'])} precision={_fmt(s['condition_precision'])} "
+                  f"lanes={_fmt(s['lane_accuracy'])} cost=${s['cost_usd']:.3f} {s['failure']}")  # fmt: skip
+            _write(out, run_name, scores, trials, max_cost, stopped, label)
+    _write(out, run_name, scores, trials, max_cost, stopped, label)
+    return out, scores
+
+
+def _fmt(x: float | None) -> str:
+    return "-" if x is None else f"{x:.2f}"
+
+
+def _pct(x: float | None) -> str:
+    return "-" if x is None else f"{100 * x:.0f}%"
+
+
+def _write(out: Path, run_name: str, scores: list[dict], trials: int, max_cost: float | None, stopped: bool,
+           label: str) -> None:  # fmt: skip
+    import os
+
+    full = [s for s in scores if "checks" in s]
+    summary = {"name": run_name, "label": label, "model": os.environ.get("DSPY_MODEL") or "default",
+               "trials": trials, "max_cost": max_cost, "stopped_at_cost": stopped,
+               "aggregate": aggregate(full) if full else {}, "scores": scores}  # fmt: skip
+    (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
+    (out / "report.md").write_text(render_report(run_name, summary))
+
+
+def render_report(run_name: str, summary: dict) -> str:
+    a = summary["aggregate"]
+    if not a:
+        return f"# Claims investigation eval: {run_name}\n\nNo completed runs.\n"
+    rows = [
+        ("pass^1 (all checks right)", _pct(a["pass_1"])),
+        *([(f"pass^{summary['trials']} (every trial right)", _pct(a["pass_k"]))] if summary["trials"] > 1 else []),
+        ("condition recall", _pct(a["condition_recall"])), ("condition precision", _pct(a["condition_precision"])),
+        ("action-type accuracy", _pct(a["action_type_accuracy"])), ("review lane accuracy", _pct(a["lane_accuracy"])),
+        ("mailing address right", _pct(a["address_right"])), ("service period right", _pct(a["service_period_right"])),
+        ("veteran-only facts", _pct(a["veteran_only_facts"])),
+        ("cost per case, agents (USD)", "-" if a["cost_per_case_usd"] is None else f"{a['cost_per_case_usd']:.3f}"),
+        ("cost per case, with simulator (USD)", "-" if a["cost_per_case_with_sim_usd"] is None else f"{a['cost_per_case_with_sim_usd']:.3f}"),
+        ("model calls per case", _fmt(a["model_calls_per_case"])),
+        ("mean investigation turn latency (s)", _fmt(a["turn_latency_mean_s"])),
+    ]  # fmt: skip
+    lines = [f"# Claims investigation eval: {run_name}", "",
+             f"Model: `{summary['model']}`. Runs: {a['runs']} ({a['completed']} completed), trials per case: "
+             f"{summary['trials']}." + (" Stopped at --max-cost." if summary["stopped_at_cost"] else ""), "",
+             "| Metric | Value |", "|---|---|", *[f"| {k} | {v} |" for k, v in rows], "",
+             "## Check pass rates", "", "| Check | Pass rate |", "|---|---|",
+             *[f"| {k} | {_pct(v)} |" for k, v in a["check_pass_rates"].items()], "",
+             "## Cost by agent (mean per completed case, USD)", "", "| Agent | Cost |", "|---|---|",
+             *[f"| {k} | {v:.4f} |" for k, v in a["cost_by_agent_usd"].items()], "",
+             "## Runs", "", "| Case | Trial | Reward | Checks | Recall | Precision | Lanes | Cost | Failure |",
+             "|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
+    for s in summary["scores"]:
+        if "checks" not in s:
+            lines.append(f"| {s['case']} | - | 0 | - | - | - | - | - | {s['failure']} |")
+            continue
+        lines.append(f"| {s['case']} | {s.get('trial', 1)} | {s['reward']:.0f} | {s['checks_passed']}/{s['checks_total']} | "
+                     f"{_pct(s['condition_recall'])} | {_pct(s['condition_precision'])} | {_pct(s['lane_accuracy'])} | "
+                     f"{s['cost_usd']:.3f} | {s['failure'] or '-'} |")  # fmt: skip
+    return "\n".join(lines) + "\n"
+
+
+def render_transcript(run: InvestigationRun, s: dict) -> str:
+    case = run.case
+    failed = [k for k, v in s["checks"].items() if not v]
+    lines = [f"# {run.case_id}", "", f"Reward {s['reward']:.0f} ({s['checks_passed']}/{s['checks_total']} checks); "
+             f"end: {s['end']}; failed checks: {', '.join(failed) or 'none'}", "", "## Chat", ""]  # fmt: skip
+    lines += [f"**{t['role']}**: {t['text']}\n" for t in run.transcript]
+    lines += ["## Findings", ""] + [f"- {f['id']} {f['condition']}: {f['proposal']}"
+                                    + (f" under {f['secondary_to']}" if f.get("secondary_to") else "")
+                                    + f" (pages {f['pages']}): {f['reason']}" for f in case.investigation.findings]  # fmt: skip
+    lines += ["", "## Confirmations", ""] + [f"- {c['id']} {c['item']}: {'yes' if c['wants'] else 'no'}"
+                                             for c in case.investigation.confirmations]  # fmt: skip
+    lines += ["", "## Filed with VA", "", "```json", json.dumps(case.investigation.va_events, indent=1), "```"]
+    if run.error:
+        lines += ["", "## Error", "", "```", run.error, "```"]
+    return "\n".join(lines) + "\n"
