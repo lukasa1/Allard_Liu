@@ -238,6 +238,17 @@ def test_the_face_note_scorer_docks_a_wrong_line(tmp_path, results):
     case = run.case
     right = claims_prep_metrics(run, persona, case)
     assert right["facenote_line_accuracy"] == 1.0 and all(right["facenote_checks"].values())
+    # scored as of the date the case ran on, whatever day it is scored on
+    import datetime as dt
+
+    from agent.claims_prep import agent as prep_agent
+
+    later = lambda: dt.date(2027, 6, 1)  # noqa: E731 - a year on, every decision would be "old"
+    real, prep_agent.today = prep_agent.today, later
+    try:
+        assert claims_prep_metrics(run, persona, case)["facenote_line_accuracy"] == 1.0
+    finally:
+        prep_agent.today = real
     lines = case.prep.face_note.splitlines()
     i = next(n for n, line in enumerate(lines) if line.startswith("DOB:"))
     lines[i] = "DOB: 01/01/70"
@@ -285,10 +296,10 @@ def test_errors_are_tagged_by_the_stage_they_start_in():
                         {"kind": "missed_condition", "item": "migraine", "detail": "NEW"}]}  # fmt: skip
     errors = stage_errors(s, filed, completed=True)
     by = {(e["stage"], e["item"]): e["propagated"] for e in errors}
-    assert by[("intake", "street")] is True and by[("intake", "heard_about")] is False
+    assert by[("intake", "street")] is False and by[("intake", "heard_about")] is False
     assert by[("intake", "intent_to_file_before_claim")] is True
     assert by[("claims_prep", "service_periods")] is False  # the filed service period is right
-    assert ("investigation", "address") not in by  # intake's wrong address explains it
+    assert by[("investigation", "address")] is True  # claims investigation confirms the address itself
     assert by[("investigation", "migraine")] is True
 
 

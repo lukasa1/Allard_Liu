@@ -253,15 +253,15 @@ def prefill(turn: Turn, a: PrefillArgs) -> dict:
 # ------------------------------------------------------------------------------ the face note
 
 
-def render_note(rt, case: CaseFile, cf: CfileFacts) -> facenote.FaceNote:
+def render_note(rt, case: CaseFile, cf: CfileFacts, as_of: date | None = None) -> facenote.FaceNote:
     """The face note for `cf`, with the case's own fee agreement, ITF date and intake DOB (the eval
-    renders the ground truth through this too)."""
+    renders the ground truth through this too, `as_of` the date the case ran on)."""
     svc = service(rt, case.case_id)
     fee_doc = svc.live("fee_agreement")
     fee = fee_doc.terms.get("fee_pct") if fee_doc else None
     itf = case.filings["itf"].data.get("itf_date") if "itf" in case.filings else None
     return facenote.render(cf, fee_pct=fee, itf_date=itf, intake_dob=svc.vault.veteran().get("date_of_birth"),
-                           firm=_firm()["firm_name"], as_of=today())  # fmt: skip
+                           firm=_firm()["firm_name"], as_of=as_of or today())  # fmt: skip
 
 
 def _note(turn: Turn, case: CaseFile):

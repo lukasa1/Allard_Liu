@@ -478,7 +478,8 @@ def claims_prep_metrics(run: CaseRun, persona: Persona, case: CaseFile) -> dict[
     # a DD-215's corrected separation date is a citation too
     holds += [not corrected_end(f, pages.owner(f.end_cite.page).page(f.end_cite.page))
               for f in table if getattr(f, "end_cite", None)]
-    want = render_note(run.rt, case, _named(truth_facts(persona)))
+    # as of the date the case ran on (its pinned clock), not the day it is scored
+    want = render_note(run.rt, case, _named(truth_facts(persona)), as_of=getattr(run, "as_of", None))
     # what the persona's records don't hold (`cfile.unscored`, e.g. a MOS) is left out of the score
     skip = tuple(persona.cfile.get("unscored", []))
     kept = [line for line in want.lines if line.sources is not None  # separators skipped

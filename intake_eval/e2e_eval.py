@@ -24,10 +24,11 @@ Scored per run, by the stage that produced it (the report's table, in pipeline o
 
 Each failure is listed with the stage it started in and whether it reached the filings
 (`propagated`), for the error analysis: an intake or claims-prep error the filings show (a wrong
-address, a wrong service period, no 21-22a) propagated; one they don't show stayed in its stage.
-The link is a heuristic by field (a filed address that is wrong while intake's is wrong too is
-counted at intake). Every run is scored on the key's full check list (a run that filed no claim
-fails the claim's checks and keeps intake's filings), and a run with no face note scores 0 on it.
+service period, no 21-22a) propagated; one they don't show stayed in its stage. The link is a
+heuristic by field. A run that stopped short is faulted where it stopped (the orchestrator's, when
+it never made the next handoff). Every run is scored on the key's full check list (a run that
+filed no claim fails the claim's checks and keeps intake's filings), and a run with no face note
+scores 0 on it.
 The clock is pinned to the case's own date, the date its VA records and its key are as of.
 
 Output: results/<name>/summary.json, report.md, and per run a transcript and the run's store and
@@ -61,8 +62,6 @@ from intake_eval.scoring import Score, score_run
 CONDITION = "cfile"  # the system's own flow: claims prep's C-file prefill and conflict checks
 CHAT_AGENTS = ("intake", "support", "investigation")  # the agents whose turns answer the veteran
 INTAKE_CHECKS = ("poa_filed_for_firm", "intent_to_file_before_claim")  # the filings intake makes
-# field groups of intake's record that reach a filing, by the verifier check that reads them
-ADDRESS_FIELDS = ("street", "city", "state", "zip")
 
 
 def _avg(xs: list[Any]) -> float | None:
@@ -86,19 +85,19 @@ def reply_turn_seconds(traces: list[dict]) -> list[float]:
     return list(turns.values())
 
 
-def _wrong_fields(intake: Score, fields: tuple[str, ...]) -> list[str]:
-    return [f.field for f in intake.fields if f.field in fields and f.status in ("wrong", "missing")]
-
-
 # critical errors about the whole run (scoring.critical_errors), not intake's record: their stage is
 # where the run ended
 RUN_LEVEL = ("run crashed", "hit the step limit", "stopped after", "stalled at", "case ended in", "stop rule")
 
 
 def ended_stage(case) -> str:
-    """The stage a run ended in, by its owner then (or its stage when nobody owned it)."""
+    """The stage a run ended in, by its owner then. With no owner: the orchestrator's, when the case
+    waited for its handoff (filed at stage 3, claims prep done at stage 4, pass 2 done at stage 5,
+    unparked); else by the stage."""
     if case.owner in ("intake", "claims_prep", "investigation"):
         return case.owner
+    if not case.parked and (case.stage in (3, 5) or (case.stage == 4 and case.prep.done)):
+        return "orchestrator"
     if case.stage >= 5:
         return "investigation"
     return "claims_prep" if case.stage == 4 and not case.prep.done else "intake"
@@ -118,8 +117,9 @@ def stage_errors(intake: Score, filed: dict[str, Any], completed: bool, ended: s
     # intake: its record's mistakes, and the filings it makes
     for f in intake.fields:
         if f.status in ("wrong", "missing"):
-            reached = (f.field in ADDRESS_FIELDS and not checks.get("mailing_address", True)) or \
-                      (f.field == "service_periods" and not checks.get("service_period", True))
+            # the address isn't one of intake's scored fields (the secure form takes it; claims
+            # investigation confirms it again), so only the service period links to a filed check
+            reached = f.field == "service_periods" and not checks.get("service_period", True)
             out.append({"stage": "intake", "kind": f"field_{f.status}", "item": f.field,
                         "detail": f"expected {f.expected!r}, got {f.got!r}", "propagated": reached})  # fmt: skip
     for name in INTAKE_CHECKS:
@@ -131,7 +131,7 @@ def stage_errors(intake: Score, filed: dict[str, Any], completed: bool, ended: s
         out.append({"stage": stage, "kind": "run" if run_level(e) else "critical", "item": e, "detail": "",
                     "propagated": run_level(e)})  # fmt: skip
     # claims prep: no face note, one that failed verify, and its fact groups that don't match the records
-    if not intake.verify_passed:
+    if not intake.verify_passed and not any(e.startswith("claims prep did not finish") for e in intake.critical_errors):
         out.append({"stage": "claims_prep", "kind": "no_face_note" if intake.verify_passed is None else "verify_failed",
                     "item": "face note", "detail": "", "propagated": False})  # fmt: skip
     for group, ok in facenote.items():
@@ -145,8 +145,6 @@ def stage_errors(intake: Score, filed: dict[str, Any], completed: bool, ended: s
                     "propagated": True})  # fmt: skip
         return out
     for e in filed.get("errors", []):
-        if e["kind"] == "mailing_address" and upstream & set(ADDRESS_FIELDS):
-            continue  # intake recorded the wrong address: counted there
         if e["kind"] == "service_period" and upstream & {"service_periods"}:
             continue
         out.append({"stage": "investigation", **e, "propagated": True})

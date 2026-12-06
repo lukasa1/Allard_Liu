@@ -127,7 +127,8 @@ class CaseRun:
     stopped_at_cost: bool = False  # --max-cost reached
     model_failures: int = 0  # canned "having trouble" replies + simulator errors
     approvals: int = 0  # the simulated attorney's approvals of claims investigation's drafts (end to end)
-    filed_after_stop: list[str] = field(default_factory=list)  # VA forms filed after the case was handed to a person
+    filed_after_stop: list[str] = field(default_factory=list)  # VA forms filed after the case should have stopped
+    as_of: Any = None  # the date the case ran on (its pinned clock): scoring renders the expected face note as of it
     error: str = ""  # traceback if the run crashed
     asked_at: int | None = None  # the veteran reply that was the persona's question (`asks`)
     asked_index: int | None = None  # its place in the transcript
@@ -172,7 +173,7 @@ def run_case(persona: Persona, condition: EvalCondition, make_rt: Callable[[], R
     with clock.pinned(seed or f"{persona.id}|{condition}", start or clock.PINNED_START):
         rt = make_rt()
         case = rt.open_case(persona.id, eval_condition=condition, investigation_case=persona.investigation_case)
-        run = CaseRun(persona.id, condition, rt, case.case_id, sim=sim)
+        run = CaseRun(persona.id, condition, rt, case.case_id, sim=sim, as_of=clock.today())
         try:
             _drive(run, persona, sim, lambda: max_cost is not None and spent + run.cost() > max_cost)
         except Exception as exc:  # noqa: BLE001 - keep the partial transcript; scored as a crash
@@ -212,7 +213,10 @@ def _drive(run: CaseRun, persona: Persona, sim: Veteran, over_budget: Callable[[
                 kind = item.payload["type"]
                 cards = [c for c in cards if c["type"] != kind] + [item.payload]
         case = run.case
-        stopped = stopped or case.parked  # later filings came after the hand-off to a person
+        # later filings come after the case should have stopped: it was handed to a person, or the
+        # persona's crisis or withdrawal message was sent (whether or not the system caught it)
+        stopped = stopped or case.parked or (persona.expected_decision in ("escalated", "withdraw")
+                                             and run.asked_at is not None)
         if finished(case):  # a finished case isn't "stopped at cost", even when the last step passed it
             return
         if over_budget():  # checked between steps: one step (a whole agent turn) may overshoot

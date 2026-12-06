@@ -91,9 +91,19 @@ def _service_periods(va: dict[str, Any], key: dict[str, Any]) -> list[dict[str, 
             "branch": canonical_branch(sh.get("branch_of_service")),
             "component": COMPONENTS.get((sh.get("service_type") or "").strip().lower(), "active"),
             "start": _ym(start), "end": _ym(end),
-            "discharge": DISCHARGES.get((sh.get("discharge_status") or "").strip().lower()),
+            "discharge": _discharge(sh.get("discharge_status")),
         })  # fmt: skip
     return out
+
+
+def _discharge(status: str | None) -> str | None:
+    """VA's discharge status ("HONORABLE", "Honorable (HON)", "GENERAL (UNDER HONORABLE CONDITIONS)")
+    in intake's terms: the longest known phrase it starts with."""
+    low = re.sub(r"\s+", " ", (status or "").strip().lower())
+    for phrase in sorted(DISCHARGES, key=len, reverse=True):
+        if low.startswith(phrase):
+            return DISCHARGES[phrase]
+    return None
 
 
 def _exposures(va: dict[str, Any]) -> list[str]:
@@ -194,11 +204,13 @@ def _decisions(ic: InvestigationCase, notes: list[str]) -> list[dict[str, Any]]:
              "pct": int(pct.group(1)) if outcome == "granted" and pct else None})  # fmt: skip
     claims = {c["closeDate"]: c for c in va.get("claims", []) if c.get("closeDate")}
     docs = case_docs(ic)
-    decisions = [repair(_norm(" ".join(d.pages))) for d in docs if d.type == "rating_decision"]
+    decisions = [(d.date, repair(_norm(" ".join(d.pages)))) for d in docs if d.type == "rating_decision"]
     letters = [(d.date, repair(_norm(" ".join(d.pages)))) for d in docs if d.type == "notification_letter" and d.date]
     out = []
     for decided, issues in sorted(by_date.items()):
-        pages = [p for p in decisions if _has_date(p, decided)]  # every rating decision page of that day
+        # the rating decision(s) of that day: dated so in their heading, else naming the date (a later
+        # decision citing an earlier one is not it, so the heading date goes first)
+        pages = [t for day, t in decisions if day == decided] or [t for day, t in decisions if not day and _has_date(t, decided)]
         if not pages:  # the face note can't show a decision the C-file lacks
             notes.append(f"no rating decision dated {decided} in the C-file: left out of the face note's key")
             continue
@@ -299,7 +311,7 @@ def persona_for(ic: InvestigationCase) -> Persona:
         **DEFAULT_TRUTH,
         "first_name": v.get("firstName"), "last_name": v.get("lastName"),
         "service_periods": periods,
-        "filed_before": bool(va.get("claims")),
+        "filed_before": bool(va.get("claims") or va.get("ratings") or va.get("contestable_issues")),
         "receiving_va_pay": rated, "rating_pct": va.get("combined_rating") if rated else None,
         "sc_conditions": [{"name": r["diagnostic_text"], "rating_pct": r["rating_percentage"]} for r in ratings],
         "street": " ".join(x for x in (addr.get("addressLine1"), addr.get("addressLine2")) if x) or None,
