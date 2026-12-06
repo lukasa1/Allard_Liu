@@ -66,7 +66,8 @@ refused move is logged and its reason goes back to the model.
 - **Limits per turn**: orchestrator 6 steps / 90 s, intake 8 / 120 s, support 7 / 60 s, claims prep
   40 / 600 s. A chat turn at its limit sends a canned "please resend"; a claims-prep turn that
   stops early is continued up to 3 times from the recorded facts, then goes to a person. A
-  malformed model output goes through DSPy's JSON adapter fallback, then one retry of the turn.
+  malformed model output goes through DSPy's JSON adapter fallback, then one retry of that step
+  (the turn's earlier steps kept), then one retry of the turn.
   An owner's turn that ends with no reply while the veteran waits is asked once more to answer
   (`[nudge]`); a second empty turn sends the canned reply.
 
@@ -77,7 +78,7 @@ refused move is logged and its reason goes back to the model.
 | Orchestrator | `run_intake`, `run_prep`, `run_investigation`, `move_stage`, `staff_task` |
 | Intake | `kb_search`, `crisis_to_person`, `to_person`, `get_case`, `record_answer`, `fill_pdf`, `request_secure_info`, `update_draft`, `get_signature`, `submit_va`, `efax_ogc` |
 | Claims prep | `pull_cfile`, `list_docs`, `read_pages`, `search`, `record_facts`, `prefill`, `render`, `verify` |
-| Claims investigation | `kb_search`, `crisis_to_person`, `to_person`, `va_lookup`, `search_cfile`, `read_pages`, `record_findings`, `record_confirmations`, `draft_526`, `draft_review`, `discard_draft`, `request_approval`, `submit_filings` |
+| Claims investigation | `kb_search`, `crisis_to_person`, `to_person`, `va_lookup`, `list_diagnoses`, `mark_routine`, `search_cfile`, `read_pages`, `record_findings`, `record_confirmations`, `draft_526`, `draft_review`, `discard_draft`, `request_approval`, `submit_filings` |
 | Support | `kb_search`, `crisis_to_person`, `get_case`, `log_event`, `flag_orchestrator`, `escalate` |
 
 Context per turn: the orchestrator sees the case file and the last 10 events (never a transcript
@@ -167,6 +168,8 @@ pages it read this turn.
   or claims prep running out of continuations moves the case to `needs_human` with a staff task
   listing any undecided support flags. A failed intake or support turn sends the canned "please
   resend" reply instead; a support crash sends it with a staff task. Either way the case stays where it is.
+  A failed claims-investigation turn is continued like one that ran out of steps (its findings and
+  confirmations are in the case file), within the same cap of continuations; then a person takes it.
 - **The handoff goal is an instruction:** the orchestrator writes it and may paraphrase flag text; it
   reaches the sub-agent unwrapped.
 
@@ -203,9 +206,18 @@ messages. Its four skills (`which-conditions`, `pick-appeal-lane`, `confirm-with
   health conditions and notes) come from the case's records; every filing is appended to the case
   file's log, accepted when well formed, as the real API does. A form filed twice counts by its
   last accepted submission.
-- **The C-file** is searched by keyword (`search_cfile`: pages holding the most query words
-  first, with snippets) and read ten pages at a time.
-- **Guards (code):** a finding may cite only pages read; a confirmation is recorded only on a
+- **The C-file** is searched by keyword (`search_cfile`: pages holding the rarest query words
+  first and the query's phrase above its scattered words, with the words matched and a snippet,
+  a page of hits at a time with the total), indexed by every diagnosis its notes label as one
+  (Assessment, Impression, Diagnosis, Dx, A/P, Problem; labels matched after OCR normalisation)
+  with repeats and OCR variants grouped (`list_diagnoses`, each entry with an id), and read ten
+  pages at a time. OCR tolerance is one table of look-alike letters, used for both the labels and
+  the grouping.
+- **Guards (code):** a finding may cite only pages read; the 526EZ can't be drafted until the
+  file review is complete: each diagnosis-index entry is named by a finding that cites one of its pages, or has a
+  routine mark with a reason (`mark_routine`), and each rated disability and decided issue has a
+  finding naming its id (whether a routine mark is right stays the model's judgment, kept in the
+  case file); a confirmation is recorded only on a
   turn that answers a veteran message, which is kept verbatim as its source; every NEW, INCREASE
   and SECONDARY condition, every review issue and the mailing address point to their own
   confirmation in which the veteran said yes. That a confirmation is about the item that points to

@@ -11,6 +11,7 @@ the scorer end to end, and the tests use the same calls.
 
 from __future__ import annotations
 
+from agent.investigation.agent import MAX_ROUTINE
 from agent.investigation.cases import InvestigationCase
 from agent.scripted.lm import Call, ScriptedLM, call, final
 
@@ -18,7 +19,8 @@ GOAL = "Review the file, confirm each claim and appeal with the veteran, draft a
 
 
 def oracle_calls(case: InvestigationCase) -> list[Call]:
-    """The confirmations, drafts and approval request that file the case's oracle."""
+    """The confirmations, drafts and approval request that file the case's oracle (after the
+    file review, which lists the diagnoses)."""
     claim = case.oracle["526"]
     items = [{"item": "mailing address", "wants": True, "address": claim["veteran"]["currentMailingAddress"]}]
     entries = []
@@ -56,13 +58,28 @@ def oracle_calls(case: InvestigationCase) -> list[Call]:
 
 
 def review_calls(case: InvestigationCase) -> list[Call]:
-    """A short file review: VA's records, one search, a read and a finding per claimed condition."""
+    """A short file review: VA's records, the diagnosis index, one search, a read and a finding per
+    claimed condition, then what completes the review (`complete_review`)."""
     calls = [call("va_lookup", what=w) for w in ("disability_rating", "contestable_issues", "service_history", "poa", "itf")]
-    calls += [call("search_cfile", query="DD 215 correction"), call("read_pages", pages=[1])]
+    calls += [call("list_diagnoses"), call("search_cfile", query="DD 215 correction"), call("read_pages", pages=[1])]
     findings = [{"condition": d["name"], "pages": [1], "va_records": [],
                  "proposal": {"NEW": "claim_new", "INCREASE": "claim_increase", "NONE": "carry_rated_for_secondary"}[d["disabilityActionType"]],
                  "reason": "meets the policy test (scripted run)"} for d in case.oracle["526"]["disabilities"]]  # fmt: skip
-    return calls + [call("record_findings", findings=findings)]
+    return calls + [call("record_findings", findings=findings), *complete_review(case)]
+
+
+def complete_review(case: InvestigationCase) -> list[Call]:
+    """What the 526EZ's guard checks, done the short way: a finding naming each rated disability
+    and each decided issue, and every diagnosis-index entry marked routine (after list_diagnoses)."""
+    findings = [{"condition": r["diagnostic_text"], "va_records": [f"disability_rating {r['rated_disability_id']}"],
+                 "proposal": "leave_off", "reason": "reviewed (scripted run)"} for r in case.va.get("ratings", [])]
+    findings += [{"condition": d["issue"], "va_records": [f"contestable_issues {d['id']}"], "proposal": "no_review",
+                  "reason": "reviewed (scripted run)"} for d in case.va.get("contestable_issues", [])]  # fmt: skip
+    calls = [call("record_findings", findings=findings)] if findings else []
+    index = [g["id"] for g in case.diagnoses()]
+    calls += [call("mark_routine", entries=index[i: i + MAX_ROUTINE], why="reviewed (scripted run)")
+              for i in range(0, len(index), MAX_ROUTINE)]  # fmt: skip
+    return calls
 
 
 def question(case: InvestigationCase) -> str:

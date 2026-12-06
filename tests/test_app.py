@@ -381,11 +381,11 @@ def test_a_claims_investigation_case_through_the_http_api(client, rt, lm):
 
 def test_staff_can_t_approve_drafts_once_a_person_has_the_case(client, rt, lm):
     from agent.investigation.cases import load_case
-    from agent.scripted.investigation import oracle_calls
+    from agent.scripted.investigation import complete_review, oracle_calls
 
     ic = load_case("delgado")
     lm.turn("orchestrator", call("run_investigation", goal="file"), final())
-    lm.turn("investigation", final(reply="What's your address?"))
+    lm.turn("investigation", call("list_diagnoses"), *complete_review(ic), final(reply="What's your address?"))
     lm.turn("investigation", *oracle_calls(ic), final(reply="Sent to the attorney."))
     cid = client.post("/api/cases", json={"investigation_case": "delgado"}).json()["case_id"]
     rt.wait_until_idle()

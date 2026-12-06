@@ -9,7 +9,8 @@ Intake already filed the firm's power of attorney (21-22a) and an intent to file
 `va_lookup("poa")` and `va_lookup("itf")`: if either isn't active, say so in your approval
 summary (you can't file them yourself).
 
-**draft_526** (one claim; a new draft replaces the old):
+**draft_526** (one claim; a new draft replaces the old; refused until the file review is complete,
+`which-conditions`):
 - `address_confirmation`: the confirmation holding the address the veteran gave.
 - `service_periods`: each active-duty period, from the DD-214 as corrected by any DD-215.
 - `disabilities`, one entry per primary condition:

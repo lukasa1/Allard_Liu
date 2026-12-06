@@ -7,12 +7,17 @@ Each turn rebuilds its context from the case file: its findings (the file review
 C-file pages it rests on), the veteran's confirmations, the drafts, the approval state and its
 last 12 messages. A turn that ends with nothing to wait for is continued (agent/runtime.py).
 
-Tools: read_skill (harness), kb_search, crisis_to_person, to_person, va_lookup, search_cfile,
-read_pages, record_findings, record_confirmations, draft_526, draft_review, discard_draft,
+Tools: read_skill (harness), kb_search, crisis_to_person, to_person, va_lookup, list_diagnoses, mark_routine,
+search_cfile, read_pages, record_findings, record_confirmations, draft_526, draft_review, discard_draft,
 request_approval, submit_filings.
 
 Guard, in code:
-- a finding may cite only pages it has read;
+- a finding may cite only pages it has read; the 526EZ waits until the file review is complete:
+  the C-file's diagnosis index (list_diagnoses) was listed, each of its entries is settled by a
+  finding that names it and cites one of its pages, or has a routine mark (mark_routine, with why), and each rated disability and decided
+  issue has a finding naming its id (checked again at request_approval, since a finding can be
+  replaced after the draft). Whether a routine mark is right is the model's judgment: the
+  marks and their reasons are in the case file for the attorney and the error analysis;
 - a confirmation is recorded only on a turn that answers a veteran message, and keeps that
   message verbatim as its source (no tool argument sets the source);
 - every NEW, INCREASE and SECONDARY condition on the 526EZ, every issue on a review, and the
@@ -32,6 +37,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -47,6 +53,7 @@ from agent.investigation.sandbox import Lookup, Sandbox
 from agent.tools.registry import NoArgs, ToolSpec
 
 MAX_READ = 10  # pages per read_pages call
+MAX_ROUTINE = 10  # index entries per mark_routine call, so each is a decision, not a sweep
 INSTRUCTIONS = """You are claims investigation for a law firm that represents veterans before VA. \
 Intake has signed the veteran up and filed the firm's power of attorney and an intent to file. You \
 review the veteran's claims file (C-file) and VA's records, decide under the firm's filing policy what \
@@ -56,10 +63,14 @@ approval and file. Your skills hold the firm's policy: follow it exactly.
 
 Work in this order:
 1. File review (no message to the veteran yet): va_lookup the rating, contestable issues, service \
-history, flashes, the poa and itf, health conditions and notes; search_cfile and read_pages for every \
-condition (service treatment records, private records, opinions, decisions, DD-214 / DD-215). \
-record_findings as you go: one finding per condition or decided issue, with the pages it rests on and \
-your proposal. Search for each condition by several words: scanned pages have OCR errors.
+history, flashes, the poa and itf, health conditions and notes; list_diagnoses for every diagnosis in \
+the C-file's notes; then search_cfile and read_pages for each condition and for what the index can't \
+show (opinions, decisions, private letters, DD-214 / DD-215). record_findings as you go: one finding \
+per condition or decided issue, with the pages it rests on and your proposal. Search one condition \
+per query, by several words: scanned pages have OCR errors (which-conditions). The review is complete \
+when each rated disability and each decided issue has a finding naming its id in va_records, and each \
+index entry is named in a finding's index_entries (citing one of its pages) or marked routine; "Left to review" shows what isn't \
+(draft_526 is refused until it's empty). Finish it before you ask the veteran.
 2. Confirm with the veteran, through `reply`: the current mailing address, and each condition and \
 appeal you propose, by name (a short numbered list is fine). When they answer, record_confirmations \
 in that same turn. Never claim what the veteran declines.
@@ -112,7 +123,9 @@ class LookupArgs(BaseModel):
 
 
 class SearchArgs(BaseModel):
-    query: str = Field(min_length=2, description="keywords; a page matches on any of them, most matches first")
+    query: str = Field(min_length=2, description="keywords; a page matches on any of them, pages with the rarest words first. "
+                       "Search one condition per query (its names, a drug, a test).")
+    offset: int = Field(0, ge=0, description="skip this many hits (the next page of a long result)")
 
 
 class ReadArgs(BaseModel):
@@ -125,10 +138,74 @@ def va_lookup(turn: Turn, a: LookupArgs) -> str:
 
 
 def search_cfile(turn: Turn, a: SearchArgs) -> dict:
-    hits = icase(turn.case).search(a.query)
-    lines = [f"p. {h['page']} ({h['matched']} word(s)): {h['snippet']}" for h in hits]
-    return {"hits": untrusted("C-file search", "\n".join(lines)) if lines else "no hits: try other words or parts of words",
-            "note": "read_pages a page before citing it."}  # fmt: skip
+    hits, total = icase(turn.case).search(a.query, offset=a.offset)
+    lines = [f"p. {h['page']} ({', '.join(h['matched'])}): {h['snippet']}" for h in hits]
+    if not lines:
+        return {"hits": "no hits: try other words or parts of words" if not total else f"no hits past {total}"}
+    shown = f"hits {a.offset + 1}-{a.offset + len(hits)} of {total}"
+    more = f"; more with offset {a.offset + len(hits)}, or rarer words" if a.offset + len(hits) < total else ""
+    return {"hits": untrusted("C-file search", "\n".join(lines)), "note": f"{shown}{more}. read_pages a page before citing it."}
+
+
+def list_diagnoses(turn: Turn, a: NoArgs) -> dict:
+    ic = icase(turn.case)
+    turn.rt.patch(turn.case_id, lambda c: setattr(c.investigation, "diagnoses_listed", True), actor="investigation")
+
+    def where(pages: list[int]) -> str:
+        if len(pages) <= 4:
+            return "p. " + ", ".join(map(str, pages))
+        return f"{len(pages)} pages (p. {', '.join(map(str, pages[:3]))}, ...)"
+
+    lines = [f"{g['id']} {where(g['pages'])}: {g['text']}" for g in ic.diagnoses()]
+    return {"diagnoses": untrusted("C-file diagnosis lines", "\n".join(lines)),
+            "note": ("Every diagnosis the clinical notes label as one, in page order, repeats and OCR "
+                     "variants grouped. Before the 526EZ, each entry needs a finding that names it in "
+                     "index_entries (citing one of its pages), or `mark_routine` (with why) if it can't be a current chronic condition. The "
+                     "index shows only what a note labelled as its diagnosis: opinions, letters, decisions, "
+                     "forms and VA's health records are not in it, so still search for those. Lines may be "
+                     "cut off: read a page before citing it.")}  # fmt: skip
+
+
+class RoutineArgs(BaseModel):
+    entries: list[str] = Field(min_length=1, max_length=MAX_ROUTINE, description=f"diagnosis-index entry ids, e.g. ['D2', 'D7'] "
+                               f"(at most {MAX_ROUTINE}: decide each)")
+    why: str = Field(min_length=3, max_length=200, description="why none of them can be a current chronic condition "
+                     "(e.g. 'acute, self-limited, no follow-up')")
+
+
+def mark_routine(turn: Turn, a: RoutineArgs) -> dict:
+    known = {g["id"] for g in icase(turn.case).diagnoses()}
+    if bad := [e for e in a.entries if e not in known]:
+        return {"marked": [], "error": f"no index entries {bad}: list_diagnoses gives the ids"}
+
+    def apply(c: CaseFile) -> None:
+        c.investigation.routine.update({e: a.why for e in a.entries})
+
+    turn.rt.patch(turn.case_id, apply, actor="investigation")
+    return {"marked": a.entries, "left": len(unreviewed(turn.case)["index"])}
+
+
+def unreviewed(case: CaseFile) -> dict[str, list[str]]:
+    """What the file review hasn't dealt with yet: each rated disability and each decided issue
+    needs a finding that names its id in `va_records`; each diagnosis-index entry needs a finding
+    that names it in `index_entries` (and cites one of its pages), or a routine mark. The 526EZ
+    waits until all three are empty."""
+    inv, ic = case.investigation, icase(case)
+    named = {t for f in inv.findings for r in f.get("va_records", []) for t in re.findall(r"[\w-]+", r)}  # exact ids
+    settled = {e for f in inv.findings for e in f.get("index_entries", [])}
+    return {
+        "rated": [f"{r['rated_disability_id']} ({r['diagnostic_text']})" for r in ic.va.get("ratings", [])
+                  if r["rated_disability_id"] not in named],
+        "decided": [f"{d['id']} ({d['issue']})" for d in ic.va.get("contestable_issues", []) if d["id"] not in named],
+        "index": [g["id"] for g in ic.diagnoses() if g["id"] not in inv.routine and g["id"] not in settled],
+    }  # fmt: skip
+
+
+def _unreviewed_lines(left: dict[str, list[str]]) -> list[str]:
+    labels = {"rated": "rated disabilities with no finding naming their id",
+              "decided": "decided issues with no finding naming their id",
+              "index": "diagnosis-index entries no finding settles (index_entries) and not marked routine"}
+    return [f"{labels[k]}: {', '.join(v)}" for k, v in left.items() if v]
 
 
 def read_pages(turn: Turn, a: ReadArgs) -> str:
@@ -153,9 +230,12 @@ class Finding(BaseModel):
     id: str | None = Field(None, description="an existing finding's id (e.g. R3) to replace it; omit for a new one")
     condition: str = Field(min_length=2, max_length=120, description="the condition or decided issue")
     pages: list[int] = Field(default_factory=list, description="C-file pages it rests on (read them first)")
-    va_records: list[str] = Field(default_factory=list, description="VA records it rests on, e.g. 'disability_rating', 'contestable_issues CI-2021-01'")
+    va_records: list[str] = Field(default_factory=list, description="VA records it rests on, with the record's id: "
+                                  "e.g. 'disability_rating <rated_disability_id>', 'contestable_issues <id>'")
     proposal: Proposal
     secondary_to: str | None = Field(None, description="claim_secondary: the primary condition it is nested under")
+    index_entries: list[str] = Field(default_factory=list, description="the diagnosis-index entries (e.g. 'D5') this "
+                                     "finding settles; cite one of each entry's pages")
     reason: str = Field(min_length=3, max_length=600, description="the policy test it meets or fails, in a sentence or two")
 
 
@@ -166,6 +246,7 @@ class FindingsArgs(BaseModel):
 def record_findings(turn: Turn, a: FindingsArgs) -> dict:
     case = turn.case
     read, ids = set(case.investigation.pages_read), {f["id"] for f in case.investigation.findings}
+    index = {g["id"]: g["pages"] for g in icase(case).diagnoses()}
     errors = []
     for n, f in enumerate(a.findings):
         if unread := [p for p in f.pages if p not in read]:
@@ -174,6 +255,11 @@ def record_findings(turn: Turn, a: FindingsArgs) -> dict:
             errors.append(f"finding {n}: no finding {f.id} to replace")
         if f.proposal == "claim_secondary" and not f.secondary_to:
             errors.append(f"finding {n} ({f.condition}): claim_secondary needs secondary_to")
+        for e in f.index_entries:
+            if e not in index:
+                errors.append(f"finding {n} ({f.condition}): no index entry {e}; list_diagnoses gives the ids")
+            elif not set(index[e]) & set(f.pages):
+                errors.append(f"finding {n} ({f.condition}): cite one of {e}'s pages {index[e][:5]} to settle it")
     if errors:
         return {"recorded": [], "errors": errors, "note": "Nothing was recorded; fix these and send the batch again."}
     recorded: list[str] = []
@@ -224,9 +310,12 @@ def record_confirmations(turn: Turn, a: ConfirmArgs) -> dict:
     def apply(c: CaseFile) -> None:
         cur = c.investigation.confirmations
         for item in a.items:
-            row = item.model_dump(mode="json") | {"id": f"C{len(cur) + 1}", "source": f"veteran, chat {at}",
-                                                  "said": said, "at": now()}  # fmt: skip
-            cur.append(row)
+            fields = item.model_dump(mode="json")
+            # A retried turn records the same answers again: keep the first row.
+            same = next((r for r in cur if r["said"] == said and all(r.get(k) == v for k, v in fields.items())), None)
+            row = same or fields | {"id": f"C{len(cur) + 1}", "source": f"veteran, chat {at}", "said": said, "at": now()}
+            if not same:
+                cur.append(row)
             out.append(f"{row['id']}: {item.item} -> {'yes' if item.wants else 'no'}")
 
     turn.rt.patch(turn.case_id, apply, actor="investigation")
@@ -493,9 +582,16 @@ def guard(turn: Turn, name: str, args: BaseModel) -> str | None:
         return "a confirmation is recorded only from the veteran's own message: ask in `reply`, then record their answer"
     if name in ("draft_526", "draft_review", "discard_draft") and inv.approval == "pending":
         return "the drafts are with the attorney; wait for the decision"
+    if name == "draft_526":
+        if not inv.diagnoses_listed:
+            return "list_diagnoses first: check every diagnosis in the C-file against the policy before drafting"
+        if left := _unreviewed_lines(unreviewed(turn.case)):
+            return "the file review isn't complete; record a finding (or mark_routine) for each of these first: " + "; ".join(left)
     if name == "request_approval":
         if "526" not in inv.drafts:
             return "draft the 526EZ first"
+        if left := _unreviewed_lines(unreviewed(turn.case)):  # a finding replaced after the draft
+            return "the file review isn't complete; record a finding (or mark_routine) for each of these first: " + "; ".join(left)
         if inv.approval == "pending":
             return "already waiting for the attorney"
         if inv.approval == "approved" and inv.approved_drafts == fingerprint(inv.drafts):
@@ -506,6 +602,13 @@ def guard(turn: Turn, name: str, args: BaseModel) -> str | None:
         if inv.approved_drafts != fingerprint(inv.drafts):
             return "the drafts changed after the approval: request_approval again"
     return None
+
+
+def _uncited(inv) -> list[int]:
+    """Pages read that no finding cites: what a turn read but didn't record yet (a continuation
+    starts without the earlier turn's reading)."""
+    cited = {p for f in inv.findings for p in f.get("pages", [])}
+    return [p for p in inv.pages_read if p not in cited]
 
 
 def drafts_summary(drafts: dict[str, dict]) -> str:
@@ -533,7 +636,9 @@ def context(turn: Turn) -> str:
     ic = icase(case)
     firm = ic.va.get("firm", {})
     findings = "\n".join(f"{f['id']} {f['condition']}: {f['proposal']}" + (f" (under {f['secondary_to']})" if f.get("secondary_to") else "")
-                         + f" | pages {f['pages']} | VA {f['va_records']} | {f['reason']}" for f in inv.findings)  # fmt: skip
+                         + f" | pages {f['pages']} | VA {f['va_records']}"
+                         + (f" | settles {f['index_entries']}" if f.get("index_entries") else "") + f" | {f['reason']}"
+                         for f in inv.findings)  # fmt: skip
     confirms = "\n".join(f"{r['id']} {r['item']}: {'yes' if r['wants'] else 'no'}"
                          + (f" address {json.dumps(r['address'])}" if r.get("address") else "") + f" ({r['source']})"
                          for r in inv.confirmations)  # fmt: skip
@@ -548,6 +653,9 @@ def context(turn: Turn) -> str:
         "Intake answers (value, source)": untrusted("intake answers", "\n".join(answers)) if answers else "(none)",
         "Face note": untrusted("face note", case.prep.face_note) if case.prep.face_note else "(none)",
         f"C-file ({ic.page_count} pages; {len(pages)} read)": (f"pages read: {_ranges(pages)}" if pages else "nothing read yet"),
+        "Pages read but cited by no finding": _ranges(uncited) if (uncited := _uncited(inv)) else "(none)",
+        "Left to review before the 526EZ": ("\n".join(_unreviewed_lines(unreviewed(case))) or "(nothing)")
+        if inv.diagnoses_listed else "list_diagnoses not run yet",
         f"Your findings ({len(inv.findings)})": untrusted("findings", findings) if findings else "(none yet)",
         f"The veteran's confirmations ({len(inv.confirmations)})": untrusted("confirmations", confirms) if confirms else "(none yet)",
         "Drafts": untrusted("drafts", drafts_summary(inv.drafts)) if inv.drafts else "(none)",
@@ -581,6 +689,11 @@ def tools(turn: Turn) -> list[ToolSpec]:
                  "disability_rating, service_history, claims, contestable_issues, poa, itf, flashes, disabilities "
                  "(the reference list of conditions and classification codes; filter with `query`), special_issues, "
                  "health_conditions, health_notes.", LookupArgs, lambda a: va_lookup(turn, a)),
+        ToolSpec("list_diagnoses", "The C-file's diagnosis index: every diagnosis its clinical notes label as one "
+                 "(assessment, impression, diagnosis, Dx ...), repeats grouped, each with an id and its pages.", NoArgs,
+                 lambda a: list_diagnoses(turn, a)),
+        ToolSpec("mark_routine", "Mark diagnosis-index entries that can't be a current chronic condition (with why), "
+                 "so they need no finding.", RoutineArgs, lambda a: mark_routine(turn, a)),
         ToolSpec("search_cfile", "Keyword search over every C-file page: page numbers and snippets.", SearchArgs,
                  lambda a: search_cfile(turn, a)),
         ToolSpec("read_pages", f"Read up to {MAX_READ} C-file pages.", ReadArgs, lambda a: read_pages(turn, a)),

@@ -228,6 +228,7 @@ def score_run(ic: InvestigationRun | Any, case_key: dict[str, Any]) -> dict[str,
         "veteran_replies": run.veteran_replies,
         "approvals": run.approvals,
         "findings": len(case.investigation.findings),
+        "marked_routine": len(case.investigation.routine),
         "pages_read": len(case.investigation.pages_read),
         "confirmations": len(case.investigation.confirmations),
         "failure": run.error.splitlines()[-1] if run.error else ("step limit" if run.hit_step_limit else
@@ -269,6 +270,9 @@ def aggregate(all_scores: list[dict]) -> dict[str, Any]:
         "completed": len(done),
         "pass_1": _avg([s["reward"] for s in all_scores]),
         "pass_k": pass_hat_k(all_scores),
+        # Partial credit: the share of checks right (a run with no claim filed, or not built, is 0).
+        "check_share": _avg([s["checks_passed"] / s["checks_total"] if s.get("checks_total") else 0.0
+                             for s in all_scores]),
         "condition_recall": _avg([s["condition_recall"] for s in scores]),
         "condition_precision": _avg([s["condition_precision"] for s in scores]),
         "action_type_accuracy": _avg([s["action_type_accuracy"] for s in scores]),
@@ -353,6 +357,7 @@ def render_report(run_name: str, summary: dict) -> str:
     rows = [
         ("pass^1 (all checks right)", _pct(a["pass_1"])),
         *([(f"pass^{summary['trials']} (every trial right)", _pct(a["pass_k"]))] if summary["trials"] > 1 else []),
+        ("checks right (mean share)", _pct(a["check_share"])),
         ("condition recall", _pct(a["condition_recall"])), ("condition precision", _pct(a["condition_precision"])),
         ("action-type accuracy", _pct(a["action_type_accuracy"])), ("review lane accuracy", _pct(a["lane_accuracy"])),
         ("mailing address right", _pct(a["address_right"])), ("service period right", _pct(a["service_period_right"])),
@@ -398,6 +403,16 @@ def render_transcript(run: InvestigationRun, s: dict) -> str:
     lines += ["## Findings", ""] + [f"- {f['id']} {f['condition']}: {f['proposal']}"
                                     + (f" under {f['secondary_to']}" if f.get("secondary_to") else "")
                                     + f" (pages {f['pages']}): {f['reason']}" for f in case.investigation.findings]  # fmt: skip
+    index = {g["id"]: g for g in inv_agent.icase(case).diagnoses()} if case.investigation.routine else {}
+    def entry(e: str) -> str:
+        if not (g := index.get(e)):
+            return f"{e} (not in the current index)"
+        pages = g["pages"]
+        return f"{e} {g['text']} (p. {', '.join(map(str, pages[:8]))}{f' and {len(pages) - 8} more' if len(pages) > 8 else ''})"
+
+    lines += ["", "## Marked routine (diagnosis index)", ""] + ([
+        f"- {entry(e)}: {why}" for e, why in sorted(case.investigation.routine.items(), key=lambda kv: int(kv[0][1:]))
+    ] or ["- none"])  # fmt: skip
     lines += ["", "## Confirmations", ""] + [f"- {c['id']} {c['item']}: {'yes' if c['wants'] else 'no'}"
                                              for c in case.investigation.confirmations]  # fmt: skip
     lines += ["", "## Filed with VA", "", "```json", json.dumps(case.investigation.va_events, indent=1), "```"]

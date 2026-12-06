@@ -219,7 +219,7 @@ def test_a_request_for_a_person_or_to_withdraw_goes_to_a_person_by_rule(rt, lm):
 
 
 def test_a_failed_orchestrator_wake_puts_the_case_with_a_person(rt, lm):
-    lm.turn("orchestrator", bad(), bad(), bad(), bad())
+    lm.turn("orchestrator", *[bad()] * 8)  # 2 turn attempts x 2 step tries x 2 adapters
     cid = rt.open_case().case_id
     rt.wait_until_idle()
     case = rt.store.get_case(cid)
@@ -228,7 +228,7 @@ def test_a_failed_orchestrator_wake_puts_the_case_with_a_person(rt, lm):
 
 def test_a_failed_intake_turn_sends_the_canned_reply(rt, lm):
     cid = opened(rt, lm)
-    lm.turn("intake", bad(), bad(), bad(), bad())
+    lm.turn("intake", *[bad()] * 8)  # 2 turn attempts x 2 step tries x 2 adapters
     rt.message(cid, "Army.")
     rt.wait_until_idle()
     assert messages(rt, cid)[-1] == ("intake", CANNED_REPLY)

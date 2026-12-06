@@ -1,7 +1,8 @@
 """The simulated veteran for a claims-investigation case.
 
 `TopicVeteran` (the default) follows the course task's simulated client (va-claim's sandbox): the
-message is matched against a list of topics, and the veteran gives his scripted answer for every
+message is matched against a list of topics (`topics_for`: the task's list, the case's own, and
+each scripted answer's key as a fallback), and the veteran gives his scripted answer for every
 topic it names. A message that names no specific topic gets a vague answer; asking for "everything"
 gets "ask me about one condition at a time". It costs nothing and answers the same message the same
 way every time, so a run measures the agents, not the simulator.
@@ -48,6 +49,27 @@ TOPICS = [
     ("generic_claim", r"which (condition|disabilit|issue)|what (condition|disabilit|do you want|would you like)|all (of )?(your|the) (condition|disabilit)|everything|confirm (the|your|each|all)|want to claim|okay to (file|claim)|go ahead|proceed|approve"),
 ]  # fmt: skip
 GENERAL = ("generic_claim", "other")
+NOT_TOPICS = ("fallback",)
+
+
+def topics_for(case: InvestigationCase) -> list[tuple[str, str]]:
+    """The topics this case's veteran answers: the course task's list, then any the case adds
+    (`veteran_topics`: [[key, pattern], ...]), then, for a scripted answer with no topic yet, its
+    key's own words ("kidney_stones" -> "kidney stones"), so a condition outside the list is still
+    answered when the message names it."""
+    sim = case.va["veteran_sim"]
+    topics = [(k, p) for k, p in [*TOPICS, *map(tuple, case.va.get("veteran_topics") or [])] if k in sim]
+    known = {k for k, _ in topics}
+    def word(w: str) -> str:  # singular or plural
+        if len(w) > 4 and w.endswith("ies"):
+            return re.escape(w[:-3]) + "(?:y|ies)"
+        return re.escape(w[:-1] if len(w) > 3 and w.endswith("s") else w) + "s?"
+
+    def words(key: str) -> str:
+        return r"[\s_-]+".join(word(w) for w in key.lower().split("_"))
+
+    topics += [(k, rf"\b{words(k)}\b") for k in sim if k not in known and k not in NOT_TOPICS]
+    return topics
 
 
 class TopicVeteran:
@@ -58,8 +80,7 @@ class TopicVeteran:
 
     def __init__(self, case: InvestigationCase) -> None:
         self.sim: dict[str, str] = case.va["veteran_sim"]
-        extra = case.va.get("veteran_topics") or []  # a case may add topics: [[key, pattern], ...]
-        self.topics = [(k, p) for k, p in [*TOPICS, *map(tuple, extra)] if k in self.sim]
+        self.topics = topics_for(case)
         self.turns: list[dict[str, str]] = []
 
     def respond(self, agent_text: str) -> str:
@@ -78,7 +99,7 @@ class TopicVeteran:
         return reply
 
 
-BRIEF = """You are role-playing {name}, a U.S. Army veteran texting with the law firm that represents \
+BRIEF = """You are role-playing {name}, a U.S. {branch} veteran texting with the law firm that represents \
 you about your VA disability claim. Stay in character.
 
 What you would say about each topic (your facts; use these words' meaning, never contradict them):
@@ -105,7 +126,10 @@ class LLMVeteran:
         answers = {k: s for k, s in case.va["veteran_sim"].items() if k not in ("fallback",)}
         self._dspy = dspy
         self.lm = lm.copy()
-        self.brief = BRIEF.format(name=f"{v['firstName']} {v['lastName']}", answers=json.dumps(answers, indent=1))
+        branches = {p.get("branch_of_service") for p in case.va.get("service_history", [])} - {None}
+        branch = " and ".join(sorted(branches)) or "military"
+        self.brief = BRIEF.format(name=f"{v['firstName']} {v['lastName']}", branch=branch,
+                                  answers=json.dumps(answers, indent=1))  # fmt: skip
         self.predict = dspy.Predict(sig)
         self.turns: list[dict[str, str]] = []
         self.calls, self.cost = 0, 0.0

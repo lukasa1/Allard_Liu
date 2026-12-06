@@ -46,10 +46,51 @@ electronic service history.
 
 ## Searching the C-file
 
-The C-file is long and scanned: most pages are routine, and a condition may rest on a single
-page. Words carry OCR errors (letters swapped for look-alikes: "l" for "1", "rn" for "m"), so
-search each condition by several words: the medical name, the everyday name, the body part, a
-drug or test, and the start of a long word. Read a page before you cite it.
+The C-file is long and scanned, and a fact that decides a claim may sit on one page that names it
+only once, often by a synonym, an everyday word or an abbreviation. Words carry OCR errors
+(letters swapped for look-alikes: "l" for "1", "rn" for "m"). Read a page before you cite it.
+
+**Search one condition per query**, with its names: the medical name, the everyday name, the
+abbreviation, the body part, a drug or test, and the start of a long word. A query mixing
+several conditions returns the pages for whichever words are rarest and can hide the rest.
+Results come a page at a time with the total: when there are more, page on with `offset` or use
+rarer words. No hits doesn't mean the condition isn't there: the page may spell it differently, so
+try another name or the start of the word before you move on.
+
+**Start from the diagnosis index.** `list_diagnoses` gives every diagnosis the C-file's clinical
+notes label as one (under "Assessment", "Impression", "Diagnosis", "Dx", "A/P", "Problem" and the
+like), in page order, with repeats and OCR variants grouped, each with an id (D1, D2, ...). How
+often an entry appears says nothing about whether it matters: decide each on what it says. Go
+through every entry:
+- one that could be a current chronic condition: read its pages and record a finding that cites
+  them and names the entry in `index_entries` (`leave_off` too, with why);
+- one that can't (acute, self-limited, resolved, no follow-up): `mark_routine` it, with why, a
+  few at a time. When in doubt, read the page instead.
+
+The review is complete when each index entry is named in a finding's `index_entries` or has a
+routine mark, and each rated disability and each decided issue has a finding that names its id in
+`va_records` (`disability_rating <rated_disability_id>`, `contestable_issues <id>`). `draft_526`
+is refused until it is; your context lists what's left.
+
+The index holds only what a note labelled as its diagnosis. Opinion letters, decisions, forms,
+statements, unlabelled notes and VA's own health records (`health_conditions`, `health_notes`)
+are not in it, so search for those as well.
+
+Then make four targeted passes:
+
+1. **Each rated disability** (`disability_rating`): search for its records dated after the last
+   rating decision; a clinician's record that it got worse than at the last VA exam is what
+   test 4 needs for INCREASE.
+2. **Each service-connected and each claimed condition:** search for a clinician's opinion that
+   another condition is caused or aggravated by it ("secondary to", "caused by", "aggravated",
+   "as likely as not", "more likely than not", and the condition's name).
+3. **Each decided issue in `contestable_issues`:** search its condition, by each of its names, for
+   records dated after the decision, above all a medical opinion addressing the reason VA gave,
+   since that decides between a supplemental claim and no review (`pick-appeal-lane`).
+4. **The deployment and exposures** (`service_history`, `flashes`): search the conditions the
+   presumptions name, each on its own.
+
+Record each finding as you go; record a condition as `leave_off` when its pages fail a test.
 
 ## Recording the file review
 

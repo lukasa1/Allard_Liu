@@ -25,9 +25,15 @@ PRICES: dict[str, tuple[float, float]] = {
     "openrouter/anthropic/claude-haiku-5.5": (0.10, 0.50),
     "anthropic/claude-haiku-5.5": (0.10, 0.50),
     # small open models for the model comparison (OpenRouter list prices, 2026-10-31; check before a run)
-    "openrouter/qwen/qwen3.5-9b": (0.17, 0.25),
+    "openrouter/qwen/qwen3.5-9b": (0.085, 0.125),  # 2026-12-06
     "openrouter/mistralai/ministral-8b-2512": (0.15, 0.15),
     "openrouter/meta-llama/llama-3.1-8b-instruct": (0.05, 0.08),
+    # newest small open models on OpenRouter (list prices, 2026-12-06; check before a run)
+    "openrouter/qwen/qwen4-35b-a3b": (0.06, 0.36),
+    "openrouter/ibm-granite/granite-4.2-8b": (0.06, 0.15),
+    # cheap mid-size models compared against Haiku 5.5 (list prices, 2026-12-06)
+    "openrouter/deepseek/deepseek-v4.1-flash-1017": (0.02, 0.20),
+    "openrouter/openai/gpt-6-luna": (0.10, 0.50),
 }
 
 

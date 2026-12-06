@@ -104,6 +104,8 @@ class InvestigationState(BaseModel):
     attorney-approved filings were submitted (stage 6)."""
 
     pages_read: list[int] = Field(default_factory=list)  # C-file pages read so far (citable)
+    diagnoses_listed: bool = False  # list_diagnoses ran (the 526EZ waits for it)
+    routine: dict[str, str] = Field(default_factory=dict)  # diagnosis-index entry id -> why it needs no finding
     findings: list[dict[str, Any]] = Field(default_factory=list)  # the file review, each with its pages
     confirmations: list[dict[str, Any]] = Field(default_factory=list)  # the veteran's yes / no, verbatim
     drafts: dict[str, dict[str, Any]] = Field(default_factory=dict)  # "526" | "0995" | "0996" -> VA body

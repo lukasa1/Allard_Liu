@@ -113,13 +113,21 @@ def test_malformed_output_is_parsed_by_the_json_fallback(rt, lm):
     assert not [t for t in rt.harness.traces.read("c1") if t["kind"] == "turn_error"]
 
 
-def test_malformed_output_falls_back_to_json_then_retries_the_turn(rt, lm):
-    # ChatAdapter fails, the JSONAdapter fallback fails too: the harness retries the turn once.
-    lm.turn("support", bad(), bad(), call("echo", text="x"), final(reply="recovered"))
+def test_malformed_output_falls_back_to_json_then_retries_the_step(rt, lm):
+    # ChatAdapter fails, the JSONAdapter fallback fails too: that step is asked again, the turn goes on.
+    lm.turn("support", call("echo", text="a"), bad(), bad(), call("echo", text="b"), final(reply="recovered"))
     out = rt.harness.run(_spec(), _turn(rt))
     assert (out.status, out.reply) == ("ok", "recovered")
-    errors = [t for t in rt.harness.traces.read("c1") if t["kind"] == "turn_error"]
-    assert len(errors) == 1
+    traces = rt.harness.traces.read("c1")
+    assert [t["kind"] for t in traces if t["kind"] in ("step_retry", "turn_error")] == ["step_retry"]
+    assert [t["args"]["text"] for t in traces if t["kind"] == "tool"] == ["a", "b"]  # step 1 kept, not redone
+
+
+def test_a_step_that_fails_twice_retries_the_turn(rt, lm):
+    lm.turn("support", *[bad()] * 4, call("echo", text="x"), final(reply="recovered"))
+    out = rt.harness.run(_spec(), _turn(rt))
+    assert (out.status, out.reply) == ("ok", "recovered")
+    assert len([t for t in rt.harness.traces.read("c1") if t["kind"] == "turn_error"]) == 1
 
 
 def test_the_retry_bypasses_the_response_cache(rt, lm, monkeypatch):
@@ -127,16 +135,16 @@ def test_the_retry_bypasses_the_response_cache(rt, lm, monkeypatch):
     copies = []
     real = type(lm).copy
     monkeypatch.setattr(type(lm), "copy", lambda self, **kw: copies.append(kw) or real(self, **kw))
-    lm.turn("support", bad(), bad(), call("echo", text="x"), final(reply="recovered"))
+    lm.turn("support", *[bad()] * 4, call("echo", text="x"), final(reply="recovered"))
     rt.harness.run(_spec(), _turn(rt))
-    assert copies == [{}, {"rollout_id": 2}]
+    assert copies == [{}, {"rollout_id": "step-retry-1"}, {"rollout_id": 2}]
 
 
 def test_two_failed_attempts_end_the_turn_without_another_policy(rt, lm):
-    lm.turn("support", bad(), bad(), bad(), bad())
+    lm.turn("support", *[bad()] * 8)  # 2 turn attempts x 2 step tries x 2 adapters
     out = rt.harness.run(_spec(), _turn(rt))
     assert (out.status, out.reply) == ("failed", CANNED_REPLY)
-    lm.turn("orchestrator", bad(), bad(), bad(), bad())
+    lm.turn("orchestrator", *[bad()] * 8)  # 2 turn attempts x 2 step tries x 2 adapters
     out = rt.harness.run(_spec(name="orchestrator", on_limit="needs_human"), _turn(rt, "orchestrator"))
     assert (out.status, out.reply) == ("failed", "")
 

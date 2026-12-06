@@ -477,14 +477,12 @@ class Runtime:
     def _after_investigation_turn(self, case_id: str, spec: AgentSpec, turn: Turn, outcome: TurnOutcome,
                                   job: Job) -> list[Job]:  # fmt: skip
         """Claims investigation waits when it asked the veteran something or the drafts wait on the
-        attorney; otherwise (its review ran out of steps, or ended early) it is continued, up to
+        attorney; otherwise (its review ran out of steps, ended early, or its model output was unusable:
+        what it recorded is in the case file) it is continued, up to
         MAX_INVESTIGATION_CONTINUATIONS turns in a row (the count starts over at each veteran
         message), then a person takes the case."""
         if job.kind == "message":
             self.patch(case_id, lambda c: setattr(c.investigation, "continuations", 0), spec.name)
-        if outcome.status == "failed":
-            self.to_staff(case_id, f"{spec.name} turn failed: {outcome.detail}")
-            return []
         if outcome.reply:
             self.patch(case_id, lambda c: setattr(c, "awaiting_veteran", True), actor=spec.name)
             return []
@@ -497,7 +495,10 @@ class Runtime:
             return []
         self.patch(case_id, lambda c: setattr(c.investigation, "continuations", c.investigation.continuations + 1),
                    spec.name)  # fmt: skip
-        why = "hit its step limit" if outcome.status == "limit" else "ended without a question for the veteran"
+        why = {"limit": "hit its step limit", "failed": "ended on unusable model output"}.get(
+            outcome.status, "ended without a question for the veteran")
+        if outcome.status == "failed" and job.kind == "message":
+            why += " before answering the veteran's message (ask again what wasn't recorded)"
         note = f"[continue] Your last turn {why}; pick up where it stopped. Goal: {case.goal}"
         turn.deferred.append(Job(spec.name, note, "continue"))
         return []

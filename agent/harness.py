@@ -11,8 +11,9 @@ Every turn's signature has the same outputs:
 
 Parse and route: a tool error, bad arguments or a guard refusal come back to the model as
 an observation. A malformed model output goes through DSPy's ChatAdapter -> JSONAdapter fallback;
-if the run still fails, the turn is retried once, then ends as `failed` (the caller sends the
-canned reply or moves the case to needs_human). There is no fallback to another policy.
+if that step still fails it is asked once more with the trajectory kept; if it fails again, the
+turn is retried once, then ends as `failed` (the caller sends the canned reply, continues the
+turn, or moves the case to needs_human). There is no fallback to another policy.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
 import dspy
+from dspy.utils.exceptions import AdapterParseError
 from pydantic import BaseModel
 
 from agent.casefile import CaseFile, SubagentResult
@@ -149,6 +151,27 @@ def _signature(spec: AgentSpec) -> type[dspy.Signature]:
     return dspy.Signature(fields, instructions)
 
 
+class _RetryStep(dspy.Module):
+    """A ReAct step whose output can't be parsed is asked again once, with the trajectory so far
+    kept; without this, DSPy ends the whole turn and the turn starts over from nothing. The retry
+    gets its own rollout_id, so a cache can't hand back the failed output."""
+
+    def __init__(self, step, traces: TraceLog) -> None:
+        super().__init__()
+        self.step = step
+        self.traces = traces
+        self.retries = 0
+
+    def forward(self, **kwargs):
+        try:
+            return self.step(**kwargs)
+        except AdapterParseError as err:
+            self.retries += 1
+            self.traces.write("step_retry", error=f"{type(err).__name__}: {str(err)[:300]}")
+            with dspy.context(lm=dspy.settings.lm.copy(rollout_id=f"step-retry-{self.retries}")):
+                return self.step(**kwargs)
+
+
 class Harness:
     def __init__(self, lm, traces: TraceLog) -> None:
         self.lm = lm
@@ -187,6 +210,7 @@ class Harness:
         turn.deadline = time.monotonic() + spec.timeout_s
         react = dspy.ReAct(_signature(spec), tools=self.registry(spec, turn).dspy_tools(),
                            max_iters=spec.max_iters)  # fmt: skip
+        react.react = _RetryStep(react.react, self.traces)  # one bad step doesn't throw the turn away
         token = CURRENT.set(TurnInfo(turn.case_id, spec.name, turn.number))
         try:
             return self._run(spec, turn, react)
