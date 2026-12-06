@@ -112,8 +112,20 @@ def ocr_fold(text: str) -> str:
 _FOLDED = [(t, tuple(ocr_fold(p) for p in phrases)) for t, phrases in _HEADINGS]
 
 
+_SALUTATION = re.compile(r"^(?:dear|to whom)\b", re.IGNORECASE)
+
+
 def heading(text: str) -> str:
-    return "\n".join([line.strip() for line in text.splitlines() if line.strip()][:HEADING_LINES])
+    """A document's first lines, up to a letter's salutation ("Dear Mr. Doe:"): the body after it
+    may name forms the letter is only about."""
+    lines = []
+    for line in (raw.strip() for raw in text.splitlines()):
+        if not line:
+            continue
+        if _SALUTATION.match(line) or len(lines) == HEADING_LINES:
+            break
+        lines.append(line)
+    return "\n".join(lines)
 
 
 def triage(text: str) -> DocType:

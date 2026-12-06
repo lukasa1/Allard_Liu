@@ -123,11 +123,18 @@ class ScriptedVeteran:
     then pass 2 by queueing intake's next turn (up to BATCH of the checklist's missing items, each
     answered from the record). Once claims investigation owns it: the topic veteran's answers."""
 
-    def __init__(self, persona: Persona, ic: InvestigationCase, lm: ScriptedLM, rt, pass1_replies: list[str]) -> None:
+    def __init__(self, persona: Persona, ic: InvestigationCase, lm: ScriptedLM | None = None, rt=None,
+                 pass1_replies: list[str] | None = None) -> None:  # fmt: skip
         from intake_eval.investigation_veteran import TopicVeteran
 
-        self.p, self.lm, self.rt, self.replies, self.case_id = persona, lm, rt, list(pass1_replies), None
-        self.topic = TopicVeteran(ic)
+        self.p, self.topic, self.case_id = persona, TopicVeteran(ic), None
+        self.calls, self.cost = 0, 0.0
+        if rt is not None:
+            self.attach(rt, lm, pass1_replies or [])
+
+    def attach(self, rt, lm: ScriptedLM, pass1_replies: list[str]) -> None:
+        """The runtime and scripted LM of the run (built by the eval's runtime factory)."""
+        self.lm, self.rt, self.replies = lm, rt, list(pass1_replies)
         orig = rt.open_case
 
         def open_case(*a: Any, **kw: Any):  # the runner opens the case: remember its id
@@ -136,7 +143,6 @@ class ScriptedVeteran:
             return case
 
         rt.open_case = open_case
-        self.calls, self.cost = 0, 0.0
 
     def respond(self, text: str) -> str:
         self.calls += 1

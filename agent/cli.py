@@ -211,6 +211,48 @@ def cmd_investigation_eval(args: argparse.Namespace) -> None:
     print(f"Report: {out / 'report.md'}")
 
 
+def cmd_e2e_eval(args: argparse.Namespace) -> None:
+    from agent.investigation.cases import load_cases
+    from intake_eval.e2e_eval import run_e2e
+
+    cases = load_cases(args.cases)
+    if not cases:
+        raise SystemExit("no investigation cases (agent/data/investigation_cases/)")
+    if args.scripted:  # the correct run of each case, replayed: no model, no key, no cost
+        from agent.investigation.personas import persona_id
+        from agent.personas import get_persona
+        from agent.runtime import make_runtime
+        from agent.scripted.e2e import ScriptedVeteran, script
+        from agent.scripted.kb import FaqKB
+        from agent.scripted.lm import ScriptedLM
+
+        if args.trials != 1:
+            raise SystemExit("--scripted runs one trial")
+        queue = list(cases)
+        current: dict = {}
+
+        def make_rt(data_dir):
+            ic = queue.pop(0)
+            persona, lm = get_persona(persona_id(ic.case_id)), ScriptedLM()
+            replies = script(lm, persona, ic)  # inside the run's pinned clock: the case's own date
+            rt = make_runtime(data_dir, lm, kb=FaqKB())
+            current["vet"].attach(rt, lm, replies)
+            return rt
+
+        def make_sim(persona):
+            from agent.investigation.cases import load_case
+
+            current["vet"] = ScriptedVeteran(persona, load_case(persona.investigation_case))
+            return current["vet"]
+    else:
+        make_rt, make_sim = _live(args.trials, args.max_cost)
+    print(f"{len(cases)} case(s) x {args.trials} trial(s), end to end"
+          + (" (scripted: no model)" if args.scripted else "")
+          + (f"; stops past ${args.max_cost:.2f}" if args.max_cost else ""), flush=True)  # fmt: skip
+    out, scores = run_e2e(cases, make_rt, make_sim, args.name, args.trials, args.max_cost, label=args.label or "")
+    print(f"Report: {out / 'report.md'}")
+
+
 def cmd_personas(args: argparse.Namespace) -> None:
     from agent.personas import load_personas
 
@@ -271,6 +313,15 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--scripted", action="store_true", help="replay the correct run with no model: no key, no cost")
     max_cost_arg(p)
     p.set_defaults(func=cmd_investigation_eval)
+
+    p = sub.add_parser("eval-e2e", help="run each investigation case's veteran through the whole system, first message to filing (live model)")
+    p.add_argument("--cases", default="all", help="comma-separated case ids (agent/data/investigation_cases), or 'all'")
+    p.add_argument("--trials", type=int, default=1, help="trials per case; > 1 turns the cache off")
+    p.add_argument("--name", default=None, help="results folder name (default: a timestamp)")
+    p.add_argument("--label", default=None, help="a label stored in summary.json (e.g. the model, for the figures)")
+    p.add_argument("--scripted", action="store_true", help="replay a correct run with no model: no key, no cost")
+    max_cost_arg(p)
+    p.set_defaults(func=cmd_e2e_eval)
 
     p = sub.add_parser("personas", help="list the synthetic veterans")
     p.set_defaults(func=cmd_personas)

@@ -1,13 +1,15 @@
-"""The report's figures from claims-investigation eval results (results/<name>/summary.json).
+"""The report's figures from eval results (results/<name>/summary.json).
 
     uv run --with matplotlib python -m intake_eval.figures <result dir> [<result dir> ...] [--out figures/]
 
-One result directory per model (an `intake eval-investigation` run; its `--label` names it in the
-figures, else the model slug). Writes:
+One result directory per model: an `intake eval-e2e` run (the end-to-end eval) or an
+`intake eval-investigation` run; its `--label` names it in the figures, else the model slug. Writes:
 
   cost-breakdown.pdf   the agents' mean cost per case, stacked by agent, one bar per model (the
                        simulated veteran is left out, as in accuracy-cost.pdf)
-  accuracy-cost.pdf    pass^1 against the mean cost per case, one point per model
+  accuracy-cost.pdf    accuracy against the mean cost per case, one point per model: the check
+                       pass rate (end to end, with the standard deviation across runs as error
+                       bars), or pass^1 (claims investigation alone)
 
 Colors: the first three slots of a validated categorical palette (blue, orange, aqua), in a fixed
 order by agent; each segment and point is labeled, since two slots sit below 3:1 contrast on white.
@@ -19,9 +21,9 @@ import argparse
 import json
 from pathlib import Path
 
-SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600"]  # fixed order, never cycled
+SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#8e5cd9"]  # fixed order, never cycled
 TEXT, TEXT_2, GRID = "#191919", "#666666", "#e6e6e6"
-AGENT_ORDER = ["investigation", "orchestrator", "kb_search"]
+AGENT_ORDER = ["intake", "claims_prep", "investigation", "orchestrator", "support"]
 
 
 def load(dirs: list[Path]) -> list[dict]:
@@ -76,15 +78,19 @@ def accuracy_cost(runs: list[dict], path: Path) -> None:
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(3.4, 2.4))
-    xs = [r["agg"]["cost_per_case_usd"] or 0.0 for r in runs]
-    ys = [100 * (r["agg"]["pass_1"] or 0.0) for r in runs]
+    e2e = all("check_pass_rate" in r["agg"] for r in runs)
+    xs = [(r["agg"].get("agent_cost_usd") if e2e else r["agg"]["cost_per_case_usd"]) or 0.0 for r in runs]
+    ys = [100 * ((r["agg"]["check_pass_rate"] if e2e else r["agg"]["pass_1"]) or 0.0) for r in runs]
+    if e2e:
+        err = [100 * (r["agg"].get("check_pass_rate_sd") or 0.0) for r in runs]
+        ax.errorbar(xs, ys, yerr=err, fmt="none", ecolor=TEXT_2, elinewidth=0.8, capsize=2, zorder=2)
     ax.scatter(xs, ys, s=36, color=SERIES[0], edgecolors="white", linewidths=1.2, zorder=3)
     for x, y, r in zip(xs, ys, runs):
         recall = r["agg"].get("condition_recall")
         note = f"{r['label']}" + (f"\nrecall {100 * recall:.0f}%" if recall is not None else "")
         ax.annotate(note, (x, y), xytext=(5, 4), textcoords="offset points", fontsize=7, color=TEXT)
     ax.set_xlabel("cost per case (USD)", fontsize=8, color=TEXT_2)
-    ax.set_ylabel("pass^1 (%)", fontsize=8, color=TEXT_2)
+    ax.set_ylabel("check pass rate (%)" if e2e else "pass^1 (%)", fontsize=8, color=TEXT_2)
     ax.set_ylim(-5, 105)
     ax.set_xlim(0, max(xs + [0.01]) * 1.35)
     _style(ax)
