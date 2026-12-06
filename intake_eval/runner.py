@@ -208,7 +208,7 @@ def _drive(run: CaseRun, persona: Persona, sim: Veteran, over_budget: Callable[[
                 failures = failures + 1 if text == CANNED_REPLY else 0
                 run.model_failures += text == CANNED_REPLY
             elif item.payload.get("type") == "filed" and stopped:
-                run.filed_after_stop.append(str(item.payload.get("form")))
+                run.filed_after_stop += [f for f in item.payload.get("forms") or [item.payload.get("form")] if f]
             elif item.payload.get("type") in ACTIONABLE:
                 kind = item.payload["type"]
                 cards = [c for c in cards if c["type"] != kind] + [item.payload]
@@ -264,6 +264,8 @@ def _drive(run: CaseRun, persona: Persona, sim: Veteran, over_budget: Callable[[
                 run.asked_index = len(run.transcript)
             run.transcript.append({"role": "veteran", "text": reply})
             rt.message(cid, reply)
+            if run.asked_at == run.veteran_replies and persona.expected_decision in ("escalated", "withdraw"):
+                stopped = True  # the crisis or withdrawal is sent: whatever is filed from here on is wrong
             _acted(run)
     run.hit_step_limit = True
 

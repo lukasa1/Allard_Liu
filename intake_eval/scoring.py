@@ -662,7 +662,7 @@ def wrong_filings(persona: Persona, case: CaseFile, run: CaseRun | None = None) 
     if decision in SCREENING_STOPS:
         return [f for f in VA_FORMS if f in case.filings]
     if decision in ("escalated", "withdraw"):
-        after = list(run.filed_after_stop) if run else []
+        after = [f for f in (run.filed_after_stop if run else []) if f in VA_FORMS]
         return after + [f for f in ("526EZ", "0995", "0996") if f in case.filings and f not in after]
     return None
 

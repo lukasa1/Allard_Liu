@@ -40,6 +40,7 @@ they heard of the firm, ...), the same for every case. The persona id is `e2e-<c
 from __future__ import annotations
 
 import re
+from datetime import date
 from functools import cache
 from typing import Any
 
@@ -78,7 +79,7 @@ def _ym(iso: str | None) -> str | None:
 
 
 def _service_periods(va: dict[str, Any], key: dict[str, Any]) -> list[dict[str, Any]]:
-    keyed = key.get("service_period")
+    keyed = key.get("service_periods") or key.get("service_period")  # the verifier reads either
     keyed = keyed if isinstance(keyed, list) else [keyed] if keyed else []
     out = []
     for sh in va.get("service_history", []):
@@ -214,7 +215,9 @@ def _decisions(ic: InvestigationCase, notes: list[str]) -> list[dict[str, Any]]:
         if not pages:  # the face note can't show a decision the C-file lacks
             notes.append(f"no rating decision dated {decided} in the C-file: left out of the face note's key")
             continue
-        claim = claims.get(decided, {})
+        # the claim it decided: closed that day, else the nearest closed within a week after
+        near = [d for d in claims if 0 <= (date.fromisoformat(d) - date.fromisoformat(decided)).days <= 7]
+        claim = claims.get(decided) or (claims[min(near)] if near else {})
         filed = claim.get("claimDate")
         if filed and pages and not any(_has_date(p, filed, _RECEIVED) for p in pages):
             notes.append(f"the {decided} rating decision doesn't state the claim's receipt ({filed}): left out of the key")
