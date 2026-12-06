@@ -75,6 +75,8 @@ class ServicePeriodFact(_Fact):
     component: Component = "active"
     start: str = Field(description="YYYY-MM")
     end: str | None = Field(None, description="YYYY-MM")
+    end_cite: Cite | None = Field(None, description="when a DD-215 corrects the separation date: that page (`end` is "
+                                  "then the corrected date)")
     norm_months = field_validator("start", "end", mode="before")(_month)
 
     @field_validator("branch", mode="before")

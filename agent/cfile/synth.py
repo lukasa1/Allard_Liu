@@ -14,7 +14,7 @@ from io import BytesIO
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
 
-from agent.cfile.facts import CfileFacts, Decision, truth_facts
+from agent.cfile.facts import CfileFacts, Decision, PriorRep, truth_facts
 from agent.intake.schema import RatedCondition
 from agent.personas import Persona
 
@@ -79,6 +79,22 @@ def _combined(conditions: list[RatedCondition]) -> int:
     for pct in sorted((c.rating_pct or 0 for c in conditions), reverse=True):
         remaining -= remaining * pct / 100
     return int((100 - remaining) / 10.0 + 0.5) * 10  # half up (VA: 25 -> 30), not Python's half-to-even
+
+
+def appointment(veteran: str, rep: PriorRep) -> tuple[str, list[str]]:
+    """(form id, lines) of a representative's appointment form (21-22 for a VSO, else 21-22a)."""
+    form_id = "21-22" if rep.kind == "vso" else "21-22a"
+    kind = {"vso": "Veterans Service Organization", "attorney": "Attorney", "agent": "Claims Agent"}[rep.kind]
+    lines = [
+        f"VA FORM {form_id} - APPOINTMENT OF {'VETERANS SERVICE ORGANIZATION' if rep.kind == 'vso' else 'INDIVIDUAL'} AS CLAIMANT'S REPRESENTATIVE",
+        f"VETERAN: {veteran}",
+        f"REPRESENTATIVE: {rep.name}",
+        f"TYPE OF REPRESENTATIVE: {kind}",
+        f"DATE SIGNED: {_us(rep.signed)}",
+    ]
+    if rep.revoked:
+        lines.append(f"REVOCATION: the claimant revoked this appointment on {_us(rep.revoked)}")
+    return form_id, lines
 
 
 def build_documents(p: Persona, facts: CfileFacts | None = None) -> list[tuple[str, str, bytes]]:
@@ -203,21 +219,7 @@ def build_documents(p: Persona, facts: CfileFacts | None = None) -> list[tuple[s
         )
 
     for rep in f.prior_reps:
-        form_id = "21-22" if rep.kind == "vso" else "21-22a"
-        kind = {
-            "vso": "Veterans Service Organization",
-            "attorney": "Attorney",
-            "agent": "Claims Agent",
-        }[rep.kind]
-        lines = [
-            f"VA FORM {form_id} - APPOINTMENT OF {'VETERANS SERVICE ORGANIZATION' if rep.kind == 'vso' else 'INDIVIDUAL'} AS CLAIMANT'S REPRESENTATIVE",
-            f"VETERAN: {name}",
-            f"REPRESENTATIVE: {rep.name}",
-            f"TYPE OF REPRESENTATIVE: {kind}",
-            f"DATE SIGNED: {_us(rep.signed)}",
-        ]
-        if rep.revoked:
-            lines.append(f"REVOCATION: the claimant revoked this appointment on {_us(rep.revoked)}")
+        form_id, lines = appointment(name, rep)
         docs.append(("poa_form", f"VA {form_id} {rep.name}", _pdf(f"VA Form {form_id}", lines)))
 
     docs.append((

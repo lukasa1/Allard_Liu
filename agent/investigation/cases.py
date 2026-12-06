@@ -7,6 +7,8 @@
                                        `veteran_sim`: the simulated veteran's answers by topic
     <case>/key.json                    the answer key the scorer reads (never shown to a model)
     <case>/oracle.json                 a correct set of filings (for the scorer's own tests)
+    <case>/split                       optional: "dev" for a case the system was developed
+                                       against (reported apart); a case without it is held out
 
 Each case is generated from a set of case facts (`intake_eval/import_case.py` copies a generated
 case into this layout). The veteran and every record are fictional.
@@ -15,13 +17,14 @@ case into this layout). The veteran and every record are fictional.
 from __future__ import annotations
 
 import json
-import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
 from typing import Any
+
+from agent.cfile.search import rank_pages
 
 CASES_DIR = Path(__file__).resolve().parent.parent / "data" / "investigation_cases"
 PAGE_HEADER = re.compile(r"^==== CLAIMS FILE .*? PAGE (\d+) OF (\d+) ====$", re.M)
@@ -162,6 +165,7 @@ class InvestigationCase:
     va: dict[str, Any]
     key: dict[str, Any] = field(repr=False)
     oracle: dict[str, Any] = field(default_factory=dict, repr=False)
+    split: str = "heldout"  # "dev" when the system was developed against it (a `split` file in its folder)
 
     @property
     def page_count(self) -> int:
@@ -185,29 +189,7 @@ class InvestigationCase:
         pages that matched. Each hit has the words it matched and a snippet around the rarest.
         Scanned text has OCR errors, so a word may be misspelled on the page: try synonyms and
         parts of words."""
-        words = list(dict.fromkeys(w for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) >= 2))
-        if not words:
-            return [], 0
-        lows = self._lower_pages()
-        on = {w: {n for n, low in lows.items() if w in low} for w in words}
-        weight = {w: math.log((len(lows) + 1) / (len(ns) + 0.5)) for w, ns in on.items()}
-        # the words in order, as whole-word starts, with or without what's between them (OCR drops spaces)
-        phrase = re.compile(r"\b" + r"\W*".join(map(re.escape, words))) if len(words) > 1 else None
-        hits = []
-        for n, low in lows.items():
-            found = [w for w in words if n in on[w]]
-            if not found:
-                continue
-            score = sum(weight[w] for w in found)
-            if phrase and len(found) == len(words) and phrase.search(low):
-                score += sum(weight.values())  # the words together, as the query has them
-            rarest = max(found, key=lambda w: weight[w])
-            at = low.index(rarest)
-            text = self.pages[n]
-            snippet = " ".join(text[max(0, at - SNIPPET): at + SNIPPET].split())
-            hits.append({"page": n, "matched": found, "score": score, "snippet": snippet})
-        hits.sort(key=lambda h: (-h["score"], h["page"]))
-        return hits[offset: offset + limit], len(hits)
+        return rank_pages(self.pages, self._lower_pages(), query, limit, offset, SNIPPET)
 
     def diagnoses(self) -> list[dict[str, Any]]:
         """The C-file's diagnosis index: its diagnosis lines (what a note puts under "A:",
@@ -259,8 +241,9 @@ def load_case(case_id: str, directory: Path = CASES_DIR) -> InvestigationCase:
     if sorted(pages) != list(range(1, len(pages) + 1)):
         raise ValueError(f"{case_id}: C-file pages are not numbered 1..{len(pages)}")
     oracle = json.loads((root / "oracle.json").read_text()) if (root / "oracle.json").exists() else {}
+    split = (root / "split").read_text().strip() if (root / "split").exists() else "heldout"
     return InvestigationCase(case_id, pages, json.loads((root / "va.json").read_text()),
-                             json.loads((root / "key.json").read_text()), oracle)  # fmt: skip
+                             json.loads((root / "key.json").read_text()), oracle, split)  # fmt: skip
 
 
 def load_cases(selection: str = "all", directory: Path = CASES_DIR) -> list[InvestigationCase]:

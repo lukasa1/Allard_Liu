@@ -184,8 +184,8 @@ def test_vbms_numbers_pages_across_documents_and_strips_ssns():
     assert [d.type for d in cf.docs].count("poa_form") == 2  # Alan Smith's, and the firm's own
     ssn = get_persona("prior_attorney").identity["ssn"]
     assert all(ssn not in p for d in cf.docs for p in d.pages) and "[SSN removed]" in cf.doc("D1").page(1)
-    hits = cf.search("tinnitus 10%")
-    assert hits[0]["type"] == "rating_decision" and "tinnitus" in hits[0]["snippet"].lower()
+    hits, total = cf.search("tinnitus 10%")
+    assert total >= len(hits) and hits[0]["type"] == "rating_decision" and "tinnitus" in hits[0]["snippet"].lower()
 
 
 def test_verify_normalizes_dates_percentages_conditions_and_discharges():

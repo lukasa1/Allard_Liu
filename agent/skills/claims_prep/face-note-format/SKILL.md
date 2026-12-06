@@ -15,9 +15,9 @@ write a line yourself: you record the facts, and each line carries the facts it 
 | `FA <fee>%; Prior rep NAME` or `No prior rep` | the fee comes from the case's own fee agreement. Record a `prior_representative` for **every** 21-22 / 21-22a in the C-file, with `revoked` when the form has revocation details |
 | `DOB` | `dob` (DD-214) |
 | `Service Era` | derived from the first `service_period`: the latest period of war it overlaps (code renders it) |
-| one line per period: branch, dates, discharge | `service_period` and `discharge` (DD-214; `period_start` links the two) |
+| one line per period: branch, dates, discharge | `service_period` and `discharge` (DD-214; `period_start` links the two). A DD-215 corrects a DD-214: when it corrects the separation date, record the corrected date as the period's `end` and cite the DD-215 page as `end_cite` (the DD-214 stays the period's `cite`) |
 | `MOS` | `mos` (DD-214 primary specialty) |
-| `SC at time of signing` and the SC list | `combined_rating` and every `rated_condition` from the **most recent** code sheet |
+| `SC at time of signing` and the SC list | `combined_rating` and every `rated_condition` from the **most recent** code sheet (in a file without code sheets: the newest rating decision that states the combined evaluation) |
 | `Filed 0966 Intent on` | the firm's own ITF filing (the case file) |
 | numbered entries: decisions less than a year old, newest first, with the filing form, the R.D. date and the AMA appeal deadline | `decision` (rating decision: date, every issue with its outcome and %, the filing form and date from the evidence list) and its `notification_letter` (its own date, and the `decision_date` it is about). Deadlines run from the letter: one year later |
 | `<conditions>: pending` | `pending_filing` (a claim form no decision covers yet) |
@@ -34,6 +34,9 @@ write a line yourself: you record the facts, and each line carries the facts it 
   document of that type has a fact recorded from it.
 - Use VA's condition names ("tinnitus", "left knee condition"); code normalizes them.
 - Record dates as the document shows them or as YYYY-MM-DD; service dates as YYYY-MM.
+- A long scanned file lists only its typed documents (DD-214s, DD-215s, rating decisions, letters,
+  claim and appointment forms); the rest are treatment records. Use `list_docs` by type, and
+  `search` (rarest words first, with `offset` for more) for anything else.
 - Facts with an `id` replace that fact: use it to correct a fact `verify` rejected.
 - After any `record_facts`, render and verify again, then prefill again (recording clears both).
 

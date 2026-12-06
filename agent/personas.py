@@ -109,6 +109,10 @@ class Persona:
     poa: dict[str, bool] = field(default_factory=dict)
     during_prep: dict[str, str] = field(default_factory=dict)  # message, condition
     believes: dict[str, Any] = field(default_factory=dict)  # truth fields as the veteran remembers them
+    # end-to-end personas (intake_eval/e2e_case.py): the claims-investigation case they belong to,
+    # and the veteran's scripted answer per topic for claims investigation's questions
+    investigation_case: str | None = None
+    answers: dict[str, str] = field(default_factory=dict)
 
     @property
     def believed_truth(self) -> IntakeRecord:
@@ -187,5 +191,11 @@ def load_personas(selection: str = "all", directory: Path = PERSONAS_DIR) -> lis
 
 
 def get_persona(pid: str) -> Persona:
+    """A persona by id: a file in agent/data/personas/, or an end-to-end persona (`e2e-<case id>`)
+    derived from a claims-investigation case (agent/investigation/personas.py)."""
+    if pid.startswith("e2e-"):
+        from agent.investigation.personas import get_e2e_persona
+
+        return get_e2e_persona(pid)
     (persona,) = load_personas(pid)
     return persona

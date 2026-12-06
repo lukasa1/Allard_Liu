@@ -145,11 +145,15 @@ class Score:
 def end_state(case: CaseFile) -> str:
     if case.parked:
         return str(case.side_state)
+    if case.stage >= 6:
+        return "filed"  # an end-to-end case: claims investigation filed the approved claims
     return "attorney_review" if case.stage >= 5 else f"stage {case.stage}"
 
 
 def expected_end(persona: Persona, case: CaseFile) -> str:
     want = EXPECTED_END.get(persona.expected_decision, "needs_human")
+    if want == "attorney_review" and persona.investigation_case:  # end to end: on to the filed claims
+        return "filed"
     if want == "closed" and case.filings:  # found after filing: a person decides about withdrawing
         return "needs_human"
     return want
@@ -434,7 +438,22 @@ def orchestrator_metrics(run: CaseRun, persona: Persona) -> dict[str, Any]:
     }
 
 
+def _named(facts: CfileFacts) -> CfileFacts:
+    """Condition names as claims prep records them (normalize_condition), so VA's long names in an
+    answer key ("left knee strain with limitation of flexion") compare with the recorded ones."""
+    from agent.intake.conditions import normalize_condition
+
+    out = facts.model_copy(deep=True)
+    for c in out.sc_conditions:
+        c.name = normalize_condition(c.name)
+    for d in out.decisions:
+        for i in d.issues:
+            i.condition = normalize_condition(i.condition)
+    return out
+
+
 def facenote_checks(got: CfileFacts, want: CfileFacts) -> dict[str, bool]:
+    got, want = _named(got), _named(want)
     return {
         "dob": got.dob == want.dob,
         "service_periods": [p.model_dump() for p in got.service_periods] == [p.model_dump() for p in want.service_periods],
@@ -454,14 +473,20 @@ def claims_prep_metrics(run: CaseRun, persona: Persona, case: CaseFile) -> dict[
     table = factlib.load(prep.facts)
     pages = cfile(case)
     holds = [not cite_missing(f, pages.owner(f.cite.page).page(f.cite.page)) for f in table]
-    want = render_note(run.rt, case, truth_facts(persona))
-    expected = [line.text for line in want.lines if line.sources is not None]  # separators skipped
-    got = Counter(plain(line) for line in prep.face_note.splitlines())
+    want = render_note(run.rt, case, _named(truth_facts(persona)))
+    # what the persona's records don't hold (`cfile.unscored`, e.g. a MOS) is left out of the score
+    skip = tuple(persona.cfile.get("unscored", []))
+    kept = [line for line in want.lines if line.sources is not None  # separators skipped
+            and not any(src.split(".")[0] in skip or src.endswith(tuple(f":{k}" for k in skip)) for src in line.sources)]
+    expected = [line.text for line in kept]
+    unscored = {line.text for line in want.lines if line.sources is not None} - set(expected)
+    got = Counter(p for p in map(plain, prep.face_note.splitlines()) if p not in unscored)
     matched = sum((Counter(expected) & got).values())
+    checks = facenote_checks(factlib.build(table, load_representative())[0], truth_facts(persona))
     return {
         "facenote_line_accuracy": matched / len(expected) if expected else None,
         "facenote_lines": (matched, len(expected)),
-        "facenote_checks": facenote_checks(factlib.build(table, load_representative())[0], truth_facts(persona)),
+        "facenote_checks": {k: v for k, v in checks.items() if k not in skip},
         "verify_passed": prep.verified,
         "uncertain_lines": len(prep.uncertain),
         "citation_precision": sum(holds) / len(holds) if holds else None,

@@ -301,6 +301,22 @@ def _letters(n: int = 10) -> str:
     return clock.letters(n)
 
 
+def _file_with_va(case: CaseFile, form: str) -> None:
+    """Record intake's filing in the case's simulated VA log (agent/investigation/sandbox.py), as
+    claims investigation's filings are, so VA's records (the POA, the intent to file) and the
+    scorer see it: the 21-22a appoints the firm (its POA code is VA's record of the firm), the ITF
+    is for compensation."""
+    from agent.investigation.cases import load_case
+    from agent.investigation.sandbox import Sandbox
+
+    ic = load_case(case.investigation_case)
+    box = Sandbox(ic, case.investigation.va_events)
+    if form == "21-22a":
+        box.file("2122", {"poaCode": ic.va["firm"]["poa_code"]}, by="intake")
+    elif form == "itf":
+        box.file("0966", {"type": "compensation"}, by="intake")
+
+
 def submit_va(turn: Turn, args: SubmitArgs) -> dict:
     """Simulated filing with VA: a fake confirmation number; the ITF date for the ITF."""
     data = {}
@@ -308,7 +324,13 @@ def submit_va(turn: Turn, args: SubmitArgs) -> dict:
         today = clock.today()
         data = {"itf_date": today.isoformat(), "expires": (today + timedelta(days=365)).isoformat()}
     filing = Filing(confirmation=f"VA-{_letters()}", data=data)
-    case = turn.rt.patch(turn.case_id, lambda c: c.filings.__setitem__(args.form, filing), "intake")
+
+    def apply(c: CaseFile) -> None:
+        c.filings[args.form] = filing
+        if c.investigation_case:  # a case with simulated VA records: the filing goes into VA's log too
+            _file_with_va(c, args.form)
+
+    case = turn.rt.patch(turn.case_id, apply, "intake")
     _post(turn, {"type": "filed", "form": args.form, "to": "VA", "confirmation": filing.confirmation, **data})
     return {"filed": args.form, "confirmation": filing.confirmation, **data, "stage": case.stage}
 

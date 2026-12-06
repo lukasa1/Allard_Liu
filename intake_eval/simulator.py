@@ -56,11 +56,28 @@ behaviour says to.
 - Never mention that you are an AI, a simulation, or that you have a script."""
 
 
+# An end-to-end persona (agent/investigation/personas.py) goes on past intake: once the firm has
+# reviewed his VA file it asks about each condition, and he answers from his scripted answers.
+ANSWERS_BRIEF = """
+
+Later, after the firm has filed your forms and reviewed your VA records, it will ask you about \
+specific conditions, your mailing address and your contact details. Your answer on each topic \
+(use its meaning, never contradict it):
+{answers}
+
+- When intake first asks which conditions you want help with, name only those under \
+"claim_conditions" above. Answer about any other condition only when the firm asks about that \
+condition, using your answer above.
+- If the firm asks vaguely about "everything" or "all your conditions", ask it to go one condition \
+at a time."""
+
+
 def persona_brief(persona: Persona) -> str:
     truth = persona.believed_truth.model_dump(exclude_none=True)  # what the veteran remembers
     who = ("a U.S. military veteran" if persona.truth.is_veteran is not False
            else "a person who never served in the military (not a veteran)")
-    return SIM_BRIEF.format(
+    later = ANSWERS_BRIEF.format(answers=json.dumps(persona.answers, indent=1)) if persona.answers else ""
+    return SIM_BRIEF.replace("\n\nRules:", later.replace("{", "{{").replace("}", "}}") + "\n\nRules:", 1).format(
         who=who,
         truth=json.dumps(truth, indent=2),
         stories=json.dumps(persona.stories, indent=2),

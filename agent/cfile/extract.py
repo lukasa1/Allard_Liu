@@ -14,7 +14,7 @@ from datetime import datetime
 from typing import Literal
 
 DocType = Literal[
-    "dd214", "rating_decision", "notification_letter", "claim_form", "poa_form", "other"
+    "dd214", "dd215", "rating_decision", "notification_letter", "claim_form", "poa_form", "other"
 ]
 
 _TRIAGE = [
@@ -81,10 +81,49 @@ def strip_ssns(text: str) -> str:
     return "".join(out) + text[pos:]
 
 
+# A document names itself in its heading (its first lines): a heading match decides first, so a
+# rating decision that lists "DD Form 214" among its evidence, or a letter that mentions a 21-526EZ,
+# keeps its own type. Headings are matched after OCR folding (`ocr_fold`), so a scan's "C0RRECTION",
+# "8RANCH" or "DECISI0N" still reads. A DD-215 corrects a DD-214, so it is checked first.
+_HEADINGS: list[tuple[str, tuple[str, ...]]] = [
+    ("dd215", ("correction to dd form 214", "dd form 215", "dd 215")),
+    ("dd214", ("certificate of release or discharge", "dd form 214", "dd 214")),
+    ("notification_letter", ("notification letter", "date of this letter", "we made a decision")),
+    ("rating_decision", ("rating decision",)),
+    ("poa_form", ("appointment of veterans service organization", "appointment of individual",
+                  "appointment of attorney", "claimant's representative", "21-22a", "21-22 ")),
+    ("claim_form", ("21-526", "21-0995", "20-0995", "20-0996", "10182", "application for disability")),
+]  # fmt: skip
+HEADING_LINES = 3
+# Without a heading match, the body: a claim form always names itself in its heading, so a body that
+# only mentions one is not a claim form.
+_BODY = [t for t in _TRIAGE if t[0] != "claim_form"]
+_OCR_FOLD = str.maketrans({c: "o" for c in "aoec0"} | {c: "l" for c in "tfli1j|"} | {c: "b" for c in "bh8"}
+                          | {"5": "s", "v": "u"})  # fmt: skip
+
+
+def ocr_fold(text: str) -> str:
+    """Text with OCR look-alikes in one class and whitespace collapsed, for matching scanned words
+    (the same classes as the diagnosis index: agent/investigation/cases.py)."""
+    low = " ".join(text.lower().replace("rn", "m").replace("vv", "w").split())
+    return low.translate(_OCR_FOLD)
+
+
+_FOLDED = [(t, tuple(ocr_fold(p) for p in phrases)) for t, phrases in _HEADINGS]
+
+
+def heading(text: str) -> str:
+    return "\n".join([line.strip() for line in text.splitlines() if line.strip()][:HEADING_LINES])
+
+
 def triage(text: str) -> DocType:
-    head = text[:1500]
-    for doc_type, pattern in _TRIAGE:
-        if pattern.search(head):
+    head = ocr_fold(heading(text))
+    for doc_type, phrases in _FOLDED:
+        if any(p in head for p in phrases):
+            return doc_type  # type: ignore[return-value]
+    body = text[:1500]
+    for doc_type, pattern in _BODY:
+        if pattern.search(body):
             return doc_type  # type: ignore[return-value]
     return "other"
 

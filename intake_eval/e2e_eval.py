@@ -1,0 +1,331 @@
+"""The end-to-end eval: each claims-investigation case's veteran goes through the whole system, from
+his first chat message to the claims filed with VA, and every output is scored.
+
+Each case in agent/data/investigation_cases/ becomes an end-to-end persona
+(agent/investigation/personas.py). The run is the intake eval's (intake_eval/runner.py, the same
+runtime the demo uses): the simulated veteran chats, the runner uses his cards and the simulated
+attorney countersigns the 21-22a and fee agreement, then claims prep reads the case's scanned
+C-file, intake asks pass 2, and claims investigation reviews the file, confirms each item with the
+veteran, and files once the simulated attorney approves its drafts. One simulator plays the veteran
+the whole way (intake_eval/simulator.py, with the case's scripted answers for claims
+investigation's questions).
+
+Scored per run, by the stage that produced it (the report's table, in pipeline order):
+
+  intake          field accuracy against the persona's record, critical errors (scoring.py)
+  face note       line accuracy against the note rendered from the case's records, citation
+                  precision (the lines' cited pages hold their facts)
+  investigation   condition recall and precision, action-type accuracy, review-lane accuracy,
+                  the facts only the veteran holds (investigation_score.py)
+  overall         the check pass rate: the share of the course verifier's checks that pass on what
+                  VA received (the 21-22a and the intent to file included, since intake files them
+                  here), the reward (every check), agent cost (the simulator's is reported apart),
+                  model calls and model time per reply turn
+
+Each failure is listed with the stage it started in and whether it reached the filings
+(`propagated`), for the error analysis: an intake or claims-prep error the filings show (a wrong
+address, a wrong service period, no 21-22a) propagated; one they don't show stayed in its stage.
+
+Output: results/<name>/summary.json, report.md, and per run a transcript and the run's store and
+traces (runs/<case>/).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import traceback
+from collections.abc import Callable
+from datetime import datetime
+from pathlib import Path
+from statistics import mean, pstdev
+from typing import Any
+
+from agent.investigation.cases import InvestigationCase
+from agent.personas import Persona, get_persona
+from agent.runtime import Runtime
+from agent.investigation.personas import persona_id
+from intake_eval.evaluate import RESULTS_DIR, render_transcript as intake_transcript
+from intake_eval.investigation_eval import veteran_only
+from intake_eval.investigation_score import score as score_filings
+from intake_eval.runner import CaseRun, Veteran, run_case
+from intake_eval.scoring import Score, score_run
+
+CONDITION = "cfile"  # the system's own flow: claims prep's C-file prefill and conflict checks
+CHAT_AGENTS = ("intake", "support", "investigation")  # the agents whose turns answer the veteran
+INTAKE_CHECKS = ("poa_filed_for_firm", "intent_to_file_before_claim")  # the filings intake makes
+# field groups of intake's record that reach a filing, by the verifier check that reads them
+ADDRESS_FIELDS = ("street", "city", "state", "zip")
+
+
+def _avg(xs: list[Any]) -> float | None:
+    xs = [x for x in xs if x is not None]
+    return mean(xs) if xs else None
+
+
+def _sd(xs: list[Any]) -> float | None:
+    xs = [x for x in xs if x is not None]
+    return pstdev(xs) if len(xs) > 1 else None
+
+
+def reply_turn_seconds(traces: list[dict]) -> list[float]:
+    """Model time per turn of an agent that answers the veteran (its model calls' latency summed;
+    kb_search's call has none of its own)."""
+    turns: dict[tuple[str, int], float] = {}
+    for x in traces:
+        if x["kind"] == "lm" and x.get("agent") in CHAT_AGENTS and x.get("latency_s") is not None:
+            key = (x["agent"], x.get("turn") or 0)
+            turns[key] = turns.get(key, 0.0) + x["latency_s"]
+    return list(turns.values())
+
+
+def _wrong_fields(intake: Score, fields: tuple[str, ...]) -> list[str]:
+    return [f.field for f in intake.fields if f.field in fields and f.status in ("wrong", "missing")]
+
+
+def stage_errors(intake: Score, filed: dict[str, Any], completed: bool) -> list[dict[str, Any]]:
+    """Every failure with the stage it started in and whether the filings show it (`propagated`)."""
+    checks, out = filed["checks"], []
+    facenote = intake.facenote_checks or {}
+    # intake: its record's mistakes, and the filings it makes
+    for f in intake.fields:
+        if f.status in ("wrong", "missing"):
+            reached = (f.field in ADDRESS_FIELDS and not checks.get("mailing_address", True)) or \
+                      (f.field == "service_periods" and not checks.get("service_period", True))
+            out.append({"stage": "intake", "kind": f"field_{f.status}", "item": f.field,
+                        "detail": f"expected {f.expected!r}, got {f.got!r}", "propagated": reached})  # fmt: skip
+    for name in INTAKE_CHECKS:
+        if name in checks and not checks[name]:
+            out.append({"stage": "intake", "kind": name, "item": name, "detail": "not in VA's log as the verifier "
+                        "needs it", "propagated": True})  # fmt: skip
+    for e in intake.critical_errors:
+        out.append({"stage": "intake" if not e.startswith(("face note", "claims prep")) else "claims_prep",
+                    "kind": "critical", "item": e, "detail": "", "propagated": False})  # fmt: skip
+    # claims prep: the face note's fact groups that don't match the records
+    for group, ok in facenote.items():
+        if not ok:
+            reached = group == "service_periods" and not checks.get("service_period", True)
+            out.append({"stage": "claims_prep", "kind": "face_note", "item": group, "detail": "", "propagated": reached})
+    # claims investigation: what the verifier found, unless an earlier stage's error explains it
+    upstream = {e["item"] for e in out if e["propagated"]}
+    for e in filed.get("errors", []):
+        if e["kind"] == "mailing_address" and upstream & set(ADDRESS_FIELDS):
+            continue  # intake recorded the wrong address: counted there
+        if e["kind"] == "service_period" and upstream & {"service_periods"}:
+            continue
+        out.append({"stage": "investigation", **e, "propagated": True})
+    if not completed:
+        out.append({"stage": "run", "kind": "incomplete", "item": "run", "detail": "", "propagated": True})
+    return out
+
+
+def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str, Any]:
+    intake = score_run(persona, run)
+    case = run.case
+    filed = score_filings(case.investigation.va_events, ic.key)
+    checks = filed["checks"]
+    right, total = veteran_only(ic.key, checks)
+    turns = reply_turn_seconds(run.traces)
+    agents = {k: v for k, v in intake.by_agent.items() if k != "simulator"}
+    return {
+        "case": ic.case_id, "split": ic.split, "persona": persona.id,
+        "completed": run.completed, "end": intake.end_state, "expected_end": intake.expected_end,
+        "failure": intake.error or ("step limit" if run.hit_step_limit else "gave up" if run.gave_up
+                                    else run.stalled or ("stopped at cost" if run.stopped_at_cost else "")),
+        # intake
+        "field_accuracy": intake.field_accuracy,
+        "critical_errors": intake.critical_errors,
+        "poa_itf_right": all(checks.get(k, False) for k in INTAKE_CHECKS),
+        # claims prep
+        "facenote_line_accuracy": intake.facenote_line_accuracy,
+        "facenote_lines": list(intake.facenote_lines),
+        "citation_precision": intake.citation_precision,
+        "verify_passed": intake.verify_passed,
+        # claims investigation
+        **{k: filed["metrics"].get(k) for k in ("condition_recall", "condition_precision", "action_type_accuracy",
+                                                "lane_accuracy", "address_right", "service_period_right")},
+        "veteran_only_right": right, "veteran_only_total": total,
+        # overall
+        "reward": filed["reward"] if run.completed else 0.0,
+        "checks": checks,
+        "checks_passed": sum(checks.values()), "checks_total": len(checks),
+        "check_pass_rate": sum(checks.values()) / len(checks) if checks else 0.0,
+        "errors": stage_errors(intake, filed, run.completed),
+        "agent_cost_usd": sum(a["cost_usd"] for a in agents.values()),
+        "simulator_cost_usd": intake.by_agent.get("simulator", {}).get("cost_usd", 0.0),
+        "model_calls": sum(a["calls"] for a in agents.values()),
+        "reply_turn_s_mean": _avg(turns),
+        "reply_turns": len(turns),
+        "by_agent": intake.by_agent,
+        "approvals": run.approvals,
+        "veteran_replies": run.veteran_replies,
+    }  # fmt: skip
+
+
+def crashed(ic: InvestigationCase, trial: int, failure: str) -> dict[str, Any]:
+    return {"case": ic.case_id, "split": ic.split, "trial": trial, "completed": False, "failure": failure,
+            "reward": 0.0, "check_pass_rate": 0.0, "errors": [{"stage": "run", "kind": "crashed", "item": "run",
+            "detail": failure, "propagated": True}]}  # fmt: skip
+
+
+METRICS = ("field_accuracy", "facenote_line_accuracy", "citation_precision", "condition_recall", "condition_precision",
+           "action_type_accuracy", "lane_accuracy", "check_pass_rate", "reward", "agent_cost_usd", "simulator_cost_usd",
+           "model_calls", "reply_turn_s_mean")  # fmt: skip
+
+
+def aggregate(scores: list[dict]) -> dict[str, Any]:
+    """Means over every run (a crashed or unfinished run counts: its check pass rate is what VA
+    received, 0 when nothing was filed); the standard deviation across runs beside each."""
+    scored = [s for s in scores if "checks" in s]
+    vo_total = sum(s["veteran_only_total"] for s in scored)
+    out: dict[str, Any] = {"runs": len(scores), "completed": sum(bool(s.get("completed")) for s in scores)}
+    for m in METRICS:
+        pool = scores if m in ("check_pass_rate", "reward") else scored
+        out[m] = _avg([s.get(m) for s in pool])
+        out[f"{m}_sd"] = _sd([s.get(m) for s in pool])
+    out["critical_errors_per_case"] = _avg([len(s["critical_errors"]) for s in scored])
+    out["poa_itf_right"] = _avg([float(s["poa_itf_right"]) for s in scored])
+    out["veteran_only_facts"] = sum(s["veteran_only_right"] for s in scored) / vo_total if vo_total else None
+    out["cost_by_agent_usd"] = {a: _avg([s["by_agent"].get(a, {}).get("cost_usd", 0.0) for s in scored])
+                                for a in sorted({a for s in scored for a in s["by_agent"]})}  # fmt: skip
+    errors = [e for s in scores for e in s.get("errors", [])]
+    by: dict[str, dict[str, int]] = {}
+    for e in errors:
+        row = by.setdefault(f"{e['stage']}: {e['kind']}", {"count": 0, "propagated": 0})
+        row["count"] += 1
+        row["propagated"] += bool(e["propagated"])
+    out["errors_by_stage_and_kind"] = dict(sorted(by.items(), key=lambda kv: -kv[1]["count"]))
+    return out
+
+
+def run_e2e(cases: list[InvestigationCase], make_rt: Callable[[Path], Runtime], make_sim: Callable[[Persona], Veteran],
+            run_name: str | None = None, trials: int = 1, max_cost: float | None = None,
+            label: str = "") -> tuple[Path, list[dict]]:  # fmt: skip
+    run_name = run_name or f"e2e-{datetime.now():%Y%m%d-%H%M%S}"
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", run_name) or ".." in run_name:
+        raise ValueError(f"--name must be a plain folder name (letters, digits, . _ -), not {run_name!r}")
+    out = RESULTS_DIR / run_name
+    (out / "transcripts").mkdir(parents=True, exist_ok=True)
+    scores: list[dict] = []
+    spent, stopped = 0.0, False
+    for ic in cases:
+        persona = get_persona(persona_id(ic.case_id))
+        for trial in range(1, trials + 1):
+            if stopped:
+                break
+            name = f"{ic.case_id}-t{trial}" if trials > 1 else ic.case_id
+            data_dir = out / "runs" / name
+            shutil.rmtree(data_dir, ignore_errors=True)
+            try:
+                run = run_case(persona, CONDITION, lambda d=data_dir: make_rt(d), make_sim(persona), max_cost=max_cost,
+                               spent=spent, seed=f"{persona.id}|{CONDITION}|{trial}")  # fmt: skip
+            except Exception:  # noqa: BLE001 - the runtime couldn't be built: record it, go on
+                scores.append(crashed(ic, trial, traceback.format_exc().splitlines()[-1]))
+                continue
+            spent += run.cost()
+            stopped = run.stopped_at_cost
+            try:
+                s = {**score_e2e(persona, run, ic), "trial": trial}
+            except Exception:  # noqa: BLE001 - a scorer bug: recorded, the run's cost still counted
+                s = crashed(ic, trial, "scoring failed: " + traceback.format_exc().splitlines()[-1])
+            scores.append(s)
+            (out / "transcripts" / f"{name}.md").write_text(render_transcript(persona, run, s))
+            print(f"  {name:<24} end={s.get('end', '-'):<14} checks={s.get('checks_passed', 0)}/{s.get('checks_total', 0)} "
+                  f"fields={_pct(s.get('field_accuracy'))} facenote={_pct(s.get('facenote_line_accuracy'))} "
+                  f"recall={_pct(s.get('condition_recall'))} cost=${s.get('agent_cost_usd', 0.0):.3f} "
+                  f"{s.get('failure') or ''}", flush=True)  # fmt: skip
+            _write(out, run_name, scores, trials, max_cost, stopped, label)
+    _write(out, run_name, scores, trials, max_cost, stopped, label)
+    return out, scores
+
+
+def _pct(x: float | None) -> str:
+    return "-" if x is None else f"{100 * x:.0f}%"
+
+
+def _usd(x: float | None) -> str:
+    return "-" if x is None else f"{x:.3f}"
+
+
+def _num(x: float | None) -> str:
+    return "-" if x is None else f"{x:.1f}"
+
+
+def _write(out: Path, run_name: str, scores: list[dict], trials: int, max_cost: float | None, stopped: bool,
+           label: str) -> None:  # fmt: skip
+    splits = sorted({s.get("split", "heldout") for s in scores})
+    summary = {"name": run_name, "label": label, "model": os.environ.get("DSPY_MODEL") or "default",
+               "simulator_model": os.environ.get("DSPY_SIM_MODEL") or os.environ.get("DSPY_MODEL") or "default",
+               "trials": trials, "max_cost": max_cost, "stopped_at_cost": stopped,
+               "aggregate": aggregate(scores),
+               "by_split": {sp: aggregate([s for s in scores if s.get("split", "heldout") == sp]) for sp in splits},
+               "scores": scores}  # fmt: skip
+    (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
+    (out / "report.md").write_text(render_report(run_name, summary))
+
+
+# Table 1's rows, in pipeline order: (stage, metric, key, format)
+ROWS = [
+    ("Intake", "Field accuracy", "field_accuracy", _pct),
+    ("", "Critical errors per case", "critical_errors_per_case", _num),
+    ("", "21-22a and intent to file right", "poa_itf_right", _pct),
+    ("Face note", "Line accuracy", "facenote_line_accuracy", _pct),
+    ("", "Citation precision", "citation_precision", _pct),
+    ("Claims investigation", "Condition recall", "condition_recall", _pct),
+    ("", "Condition precision", "condition_precision", _pct),
+    ("", "Action type accuracy", "action_type_accuracy", _pct),
+    ("", "Lane accuracy", "lane_accuracy", _pct),
+    ("", "Veteran-only facts collected", "veteran_only_facts", _pct),
+    ("Overall", "Check pass rate", "check_pass_rate", _pct),
+    ("", "Every check right (reward)", "reward", _pct),
+    ("", "Cost per case, agents (USD)", "agent_cost_usd", _usd),
+    ("", "Simulator cost per case (USD, not in the above)", "simulator_cost_usd", _usd),
+    ("", "Model calls per case", "model_calls", _num),
+    ("", "Model time per reply turn (s)", "reply_turn_s_mean", _num),
+]
+
+
+def render_report(run_name: str, summary: dict) -> str:
+    a = summary["aggregate"]
+    lines = [f"# End-to-end eval: {run_name}", "",
+             f"Agents: `{summary['model']}`; simulated veteran: `{summary['simulator_model']}`. Runs: {a['runs']} "
+             f"({a['completed']} completed); trials per case: {summary['trials']}. Each value is the mean over the "
+             "runs (the standard deviation across runs in brackets)."
+             + (" Stopped at --max-cost." if summary["stopped_at_cost"] else ""), ""]  # fmt: skip
+    splits = list(summary["by_split"])
+    lines += ["| Stage | Metric | All | " + " | ".join(splits) + " |", "|---|---|---|" + "---|" * len(splits)]
+    for stage, metric, key, fmt in ROWS:
+        sd = a.get(f"{key}_sd")
+        cell = fmt(a.get(key)) + (f" ({fmt(sd)})" if sd is not None and fmt is not _num else "")
+        lines.append(f"| {stage} | {metric} | {cell} | " + " | ".join(fmt(summary["by_split"][sp].get(key)) for sp in splits) + " |")
+    lines += ["", "A dev case informed the system's development (its numbers are optimistic); held-out cases did not.", "",
+              "## Failures by stage", "", "| Stage: kind | Count | Reached the filings |", "|---|---|---|",
+              *[f"| {k} | {v['count']} | {v['propagated']} |" for k, v in a["errors_by_stage_and_kind"].items()], "",
+              "## Cost by agent (mean per case, USD)", "", "| Agent | Cost |", "|---|---|",
+              *[f"| {k} | {v:.4f} |" for k, v in a["cost_by_agent_usd"].items()], "",
+              "## Runs", "", "| Case | Trial | End | Checks | Fields | Face note | Recall | Precision | Cost | Failure |",
+              "|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
+    for s in summary["scores"]:
+        lines.append(f"| {s['case']} | {s.get('trial', 1)} | {s.get('end', '-')} | {s.get('checks_passed', 0)}/"
+                     f"{s.get('checks_total', 0)} | {_pct(s.get('field_accuracy'))} | {_pct(s.get('facenote_line_accuracy'))} | "
+                     f"{_pct(s.get('condition_recall'))} | {_pct(s.get('condition_precision'))} | "
+                     f"{_usd(s.get('agent_cost_usd'))} | {s.get('failure') or '-'} |")  # fmt: skip
+    return "\n".join(lines) + "\n"
+
+
+def render_transcript(persona: Persona, run: CaseRun, s: dict) -> str:
+    head = [f"# {persona.id}: end to end", "",
+            f"End: {s.get('end')}; checks {s.get('checks_passed')}/{s.get('checks_total')}; failed: "
+            f"{', '.join(k for k, v in s.get('checks', {}).items() if not v) or 'none'}", "", "## Failures by stage", ""]
+    head += [f"- [{e['stage']}{', reached the filings' if e['propagated'] else ''}] {e['kind']}: {e['item']} {e['detail']}"
+             for e in s.get("errors", [])] or ["- none"]  # fmt: skip
+    case = run.case
+    head += ["", "## Filed with VA", "", "```json", json.dumps(case.investigation.va_events, indent=1), "```", ""]
+    try:
+        intake = score_run(persona, run)
+        body = intake_transcript(persona, run, intake)
+    except Exception:  # noqa: BLE001
+        body = "(the intake transcript failed to render)\n" + traceback.format_exc()
+    return "\n".join(head) + "\n" + body

@@ -86,9 +86,13 @@ class Runtime:
 
     # ---------------------------------------------------------------- ways in
 
-    def open_case(self, persona_id: str | None = None, eval_condition: EvalCondition = "cfile") -> CaseFile:
+    def open_case(self, persona_id: str | None = None, eval_condition: EvalCondition = "cfile",
+                  investigation_case: str | None = None) -> CaseFile:  # fmt: skip
+        """A new case at stage 1. `investigation_case` (demo/eval): the claims-investigation case whose
+        C-file and VA records this veteran has, so the case can run on to claims investigation."""
         case = self.store.create_case(CaseFile(case_id=clock.token_hex(6), persona_id=persona_id,
-                                               eval_condition=eval_condition))  # fmt: skip
+                                               eval_condition=eval_condition,
+                                               investigation_case=investigation_case))  # fmt: skip
         self._wake(case.case_id, self.store.append_event(case.case_id, "case_opened", {}, actor="host"))
         return case
 

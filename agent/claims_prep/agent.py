@@ -34,7 +34,7 @@ from agent.cfile.extract import DocType
 from agent.cfile.facts import CfileFacts
 from agent.claims_prep import facts as factlib
 from agent.claims_prep import prefill as prefill_lib
-from agent.claims_prep.verify import check, missing
+from agent.claims_prep.verify import check, corrected_end, missing
 from agent.harness import AgentSpec, Turn
 from agent.ingest import untrusted
 from agent.intake.documents import service
@@ -68,13 +68,17 @@ def _firm() -> dict[str, Any]:
 
 
 def cfile(case: CaseFile) -> vbms.CFile:
-    """The case's C-file. It holds the firm's own 21-22a once that is filed."""
-    if not case.persona_id:
+    """The case's C-file. It holds the firm's own 21-22a once that is filed. A case with an
+    investigation case loaded reads that case's scanned C-file (the one claims investigation reads);
+    otherwise the persona's synthetic one."""
+    if not (case.persona_id or case.investigation_case):
         raise LookupError("no synthetic C-file for this case")
     filing, rep, doc = case.filings.get("21-22a"), _firm(), case.documents.get("21-22a")
     # The 21-22a's own signature date (local, as poa_skill stamps it); the filing time if unknown.
     on = clock.local_date((doc and doc.signed_at) or filing.at) if filing else None
     own = (f"{rep['first_name']} {rep['last_name']}, {rep['firm_name']}", on) if filing else None
+    if case.investigation_case:
+        return vbms.from_case(case.investigation_case, own)
     return vbms.pull(case.persona_id, own)
 
 
@@ -85,6 +89,7 @@ class ListArgs(BaseModel):
     type: DocType | None = Field(None, description="only this document type")
     date: str | None = Field(None, description="only documents dated in this year, month or day (2024, 2024-03, 2024-03-14)")
     newest_first: bool = True
+    offset: int = Field(0, ge=0, description="skip this many documents (the next page of a long list)")
 
 
 class ReadArgs(BaseModel):
@@ -93,7 +98,8 @@ class ReadArgs(BaseModel):
 
 
 class SearchArgs(BaseModel):
-    query: str = Field(min_length=2, description="keywords, e.g. 'tinnitus code sheet'")
+    query: str = Field(min_length=2, description="keywords, e.g. 'tinnitus code sheet'; pages with the rarest words first")
+    offset: int = Field(0, ge=0, description="skip this many hits (the next page of a long result)")
 
 
 def pull_cfile(turn: Turn) -> dict:
@@ -111,7 +117,18 @@ def pull_cfile(turn: Turn) -> dict:
         return [{"type": "cfile_pulled", "data": {"documents": len(cf.docs), "pages": cf.page_count}}]
 
     turn.rt.patch(turn.case_id, apply, actor="claims_prep")
-    return {"pages": cf.page_count, "documents": _index(cf.docs)}
+    if len(cf.docs) <= INDEX_DOCS:
+        return {"pages": cf.page_count, "documents": _index(cf.docs)}
+    # A long file (thousands of scanned records): the typed documents in full, the rest counted.
+    typed = [d for d in cf.docs if d.type != "other"]
+    return {"pages": cf.page_count, "documents": _index(typed[:INDEX_DOCS]),
+            "note": f"{len(cf.docs)} documents; {len(typed)} typed ones shown"
+                    f"{f' (the first {INDEX_DOCS})' if len(typed) > INDEX_DOCS else ''}, the other "
+                    f"{len(cf.docs) - len(typed)} are records typed 'other' (treatment notes, letters...). "
+                    "Use list_docs (by type or date, with offset) or search to find more."}  # fmt: skip
+
+
+INDEX_DOCS = 60  # documents per index page
 
 
 def _index(docs) -> str:
@@ -123,7 +140,13 @@ def list_docs(turn: Turn, a: ListArgs) -> str:
     docs = [d for d in cfile(turn.case).docs
             if (a.type is None or d.type == a.type) and (a.date is None or (d.date or "").startswith(a.date))]  # fmt: skip
     docs.sort(key=lambda d: d.date or "", reverse=a.newest_first)
-    return _index(docs) if docs else "no documents match"
+    if not docs:
+        return "no documents match"
+    shown = docs[a.offset: a.offset + INDEX_DOCS]
+    if len(docs) <= INDEX_DOCS and not a.offset:
+        return _index(shown)
+    more = f"; more with offset {a.offset + len(shown)}" if a.offset + len(shown) < len(docs) else ""
+    return _index(shown) + f"\n(documents {a.offset + 1}-{a.offset + len(shown)} of {len(docs)}{more})"
 
 
 def _mark_read(turn: Turn, pages: list[int]) -> None:
@@ -143,9 +166,14 @@ def read_pages(turn: Turn, a: ReadArgs) -> str:
 
 
 def search(turn: Turn, a: SearchArgs) -> dict:
-    hits = [f"{h['doc_id']} ({h['type']}) p. {h['page']}: {h['snippet']}" for h in cfile(turn.case).search(a.query)]
-    return {"hits": untrusted("C-file search", "\n".join(hits)) if hits else "no hits",
-            "note": "read_pages a page before citing it."}  # fmt: skip
+    found, total = cfile(turn.case).search(a.query, offset=a.offset)
+    hits = [f"{h['doc_id']} ({h['type']}) p. {h['page']}: {h['snippet']}" for h in found]
+    if not hits:
+        return {"hits": "no hits: try other words or parts of words (scanned text has OCR errors)" if not total
+                else f"no hits past {total}"}  # fmt: skip
+    more = f"; more with offset {a.offset + len(hits)}" if a.offset + len(hits) < total else ""
+    return {"hits": untrusted("C-file search", "\n".join(hits)),
+            "note": f"hits {a.offset + 1}-{a.offset + len(hits)} of {total}{more}. read_pages a page before citing it."}  # fmt: skip
 
 
 # ------------------------------------------------------------------------------ memory
@@ -165,15 +193,16 @@ def record_facts(turn: Turn, a: RecordArgs) -> dict:
     ids = {f.id for f in table}
     errors = []
     for n, f in enumerate(a.facts):
-        try:
-            owner = cf.owner(f.cite.page).doc_id
-        except KeyError as err:
-            errors.append(f"fact {n}: {err.args[0]}")
-            continue
-        if owner != f.cite.doc_id:
-            errors.append(f"fact {n}: page {f.cite.page} is in {owner}, not {f.cite.doc_id}")
-        elif f.cite.page not in case.prep.pages_read:
-            errors.append(f"fact {n}: page {f.cite.page} hasn't been read; read_pages it first")
+        for cite in [f.cite] + ([f.end_cite] if getattr(f, "end_cite", None) else []):
+            try:
+                owner = cf.owner(cite.page).doc_id
+            except KeyError as err:
+                errors.append(f"fact {n}: {err.args[0]}")
+                continue
+            if owner != cite.doc_id:
+                errors.append(f"fact {n}: page {cite.page} is in {owner}, not {cite.doc_id}")
+            elif cite.page not in case.prep.pages_read:
+                errors.append(f"fact {n}: page {cite.page} hasn't been read; read_pages it first")
         if f.id and f.id not in ids:
             errors.append(f"fact {n}: no fact {f.id} to replace")
     if errors:
@@ -209,7 +238,8 @@ def prefill(turn: Turn, a: PrefillArgs) -> dict:
 
     def apply(c: CaseFile) -> None:
         # Only facts whose cited page holds them: an uncertain line's fact never reaches intake.
-        held = [f for f in factlib.load(c.prep.facts) if not missing(f, pages.owner(f.cite.page).page(f.cite.page))]
+        held = [f for f in factlib.load(c.prep.facts) if not missing(f, pages.owner(f.cite.page).page(f.cite.page))
+                and not (getattr(f, "end_cite", None) and corrected_end(f, pages.owner(f.end_cite.page).page(f.end_cite.page)))]
         cf, cites = factlib.build(held, _firm())
         out.update(prefill_lib.apply(c, list(a.questions), cf, cites))
 

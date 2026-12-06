@@ -1,6 +1,11 @@
 """The simulated VBMS: a case's synthetic C-file as typed documents whose pages
 carry one global page number.
 
+Two sources: `pull` builds a persona's small synthetic C-file from its facts (agent/cfile/synth.py);
+`from_case` serves an investigation case's scanned C-file (agent/investigation/cases.py: one record
+per page, thousands of pages), each page one document typed by its heading, so claims prep reads
+the same file claims investigation does.
+
 `pull` builds the persona's synthetic C-file (agent/cfile/synth.py) and, once the firm's own
 21-22a is filed, that form too: VA files it into the C-file, which is why the C-file is pulled
 only after it. Each PDF page's text layer is read, SSNs are stripped right there (so no tool can
@@ -18,12 +23,17 @@ from io import BytesIO
 
 from pypdf import PdfReader
 
-from agent.cfile.extract import DocType, _iso, strip_ssns, triage
+from agent.cfile.extract import DocType, _iso, heading, strip_ssns, triage
 from agent.cfile.facts import PriorRep, truth_facts
-from agent.cfile.synth import build_documents
+from agent.cfile.search import rank_pages
+from agent.cfile.synth import appointment, build_documents
 from agent.personas import get_persona
 
 _US_DATE = re.compile(r"\d{2}/\d{2}/\d{4}")
+SEARCH_HITS = 10
+# a date as a scanned heading writes it: "March 18, 2019", "30 OCT 2009", "03/18/2019", "2019-03-18"
+_HEADING_DATE = re.compile(r"(?i)\b(?:[a-z]{3,9}\.? \d{1,2}, \d{4}|\d{1,2} [a-z]{3,9} \d{4}|\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2})\b")
+SUBJECT_CHARS = 90
 
 
 @dataclass(frozen=True)
@@ -70,24 +80,49 @@ class CFile:
                 return d
         raise KeyError(f"no page {page}; the C-file has pages 1-{self.page_count}")
 
-    def search(self, query: str, limit: int = 10) -> list[dict]:
-        """Keyword search over pages: pages with the most query words first, a snippet each."""
-        words = [w for w in re.findall(r"[a-z0-9%-]+", query.lower()) if len(w) > 1]
-        hits = []
-        for d in self.docs:
-            for n in d.page_numbers:
-                low = d.page(n).lower()
-                found = [w for w in words if w in low]
-                if found:
-                    at = low.index(found[0])
-                    snippet = " ".join(d.page(n)[max(0, at - 80) : at + 160].split())
-                    hits.append((len(found), {"doc_id": d.doc_id, "type": d.type, "page": n, "snippet": snippet}))
-        hits.sort(key=lambda h: -h[0])
-        return [h for _, h in hits[:limit]]
+    def search(self, query: str, limit: int = SEARCH_HITS, offset: int = 0) -> tuple[list[dict], int]:
+        """Keyword search over pages, rarest words first (agent/cfile/search.py): one page of hits,
+        each with its document, and the number of pages that matched."""
+        if not hasattr(self, "_pages"):
+            pages = {n: d.page(n) for d in self.docs for n in d.page_numbers}
+            object.__setattr__(self, "_pages", pages)
+            object.__setattr__(self, "_lows", {n: t.lower() for n, t in pages.items()})
+        hits, total = rank_pages(self._pages, self._lows, query, limit, offset)
+        return [{"doc_id": self.owner(h["page"]).doc_id, "type": self.owner(h["page"]).type, **h} for h in hits], total
 
 
 def _pages(pdf: bytes) -> tuple[str, ...]:
     return tuple(strip_ssns(p.extract_text() or "") for p in PdfReader(BytesIO(pdf)).pages)
+
+
+def _heading_date(text: str) -> str | None:
+    for m in _HEADING_DATE.finditer(heading(text)):
+        if iso := _iso(m.group().title() if not m.group()[0].isdigit() or " " in m.group() else m.group()):
+            return iso
+    return None
+
+
+@lru_cache(maxsize=8)
+def from_case(case_id: str, firm_rep: tuple[str, str] | None = None) -> CFile:
+    """An investigation case's scanned C-file: each page one document, typed by its heading, its
+    subject the heading's first line and its date the heading's first date. `firm_rep`: (name, date
+    signed) of the firm's own filed 21-22a, which VA adds at the end."""
+    from agent.investigation.cases import load_case
+
+    ic = load_case(case_id)
+    docs = []
+    for n in sorted(ic.pages):
+        text = strip_ssns(ic.pages[n])
+        first = " ".join(heading(text).split("\n")[:2])
+        docs.append(Document(f"D{n}", triage(text), " ".join(first.split())[:SUBJECT_CHARS], _heading_date(text), n, (text,)))
+    if firm_rep:
+        name, signed = firm_rep
+        v = ic.va.get("veteran", {})
+        form_id, lines = appointment(f"{v.get('lastName', '').upper()}, {v.get('firstName', '').upper()}",
+                                     PriorRep(name=name, kind="attorney", signed=signed))  # fmt: skip
+        n = len(docs) + 1
+        docs.append(Document(f"D{n}", "poa_form", f"VA {form_id} {name}", signed, n, ("\n".join(lines),)))
+    return CFile(tuple(docs))
 
 
 @lru_cache(maxsize=32)

@@ -18,8 +18,15 @@ def firm() -> str:
 
 
 def the_cfile(persona: str) -> vbms.CFile:
-    """The C-file claims prep will pull: the firm's own 21-22a is filed today."""
-    return vbms.pull(persona, (firm(), clock.today().isoformat()))
+    """The C-file claims prep will pull: the firm's own 21-22a is filed today. An end-to-end
+    persona's is its investigation case's scanned C-file."""
+    p = get_persona(persona)
+    own = (firm(), clock.today().isoformat())
+    return vbms.from_case(p.investigation_case, own) if p.investigation_case else vbms.pull(persona, own)
+
+
+def _page_with(doc: vbms.Document, word: str) -> int:
+    return next((n for n in doc.page_numbers if word in doc.page(n).lower()), doc.page_numbers[-1])
 
 
 def cite(doc: vbms.Document, last: bool = False) -> dict:
@@ -29,7 +36,7 @@ def cite(doc: vbms.Document, last: bool = False) -> dict:
 def truth_batch(persona: str) -> list[dict]:
     """Every fact the face note needs, each citing the page it is on."""
     t, cf = truth_facts(get_persona(persona)), the_cfile(persona)
-    of = {k: [d for d in cf.docs if d.type == k] for k in ("dd214", "rating_decision", "notification_letter",
+    of = {k: [d for d in cf.docs if d.type == k] for k in ("dd214", "dd215", "rating_decision", "notification_letter",
                                                             "claim_form", "poa_form")}  # fmt: skip
     dated = {(d.type, d.date): d for d in cf.docs}
     out: list[dict] = []
@@ -37,9 +44,14 @@ def truth_batch(persona: str) -> list[dict]:
         c = cite(of["dd214"][i])
         if i == 0 and t.dob:
             out.append({"kind": "dob", "dob": t.dob, "cite": c})
-        out += [{"kind": "service_period", "branch": sp.branch, "component": sp.component, "start": sp.start,
-                 "end": sp.end, "cite": c},
-                {"kind": "discharge", "period_start": sp.start, "character": sp.discharge, "cite": c}]  # fmt: skip
+        period = {"kind": "service_period", "branch": sp.branch, "component": sp.component, "start": sp.start,
+                  "end": sp.end, "cite": c}  # fmt: skip
+        dd214 = of["dd214"][i].page(c["page"])
+        if sp.end and sp.end.replace("-", " ") not in dd214 and sp.end.replace("-", "") not in dd214:
+            fixed = next((d for d in of["dd215"] if sp.end.replace("-", " ") in d.pages[0]), None)
+            if fixed:  # the DD-214's separation date was corrected by a DD-215
+                period["end_cite"] = cite(fixed)
+        out += [period, {"kind": "discharge", "period_start": sp.start, "character": sp.discharge, "cite": c}]
         if t.mos:  # every DD-214 shows a specialty (synth reuses the last MOS)
             out.append({"kind": "mos", "mos": t.mos[min(i, len(t.mos) - 1)], "cite": c})
     for d in t.decisions:
@@ -50,9 +62,10 @@ def truth_batch(persona: str) -> list[dict]:
             out.append({"kind": "notification_letter", "date": d.notified, "decision_date": d.decision_date,
                         "cite": cite(dated[("notification_letter", d.notified)])})  # fmt: skip
     if t.combined_rating is not None:
-        newest = cite(
-            of["rating_decision"][-1], last=True
-        )  # the code sheet is the decision's last page
+        # the newest decision stating the combined evaluation; its code sheet (or text) page
+        stating = [d for d in of["rating_decision"] if any("combined" in p.lower() for p in d.pages)]
+        doc = max(stating or of["rating_decision"], key=lambda d: d.date or "")
+        newest = {"doc_id": doc.doc_id, "page": _page_with(doc, "combined")}
         out.append({"kind": "combined_rating", "pct": t.combined_rating, "cite": newest})
         out += [
             {"kind": "rated_condition", "condition": c.name, "pct": c.rating_pct, "cite": newest}

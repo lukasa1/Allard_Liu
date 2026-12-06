@@ -32,12 +32,17 @@ from agent.claims_prep.agent import spec as claims_prep_spec
 from agent.harness import CANNED_REPLY
 from agent.intake import documents
 from agent.personas import Persona
-from agent.runtime import MAX_CONTINUATIONS, Runtime
+from agent.investigation import agent as investigation
+from agent.investigation.agent import spec as investigation_spec
+from agent.runtime import MAX_CONTINUATIONS, MAX_INVESTIGATION_CONTINUATIONS, Runtime
 from agent.store import Event
 from poa_skill.service import WorkflowError
 
 CONDITIONS: tuple[EvalCondition, ...] = EvalCondition.__args__  # ask_no_probes, ask, cfile
 MAX_STEPS = 300  # veteran messages + card actions + countersign per case
+# an end-to-end case (a persona with an investigation case) goes on through claims investigation:
+# its messages and the attorney's approvals (intake_eval/investigation_eval.py's limit)
+INVESTIGATION_STEPS = 200
 FAILURES_TO_GIVE_UP = 3  # consecutive canned replies or simulator errors
 
 
@@ -46,7 +51,9 @@ def idle_timeout_s() -> float:
     turn timeout plus one model call still in flight when it hits (LM_TIMEOUT_S), with a minute's
     slack (support and the orchestrator run in between)."""
     lm_timeout = float(os.environ.get("LM_TIMEOUT_S", "120"))
-    return (claims_prep_spec().timeout_s + lm_timeout) * (1 + MAX_CONTINUATIONS) + 60
+    prep = (claims_prep_spec().timeout_s + lm_timeout) * (1 + MAX_CONTINUATIONS) + 60
+    investigation = (investigation_spec().timeout_s + lm_timeout) * (1 + MAX_INVESTIGATION_CONTINUATIONS) + 60
+    return max(prep, investigation)
 
 
 ATTORNEY = "simulated attorney"
@@ -116,6 +123,7 @@ class CaseRun:
     stalled: str = ""  # nothing left to answer, but the case hadn't ended
     stopped_at_cost: bool = False  # --max-cost reached
     model_failures: int = 0  # canned "having trouble" replies + simulator errors
+    approvals: int = 0  # the simulated attorney's approvals of claims investigation's drafts (end to end)
     error: str = ""  # traceback if the run crashed
     asked_at: int | None = None  # the veteran reply that was the persona's question (`asks`)
     asked_index: int | None = None  # its place in the transcript
@@ -146,18 +154,19 @@ class CaseRun:
 
 
 def finished(case: CaseFile) -> bool:
-    """The case reached an end the eval scores: parked, or ready for attorney review."""
-    return case.parked or (case.stage >= 5 and case.owner is None)
+    """The case reached an end the eval scores: parked, or ready for attorney review (stage 5). An
+    end-to-end case (one with an investigation case loaded) goes on to its filed claims (stage 6)."""
+    return case.parked or (case.stage >= (6 if case.investigation_case else 5) and case.owner is None)
 
 
 def run_case(persona: Persona, condition: EvalCondition, make_rt: Callable[[], Runtime], sim: Veteran,
-             max_cost: float | None = None, spent: float = 0.0) -> CaseRun:  # fmt: skip
+             max_cost: float | None = None, spent: float = 0.0, seed: str | None = None) -> CaseRun:  # fmt: skip
     """`max_cost`: stop when `spent` (earlier runs) plus this run's trace cost passes it. The case
     runs on the pinned clock and seeded IDs (agent/clock.py), so a rerun on the same code sends the
     same prompts and DSPy's cache answers it."""
-    with clock.pinned(f"{persona.id}|{condition}"):
+    with clock.pinned(seed or f"{persona.id}|{condition}"):
         rt = make_rt()
-        case = rt.open_case(persona.id, eval_condition=condition)
+        case = rt.open_case(persona.id, eval_condition=condition, investigation_case=persona.investigation_case)
         run = CaseRun(persona.id, condition, rt, case.case_id, sim=sim)
         try:
             _drive(run, persona, sim, lambda: max_cost is not None and spent + run.cost() > max_cost)
@@ -178,7 +187,8 @@ def run_case(persona: Persona, condition: EvalCondition, make_rt: Callable[[], R
 def _drive(run: CaseRun, persona: Persona, sim: Veteran, over_budget: Callable[[], bool]) -> None:
     rt, cid = run.rt, run.case_id
     seen, cards, unread, failures = 0, [], [], 0
-    while run.steps < MAX_STEPS:
+    limit = MAX_STEPS + (INVESTIGATION_STEPS if persona.investigation_case else 0)
+    while run.steps < limit:
         run.steps += 1
         rt.wait_until_idle(cid, timeout=idle_timeout_s())
         if persona.asks:  # for resumed_after: when intake went back to the question it had asked
@@ -205,6 +215,12 @@ def _drive(run: CaseRun, persona: Persona, sim: Veteran, over_budget: Callable[[
             return
         if cards:
             _use_card(run, persona, cards.pop(0))
+        elif case.side_state == "waiting_on_attorney" and case.investigation.approval == "pending":
+            # claims investigation's drafts: the simulated attorney approves them (a guard, not a grader)
+            investigation.approve(rt, cid, by=ATTORNEY)
+            run.approvals += 1
+            run.transcript.append({"role": "app", "text": f"[{ATTORNEY} approves the drafts: "
+                                   f"{', '.join(sorted(case.investigation.drafts))}]"})  # fmt: skip
         elif case.side_state == "waiting_on_attorney":
             documents.countersign(rt, cid, by=ATTORNEY)
             run.transcript.append({"role": "app", "text": f"[{ATTORNEY} countersigns both documents]"})

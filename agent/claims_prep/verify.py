@@ -31,8 +31,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import date
+from functools import lru_cache
 
-from agent.cfile.extract import _DISCHARGES
+from agent.cfile.extract import _DISCHARGES, ocr_fold
 from agent.cfile.facenote import FaceNote
 from agent.cfile.vbms import CFile
 from agent.claims_prep.facts import Fact, unlinked
@@ -58,18 +59,54 @@ def _norm(text: str) -> str:
     return " ".join(text.lower().split())
 
 
+# The words a check reads as labels or outcomes. A scan misreads letters ("SPEClALTY", "conncction",
+# "DECISI0N", "8RANCH"), so before any check a page's words that match one of these up to OCR
+# look-alikes (agent/cfile/extract.ocr_fold) are written as the label; values are left as they are.
+LABEL_PHRASES = ("date of birth", "primary specialty", "specialty", "branch", "component", "entered", "active duty",
+                 "separation date", "character of service", "service connection", "service connected", "combined",
+                 "evaluation", "percent", "representative", "organization", "received", "rating decision",
+                 "decision", "granted", "denied", "increased", "continued", "deferred", "honorable", "general",
+                 "dishonorable", "other than honorable", "under honorable conditions", "bad conduct", "correction",
+                 "corrected", "date signed", "revoked", "revocation", "attorney", "agent", "letter")  # fmt: skip
+_LABEL_WORDS = [tuple(p.split()) for p in LABEL_PHRASES]
+
+
+@lru_cache(maxsize=4096)
+def repair(page: str) -> str:
+    """`page` (normalized) with OCR-misread label words written as the label."""
+    tokens = list(re.finditer(r"[a-z0-9]+", page))
+    folded = [ocr_fold(t.group()) for t in tokens]
+    fixes: dict[int, str] = {}
+    for words in _LABEL_WORDS:
+        want = [ocr_fold(w) for w in words]
+        k = len(words)
+        for i in range(len(tokens) - k + 1):
+            if folded[i:i + k] == want:
+                for j, w in enumerate(words):
+                    if tokens[i + j].group() != w:
+                        fixes[i + j] = w
+    if not fixes:
+        return page
+    out, pos = [], 0
+    for i in sorted(fixes):
+        out += [page[pos:tokens[i].start()], fixes[i]]
+        pos = tokens[i].end()
+    return "".join(out) + page[pos:]
+
+
 def date_forms(iso: str) -> list[str]:
     d = date.fromisoformat(iso)
     month = d.strftime("%B").lower()
     return [iso, f"{d.month:02d}/{d.day:02d}/{d.year}", f"{d.month}/{d.day}/{d.year}", d.strftime("%Y%m%d"),
             f"{month} {d.day}, {d.year}", f"{month} {d.day} {d.year}", f"{month[:3]} {d.day}, {d.year}",
-            f"{d.day} {month} {d.year}"]  # fmt: skip
+            f"{d.day} {month} {d.year}", f"{d.day:02d} {month[:3]} {d.year}", f"{d.day} {month[:3]} {d.year}",
+            f"{d.year} {d.month:02d} {d.day:02d}"]  # fmt: skip
 
 
 def month_forms(ym: str) -> list[str]:
     year, month = ym.split("-")
     name = date(int(year), int(month), 1).strftime("%B").lower()
-    return [ym, f"{year}{month}", f"{month}/{year}", f"{name} {year}"]
+    return [ym, f"{year}{month}", f"{month}/{year}", f"{name} {year}", f"{year} {month}"]
 
 
 def _found(page: str, form: str, after: str = "", label: str = "") -> bool:
@@ -82,9 +119,13 @@ def _has_date(page: str, iso: str, label: str = "") -> bool:
     return any(_found(page, f, label=label) for f in date_forms(iso))
 
 
+def _day_after(form: str) -> str:
+    """YYYYMM may run on into a day (the DD-214's YYYYMMDD), and "YYYY MM" into " DD"."""
+    return r"(?:\d\d)?" if form.isdigit() else r"(?: \d\d)?" if re.fullmatch(r"\d{4} \d{2}", form) else ""
+
+
 def _has_month(page: str, ym: str, label: str = "") -> bool:
-    """YYYYMM may run on into a day (the DD-214's YYYYMMDD)."""
-    return any(_found(page, f, r"(?:\d\d)?" if f.isdigit() else "", label) for f in month_forms(ym))
+    return any(_found(page, f, _day_after(f), label) for f in month_forms(ym))
 
 
 # The labels a value must follow (a DOB is not just any date on the DD-214). `[^:\d]{0,40}:?\s*`
@@ -96,7 +137,7 @@ def _label(*names: str) -> str:
 _DOB = _label("date of birth", r"\bdob", r"\bborn(?: on)?")
 _START = _label("entered", r"\bfrom")
 _END = _label("separation date", "released", r"\bto", r"\bthrough")
-_DECISION_DATE = _label("decision date")  # also "the rating decision dated ..."
+_DECISION_DATE = _label("decision date", "rating decision")  # a heading "RATING DECISION March 18, 2019" too
 _RECEIVED = _label("received")
 _LETTER_DATE = _label("date of this letter", r"\bletter dated")
 _DECIDED = re.compile(rf"service connection for (.+?) is {_OUTCOME.pattern}")
@@ -108,7 +149,10 @@ def _field_is(page: str, label: str, value: str) -> bool:
     """`value` is the whole value after `label`, or one whole entry of a list ("; " or " // "): the
     MOS is "88m motor transport operator", not "88m"; the representative "alan smith", not "smith"."""
     sep = r"\s*(?:;|//)\s*"
-    return re.search(rf"{label}[^:]{{0,20}}:\s*(?:[^:;/]*{sep})*{re.escape(value)}(?:{sep}|[.,;]?{_NEXT})", page) is not None
+    # a DD-214's item 11 may add the time in the specialty after the title ("- 7 yrs 9 mos")
+    tail = r"(?:\s+-\s+\d+\s+yrs?\b[^:;/]*?)?"
+    head = rf"{label}(?:[^:]{{0,20}}:|\b[ \t]*)\s*"  # with a colon or, on a scanned form, without
+    return re.search(rf"{head}(?:[^:;/]*{sep})*{re.escape(value)}{tail}(?:{sep}|[.,;]?{_NEXT})", page) is not None
 
 
 def mentions(page: str, condition: str) -> list[int]:
@@ -118,13 +162,25 @@ def mentions(page: str, condition: str) -> list[int]:
     return [m.end() for p in phrases for m in re.finditer(rf"(?<![a-z]){re.escape(p)}(?![a-z])", page)]
 
 
+_CLAUSE_END = re.compile(r"[.;](?=\s|$)|\(diagnostic code")
+
+
+def _window(page: str, at: int, window: int) -> int:
+    """Where a value after a condition's name may be: `window` characters, or on to the end of its
+    sentence when VA's long name ("left knee strain with limitation of flexion is granted with an
+    evaluation of 10 percent") runs past it; never into the next sentence (another issue's)."""
+    m = _CLAUSE_END.search(page, at)
+    end = m.start() if m else len(page)
+    return min(max(at + window, end), at + 4 * window) if m and end > at + window else min(at + window, end)
+
+
 def _pct_after(page: str, at: int, window: int = 80) -> int | None:
-    m = _PCT.search(page, at, at + window)
+    m = _PCT.search(page, at, _window(page, at, window))
     return int(m.group(1)) if m else None
 
 
 def _outcome_after(page: str, at: int, window: int = 40) -> str | None:
-    m = _OUTCOME.search(page, at, at + window)
+    m = _OUTCOME.search(page, at, _window(page, at, window))
     return _OUTCOMES[m.group()] if m else None
 
 
@@ -140,26 +196,32 @@ def discharges(page: str) -> set[str]:
 
 
 def _month_re(ym: str) -> str:
-    return "(?:" + "|".join(rf"(?<![\d/]){re.escape(f)}{r'(?:\d\d)?' if f.isdigit() else ''}(?![\d/])"
-                            for f in month_forms(ym)) + ")"  # fmt: skip
+    return "(?:" + "|".join(rf"(?<![\d/]){re.escape(f)}{_day_after(f)}(?![\d/])" for f in month_forms(ym)) + ")"
 
 
-_COMPONENT = r"active(?: duty)?|reserves?|(?:national )?guard"
+_ENTERED = re.compile(r"\bentered (?:active duty|ad)\b")
+_COMPONENT = r"active(?: duty)?|reserves?|(?:national )?guard|regular army|ra|usar|usnr|usmcr|usafr|arng|ang"
+# the DD-214's branch-field abbreviations: RA (Regular Army) is active; USAR, USNR... a reserve; ARNG, ANG the Guard
+_ABBR = {"regular army": "active", "ra": "active", "usar": "reserve", "usnr": "reserve", "usmcr": "reserve",
+         "usafr": "reserve", "arng": "guard", "ang": "guard"}  # fmt: skip
 
 
 def _component(text: str | None) -> str | None:
     m = re.search(rf"\b(?:{_COMPONENT})\b", text or "")
-    return None if m is None else next(c for c in ("active", "reserve", "guard") if c in m.group())
+    if m is None:
+        return None
+    return _ABBR.get(m.group()) or next(c for c in ("active", "reserve", "guard") if c in m.group())
 
 
-def _period_gaps(page: str, branch: str, component: str, start: str, end: str | None) -> list[str]:
+def _period_gaps(page: str, branch: str, component: str, start: str, end: str | None,
+                 corrected: bool = False) -> list[str]:  # fmt: skip
     """A service period as one: on a DD-214 (one period a form) its branch field, which must show
     the component too, and its labeled dates; anywhere else one "{branch} from {start} to {end}",
     so a narrative listing two periods can't lend one period's dates to the other, or merge them
     (a component it names, "Navy Reserve from ...", must be the fact's)."""
     b = re.escape(branch.lower())
-    if "entered active duty" in page:
-        field = re.search(rf"\bbranch[^:]{{0,5}}:\s*(?:u\.?s\.?\s+)?{b}\b(.*?){_NEXT}", page)
+    if _ENTERED.search(page):  # a DD-214: its labeled fields
+        field = re.search(rf"\bbranch\b[^:\w]{{0,5}}:?\s*(?:u\.?s\.?\s+)?{b}\b(.*?){_NEXT}", page)
         out = [] if field else [f"{branch} as the branch"]
         if field and _component(field.group(1)) != component:
             out.append(f"{component} as the component in the branch field")
@@ -167,7 +229,7 @@ def _period_gaps(page: str, branch: str, component: str, start: str, end: str | 
             out.append(f"{start} as the entry date")
         if end and not _has_month(page, end, _END):
             out.append(f"{end} as the separation date")
-        if not end and "separation date" in page:
+        if not end and not corrected and "separation date" in page:
             out.append("no separation date (the page has one: record `end`)")
         return out
     to = r"\s+(?:to|through|-)\s+"
@@ -182,9 +244,19 @@ def _rated(page: str, condition: str, pct: int) -> bool:
     return any(_pct_after(page, at) == pct for at in mentions(page, condition))
 
 
+def corrected_end(f: Fact, page_text: str) -> list[str]:
+    """A service period's separation date on the DD-215 its `end_cite` names: the page must be a
+    correction and show the date."""
+    page = repair(_norm(page_text))
+    out = [] if "correction" in page or "corrected" in page else ["a correction (a DD-215)"]
+    if not f.end or not _has_month(page, f.end):
+        out.append(f"{f.end} as the corrected separation date")
+    return out
+
+
 def missing(f: Fact, page_text: str) -> list[str]:
     """The fact's key values its cited page doesn't show (empty: the cite holds)."""
-    page, out = _norm(page_text), []
+    page, out = repair(_norm(page_text)), []
 
     def need(ok: bool, what: str) -> None:
         if not ok:
@@ -193,7 +265,9 @@ def missing(f: Fact, page_text: str) -> list[str]:
     if f.kind == "dob":
         need(_has_date(page, f.dob, _DOB), f"{f.dob} as the date of birth")
     elif f.kind == "service_period":
-        out += _period_gaps(page, f.branch, f.component, f.start, f.end)
+        # a corrected separation date is checked on its DD-215 (`corrected_end`), not here
+        out += _period_gaps(page, f.branch, f.component, f.start, None if f.end_cite else f.end,
+                            corrected=bool(f.end_cite))  # fmt: skip
     elif f.kind == "discharge":
         need(f.character in discharges(page), f"discharge {f.character}")
         need(_has_month(page, f.period_start, _START), f"the period starting {f.period_start}")
@@ -246,13 +320,14 @@ def missing(f: Fact, page_text: str) -> list[str]:
 
 _NEEDS = {"dd214": "service_period", "rating_decision": "decision", "notification_letter": "notification_letter",
           "poa_form": "prior_representative"}  # the firm's own 21-22a too
+CORRECTION = "corrected end"  # what a DD-215 needs: a service period whose end_cite names it
 _SPECIALTY = re.compile(r"specialty[^:]{0,20}:\s*(?!\d{1,2}[a-z]?\.\s)[a-z0-9]")
 _SC_LIST = re.compile(r"(?<!not )\bservice connected:\s*(.*?)(?=\s+(?:not service connected|combined)\b|$)")
 
 
 def _needs(d) -> set[str]:
     """The fact kinds a document needs recorded from it."""
-    text = _norm(" ".join(d.pages))
+    text = repair(_norm(" ".join(d.pages)))
     out = {_NEEDS[d.type]} if d.type in _NEEDS else set()
     if d.type == "dd214":
         out |= {"discharge"} if discharges(text) else set()
@@ -263,10 +338,20 @@ def _needs(d) -> set[str]:
 def _sc_list(d) -> list[str]:
     """The conditions a rating decision's code sheet lists as service connected."""
     names = []
-    for page in map(_norm, d.pages):
+    for page in (repair(_norm(p)) for p in d.pages):
         for listed in _SC_LIST.findall(page):
             names += [re.sub(r"\s*\d{1,3}\s*(?:%|percent).*$", "", e).strip() for e in listed.split(";")]
     return [normalize_condition(n) for n in names if n]
+
+
+def _corrects_separation(d) -> bool:
+    """A DD-215 that corrects the separation date (DD-214 item 12b) or names one."""
+    text = repair(_norm(" ".join(d.pages)))
+    return bool(re.search(r"\b12b\b|separation date", text))
+
+
+def _states_combined(d) -> bool:
+    return "combined" in repair(_norm(" ".join(d.pages)))
 
 
 def coverage(table: list[Fact], cfile: CFile) -> list[tuple[str, str]]:
@@ -274,15 +359,24 @@ def coverage(table: list[Fact], cfile: CFile) -> list[tuple[str, str]]:
     kinds: dict[str, set[str]] = {}
     for f in table:
         kinds.setdefault(f.cite.doc_id, set()).add(f.kind)
+    for f in table:
+        if f.kind == "service_period" and f.end_cite:
+            kinds.setdefault(f.end_cite.doc_id, set()).add(CORRECTION)
     out = [(f"{d.type} {d.doc_id}", f"no {kind} fact is recorded from it: read it and record it")
            for d in cfile.docs for kind in sorted(_needs(d)) if kind not in kinds.get(d.doc_id, set())]  # fmt: skip
+    out += [(f"dd215 {d.doc_id}", "a correction to a DD-214: if it corrects a separation date, record the "
+             "service_period's corrected `end` with `end_cite` on this page")
+            for d in cfile.docs if d.type == "dd215" and CORRECTION not in kinds.get(d.doc_id, set())
+            and _corrects_separation(d)]  # fmt: skip
     filed = {f.filed for f in table if f.kind == "decision"}
     unfiled = "no decision lists it as filed and no pending_filing fact is recorded from it: read it and record it"
     out += [(f"claim_form {d.doc_id}", unfiled) for d in cfile.docs if d.type == "claim_form"
             and d.date not in filed and "pending_filing" not in kinds.get(d.doc_id, set())]  # fmt: skip
     decisions = [d for d in cfile.docs if d.type == "rating_decision"]
     if decisions:
-        newest = max(decisions, key=lambda d: d.date or "")
+        # the current ratings: the newest decision that states a combined evaluation (a code sheet,
+        # or a decision's text); a later decision that only denies something doesn't restate them
+        newest = max([d for d in decisions if _states_combined(d)] or decisions, key=lambda d: d.date or "")
         combined = [f for f in table if f.kind == "combined_rating"]
         if not combined:
             out.append(("combined rating", f"no combined_rating fact: record it from {newest.doc_id}'s code sheet"))
@@ -322,6 +416,8 @@ def check(note: FaceNote, cites: dict[str, Fact], table: list[Fact], cfile: CFil
             else:
                 f = cites[src]
                 gaps = missing(f, cfile.owner(f.cite.page).page(f.cite.page))
+                if f.kind == "service_period" and f.end_cite:
+                    gaps += [f"(on {f.end_cite}) {g}" for g in corrected_end(f, cfile.owner(f.end_cite.page).page(f.end_cite.page))]
                 if gaps:
                     failures.append(Failure(n, line.text, f"fact {f.id} cites {f.cite}, which does not show "
                                             f"{'; '.join(gaps)}: re-record or re-cite fact {f.id}"))  # fmt: skip
