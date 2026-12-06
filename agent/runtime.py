@@ -215,12 +215,12 @@ class Runtime:
 
     def to_person_from_agent(self, case_id: str, agent: str, kind: str, why: str) -> None:
         """A request for a person or to end the representation that code's checks missed,
-        caught by intake (agent/crisis.py to_person): the rule's own hand-off and reply."""
+        caught by intake or claims investigation (agent/crisis.py to_person): the rule's own hand-off and reply."""
         reply = WITHDRAW_MESSAGE if kind == "withdraw" else HANDOFF_MESSAGE
         self._to_person(case_id, f"(caught by {agent}) {why}", kind, reply, actor=agent, log=False)
 
     def crisis_from_agent(self, case_id: str, agent: str, why: str) -> None:
-        """Crisis language code's check missed, caught by intake or support (agent/crisis.py):
+        """Crisis language code's check missed, caught by intake, claims investigation or support (agent/crisis.py):
         the rule's own hand-off, logged as caught by that agent. Its turn's reply is held back."""
         self._to_person(case_id, f"(caught by {agent}) {why}", "crisis", CRISIS_MESSAGE, urgent=True,
                         actor=agent, log=False)  # fmt: skip

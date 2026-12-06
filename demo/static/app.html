@@ -424,6 +424,8 @@ function renderPanel(p) {
   const staffHtml = iv.available
     ? `<b>Attorney</b> <span class="muted">(the presenter plays the attorney)</span>
       <h4>Claims investigation's drafts</h4><div class="note">${drafts || "<span class='muted'>No drafts yet.</span>"}</div>
+      ${iv.request_summary ? `<h4>Its summary for you</h4><p>${esc(iv.request_summary)}</p>` : ""}
+      ${iv.backing.length ? `<h4>What each item rests on (the veteran's own words)</h4><ul class="plain">${iv.backing.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
       <p class="muted">Approval: <b>${esc(iv.approval)}</b>${iv.approval_note ? ` (note: ${esc(iv.approval_note)})` : ""}${iv.filed ? " · <b>filed</b>" : ""}</p>
       <button id="approve" ${p.can_approve ? "" : "disabled"}>Approve and let it file</button>
       <input id="return-note" placeholder="What to change" ${p.can_approve ? "" : "disabled"}> <button class="ghost" id="return" ${p.can_approve ? "" : "disabled"}>Return</button>
@@ -460,12 +462,12 @@ function renderPanel(p) {
   };
   if (staffChanged && $("#approve")) $("#approve").onclick = async (e) => {
     e.target.disabled = true;
-    try { await api(casePath("/approve"), {}); poll(); } catch (err) { $("#cs-err").textContent = err.message; }
+    try { await api(casePath("/approve"), {}); poll(); } catch (err) { $("#cs-err").textContent = err.message; e.target.disabled = false; }
   };
   if (staffChanged && $("#return")) $("#return").onclick = async (e) => {
     const note = $("#return-note").value.trim(); if (!note) { $("#cs-err").textContent = "Say what to change."; return; }
     e.target.disabled = true;
-    try { await api(casePath("/return"), {note}); poll(); } catch (err) { $("#cs-err").textContent = err.message; }
+    try { await api(casePath("/return"), {note}); poll(); } catch (err) { $("#cs-err").textContent = err.message; e.target.disabled = false; }
   };
   $("#pane-events").innerHTML = p.events.map(ev).join("") || "<p class='muted'>No events yet.</p>";
   if (p.face_note.length) {

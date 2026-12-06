@@ -371,8 +371,29 @@ def test_a_claims_investigation_case_through_the_http_api(client, rt, lm):
     d.say(suggestion)
     p = d.panel()
     assert p["can_approve"] and p["side_state"] == "waiting_on_attorney" and p["investigation"]["drafts"]
+    assert p["investigation"]["request_summary"] and "the veteran said:" in p["investigation"]["backing"][-1]
     d.post("/return", {"note": " "}, status=400)
     d.post("/approve")
     p = d.panel()
     assert p["stage"] == 6 and p["investigation"]["filed"] and "526EZ" in p["filings"] and not p["can_approve"]
     assert any("filed with VA" in o["payload"].get("text", "") for o in d.poll() + d.seen if o["kind"] == "message")
+
+
+def test_staff_can_t_approve_drafts_once_a_person_has_the_case(client, rt, lm):
+    from agent.investigation.cases import load_case
+    from agent.scripted.investigation import oracle_calls
+
+    ic = load_case("delgado")
+    lm.turn("orchestrator", call("run_investigation", goal="file"), final())
+    lm.turn("investigation", final(reply="What's your address?"))
+    lm.turn("investigation", *oracle_calls(ic), final(reply="Sent to the attorney."))
+    cid = client.post("/api/cases", json={"investigation_case": "delgado"}).json()["case_id"]
+    rt.wait_until_idle()
+    d = Demo(client, rt, cid)
+    d.say("915 Mesquite Hollow Dr, Georgetown, TX 78626. Yes to all.")
+    rt.move(cid, "needs_human", "rule", "a person took the case")
+    rt.wait_until_idle()
+    assert rt.store.get_case(cid).investigation.approval == "pending"
+    d.post("/approve", status=409)
+    d.post("/return", {"note": "x"}, status=409)
+    assert not d.panel()["can_approve"]

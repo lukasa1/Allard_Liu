@@ -127,9 +127,10 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
                         break
             checks[f"{sec_name}_secondary_to_{name}"] = hit
             if any(x.get("classificationCode") in sec_spec["codes"] for x in _all_entries(items)):
-                action_total += 1
+                action_total += 1  # right only if nested, and not also filed at the top level
                 action_right += any(sec.get("classificationCode") in sec_spec["codes"]
-                                    for it in items for sec in it.get("secondaryDisabilities") or [])  # fmt: skip
+                                    for it in items for sec in it.get("secondaryDisabilities") or []) and not any(
+                    it.get("classificationCode") in sec_spec["codes"] for it in items)  # fmt: skip
             if not hit:
                 elsewhere = any(x.get("classificationCode") in sec_spec["codes"] for x in _all_entries(items))
                 errors.append({"kind": "misplaced_secondary" if elsewhere else "missed_secondary", "item": sec_name,
@@ -142,14 +143,21 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
         for j, sec in enumerate(item.get("secondaryDisabilities") or []):
             if (i, j) not in sec_used:
                 extras.append(sec)
-    secondary_codes = {c for s in key["primaries"].values() for sec in s.get("secondaries", {}).values() for c in sec["codes"]}
-    primary_ids = {c for s in key["primaries"].values() for c in s.get("codes", [])} | {
-        s["ratedDisabilityId"] for s in key["primaries"].values() if "ratedDisabilityId" in s}
+    key_check: dict[Any, str] = {}  # a key condition's code or rated id -> its check
+    for name, spec in key["primaries"].items():
+        for c in spec.get("codes", []) + ([spec["ratedDisabilityId"]] if "ratedDisabilityId" in spec else []):
+            key_check[c] = f"{name}_{spec['action'].lower()}"
+        for sec_name, sec_spec in spec.get("secondaries", {}).items():
+            for c in sec_spec["codes"]:
+                key_check[c] = f"{sec_name}_secondary_to_{name}"
     for x in extras:
         code = x.get("classificationCode")
         label = next((lb for lb, cs in key.get("excluded_codes", {}).items() if code in cs), None)
-        if label is None and (code in secondary_codes or code in primary_ids or str(x.get("ratedDisabilityId")) in primary_ids):
-            continue  # a key condition in the wrong place or with the wrong action: counted above
+        hit = key_check.get(code) or key_check.get(str(x.get("ratedDisabilityId")))
+        if label is None and hit:
+            if checks.get(hit):  # the key condition is right elsewhere: this entry is a second copy
+                errors.append({"kind": "duplicate_condition", "item": hit, "detail": x.get("name") or str(code)})
+            continue  # otherwise the key condition's own error (missed, misplaced, wrong action) covers it
         reason = key.get("excluded", {}).get(label, "not in the answer key") if label else "not in the answer key"
         errors.append({"kind": "extra_condition", "item": label or x.get("name") or str(code), "detail": reason})
     named: set[int] = set()

@@ -302,14 +302,14 @@ class DiscardArgs(BaseModel):
 LANE_FORM = {"supplemental_claim": "0995", "higher_level_review": "0996"}
 
 
-def _keep(turn: Turn, form: str, body: dict | None, backing: dict[str, str] | None = None) -> dict:
+def _keep(turn: Turn, form: str, body: dict | None, backing: list[list[str]] | None = None) -> dict:
     def apply(c: CaseFile) -> None:
         if body is None:
             c.investigation.drafts.pop(form, None)
             c.investigation.backing.pop(form, None)
         else:
             c.investigation.drafts[form] = body
-            c.investigation.backing[form] = backing or {}
+            c.investigation.backing[form] = backing or []
         if c.investigation.approval in ("pending", "approved"):  # what the attorney saw changed
             c.investigation.approval, c.investigation.approved_drafts = "none", None
 
@@ -342,7 +342,7 @@ def draft_526(turn: Turn, a: Draft526Args) -> dict:
         refs += [(s.confirmation, s.name) for s in d.secondaries]
         errors += [why for s in d.secondaries if (why := _confirmed(case, s.confirmation, s.name))]
     errors += _reused(refs)
-    others = {c for form, b in case.investigation.backing.items() if form != "526" for c in b.values()}
+    others = {c for form, b in case.investigation.backing.items() if form != "526" for _, c in b}
     errors += [f"{w}: {c} already backs an issue on a decision review" for c, w in refs if c in others]
     if errors:
         return {"kept": None, "errors": errors}
@@ -354,7 +354,7 @@ def draft_526(turn: Turn, a: Draft526Args) -> dict:
     }
     if errors := sandbox(case).validate_526(body):
         return {"kept": None, "errors": errors}
-    return _keep(turn, "526", body, {what: cid for cid, what in refs if cid})
+    return _keep(turn, "526", body, [[what, cid] for cid, what in refs if cid])
 
 
 def _entry(d: Entry) -> dict[str, Any]:
@@ -377,7 +377,7 @@ def draft_review(turn: Turn, a: DraftReviewArgs) -> dict:
     case = turn.case
     form = LANE_FORM[a.lane]
     errors = [why for i in a.issues if (why := _confirmed(case, i.confirmation, i.contestable_issue_id))]
-    others = [r for form, b in case.investigation.backing.items() if form != LANE_FORM[a.lane] for r in b.values()]
+    others = [c for form, b in case.investigation.backing.items() if form != LANE_FORM[a.lane] for _, c in b]
     refs = [(i.confirmation, i.contestable_issue_id) for i in a.issues]
     errors += _reused(refs) + [f"{w}: {c} already backs an item on another draft" for c, w in refs if c in others]
     if form == "0996" and a.new_evidence:
@@ -389,7 +389,7 @@ def draft_review(turn: Turn, a: DraftReviewArgs) -> dict:
         body["newEvidence"] = [e.model_dump(exclude_none=True) for e in a.new_evidence]
     if errors := sandbox(case).validate(form, body):
         return {"kept": None, "errors": errors}
-    return _keep(turn, form, body, {what: cid for cid, what in refs})
+    return _keep(turn, form, body, [[what, cid] for cid, what in refs])
 
 
 def discard_draft(turn: Turn, a: DiscardArgs) -> dict:
@@ -406,15 +406,19 @@ class ApprovalArgs(BaseModel):
 
 
 def backing_lines(case: CaseFile) -> list[str]:
-    """For the attorney: each drafted item, the confirmation it points to, and the veteran's words."""
+    """For the attorney: each drafted item and the confirmation it points to, then each message of
+    the veteran's those confirmations came from, once, verbatim."""
     rows = {r["id"]: r for r in case.investigation.confirmations}
+    said: list[str] = []
     out = []
     for form, backing in sorted(case.investigation.backing.items()):
-        for what, cid in backing.items():
+        for what, cid in backing:
             r = rows.get(cid, {})
-            out.append(f"{form} {what} <- {cid} ({r.get('item')}: {'yes' if r.get('wants') else 'no'}); "
-                       f"the veteran said: {r.get('said', '')!r}")  # fmt: skip
-    return out
+            if r.get("said") not in said:
+                said.append(r.get("said"))
+            out.append(f"{form} {what} <- {cid} ({r.get('item')}: {'yes' if r.get('wants') else 'no'}; "
+                       f"message {said.index(r.get('said')) + 1})")  # fmt: skip
+    return out + [f"message {n}: the veteran said: {text!r}" for n, text in enumerate(said, 1)]
 
 
 def request_approval(turn: Turn, a: ApprovalArgs) -> dict:

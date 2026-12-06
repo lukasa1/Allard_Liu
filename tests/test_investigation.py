@@ -214,8 +214,9 @@ def test_each_confirmation_backs_one_item_and_the_attorney_sees_the_veteran_s_wo
     assert "already backs" in str(first.get("result") or first.get("output"))
     assert case.investigation.approval == "pending"  # the corrected draft went through
     backing = events(rt, cid, "approval_requested")[-1].data["backing"]
-    assert len(backing) == len(case.investigation.confirmations)
-    assert all("the veteran said: '915 Mesquite" in line for line in backing)
+    assert len(backing) == len(case.investigation.confirmations) + 1  # every item, then the one message
+    assert backing[-1].startswith("message 1: the veteran said: '915 Mesquite")
+    assert all(line.endswith("message 1)") for line in backing[:-1])
 
 
 def test_crisis_language_reaching_investigation_goes_to_a_person(rt, lm, ic):

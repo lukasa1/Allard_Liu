@@ -1,10 +1,10 @@
 """crisis_to_person and to_person: the model's backstops for what code's checks missed.
 
-to_person (intake only; support has `escalate`): a request for a person or to end the representation
+to_person (intake and claims investigation; support has `escalate`): a request for a person or to end the representation
 that code's wants_human / wants_withdraw checks missed, handed over by the rule's own code too.
 
 Code checks every message for crisis language before any model sees it (agent/ingest.py). A
-miss (a wording or a character the check doesn't know) reaches intake or support, which then call
+miss (a wording or a character the check doesn't know) reaches intake, claims investigation or support, which then call
 this tool. It does what the rule does, by the same code: the Veterans Crisis Line text from code
 (not the model's words), an urgent staff task, needs_human (a closed case stays closed), and the
 orchestrator woken; the turn's

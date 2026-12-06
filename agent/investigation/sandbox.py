@@ -100,7 +100,10 @@ class Sandbox:
         periods = (body.get("serviceInformation") or {}).get("servicePeriods") or []
         if not periods:
             errors.append("serviceInformation.servicePeriods must contain at least one period")
-        for i, p in enumerate(periods):
+        for i, p in enumerate(periods if isinstance(periods, list) else []):
+            if not isinstance(p, dict):
+                errors.append(f"servicePeriods[{i}] must be an object")
+                continue
             if p.get("serviceBranch") not in BRANCHES:
                 errors.append(f"servicePeriods[{i}].serviceBranch must be one of {', '.join(BRANCHES)}")
             for f in ("activeDutyBeginDate", "activeDutyEndDate"):
@@ -145,17 +148,21 @@ class Sandbox:
         return errors
 
     def validate_review(self, kind: str, body: dict[str, Any]) -> list[str]:
+        if not isinstance(body, dict):
+            return ["body must be a JSON object"]
         known = {x["id"] for x in self.va["contestable_issues"]}
         issues = body.get("issues") or []
-        errors = [] if issues else ["issues must contain at least one item"]
-        for i, issue in enumerate(issues):
-            if issue.get("contestableIssueId") not in known:
+        errors = [] if isinstance(issues, list) and issues else ["issues must contain at least one item"]
+        for i, issue in enumerate(issues if isinstance(issues, list) else []):
+            if not isinstance(issue, dict) or issue.get("contestableIssueId") not in known:
                 errors.append(f"issues[{i}].contestableIssueId must be an id from the contestable issues")
         if kind == "0995" and not isinstance(body.get("newEvidence"), list):
             errors.append("newEvidence is required (a list, may be empty)")
         return errors
 
     def validate(self, kind: str, body: dict[str, Any]) -> list[str]:
+        if not isinstance(body, dict):
+            return ["body must be a JSON object"]
         if kind == "526":
             return self.validate_526(body)
         if kind in ("0995", "0996"):

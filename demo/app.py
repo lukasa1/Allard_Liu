@@ -364,7 +364,8 @@ class ReturnNote(BaseModel):
 @app.post("/api/cases/{case_id}/approve")
 def approve_filings(case_id: str, rt: Live):
     """The attorney approves claims investigation's drafts as they stand."""
-    _case(rt, case_id)
+    if _case(rt, case_id).owner != "investigation":
+        raise HTTPException(409, "Claims investigation isn't working this case now (a person may have it).")
     try:
         inv_agent.approve(rt, case_id, by=STAFF)
     except ValueError as e:
@@ -375,7 +376,8 @@ def approve_filings(case_id: str, rt: Live):
 @app.post("/api/cases/{case_id}/return")
 def return_filings(case_id: str, body: ReturnNote, rt: Live):
     """The attorney sends the drafts back with a note."""
-    _case(rt, case_id)
+    if _case(rt, case_id).owner != "investigation":
+        raise HTTPException(409, "Claims investigation isn't working this case now (a person may have it).")
     if not body.note.strip():
         raise HTTPException(400, "say what to change")
     try:
@@ -435,14 +437,16 @@ def panel(case_id: str, rt: Live):
         "face_note": case.prep.face_note.splitlines() if case.prep.face_note else [],
         "cost": {"by_agent": costs, "total": round(sum(costs.values()), 6)},
         "can_countersign": case.side_state == "waiting_on_attorney" and case.owner == "intake",
-        "investigation": _investigation(case),
+        "investigation": _investigation(case, events),
         "can_approve": case.investigation.approval == "pending" and case.owner == "investigation",
     }  # fmt: skip
 
 
-def _investigation(case: CaseFile) -> dict:
+def _investigation(case: CaseFile, events) -> dict:
     inv = case.investigation
-    return {"available": bool(case.investigation_case), "pages_read": len(inv.pages_read),
+    asked = [e for e in events if e.type == "approval_requested"]
+    return {"request_summary": asked[-1].data.get("summary") if asked else None,
+            "backing": inv_agent.backing_lines(case), "available": bool(case.investigation_case), "pages_read": len(inv.pages_read),
             "findings": [{k: f[k] for k in ("id", "condition", "proposal", "secondary_to", "pages", "reason")}
                          for f in inv.findings],
             "confirmations": [{k: c.get(k) for k in ("id", "item", "wants", "address", "source")} for c in inv.confirmations],

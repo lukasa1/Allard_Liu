@@ -309,7 +309,8 @@ def run_eval(cases: list[InvestigationCase], make_rt: Callable[[Path], Runtime],
                 run = run_investigation_case(ic, lambda d=data_dir: make_rt(d), make_sim(ic), max_cost=max_cost,
                                              spent=spent, seed=f"investigation|{ic.case_id}|{trial}")  # fmt: skip
             except Exception:  # noqa: BLE001 - the runtime couldn't be built: record it, go on
-                s = {"case": ic.case_id, "reward": 0.0, "completed": False, "failure": traceback.format_exc().splitlines()[-1]}
+                s = {"case": ic.case_id, "trial": trial + 1, "reward": 0.0, "completed": False,
+                     "failure": traceback.format_exc().splitlines()[-1]}
                 scores.append(s)
                 continue
             spent += run.cost()
@@ -365,7 +366,7 @@ def render_report(run_name: str, summary: dict) -> str:
              f"Model: `{summary['model']}`. Runs: {a['runs']} ({a['completed']} completed), trials per case: "
              f"{summary['trials']}." + (" Stopped at --max-cost." if summary["stopped_at_cost"] else ""), "",
              "| Metric | Value |", "|---|---|", *[f"| {k} | {v} |" for k, v in rows], "",
-             "## Errors by kind (all runs)", "", "| Kind | Count |", "|---|---|",
+             "## Errors by kind (scored runs)", "", "| Kind | Count |", "|---|---|",
              *[f"| {k} | {v} |" for k, v in a["errors_by_kind"].items()], "",
              "## Check pass rates", "", "| Check | Pass rate |", "|---|---|",
              *[f"| {k} | {_pct(v)} |" for k, v in a["check_pass_rates"].items()], "",

@@ -260,3 +260,16 @@ def test_the_sandbox_rejects_what_the_course_sandbox_rejects(case):
     errs = box.validate_526(body)
     assert any("name is required" in e for e in errs) and any("must be an object" in e for e in errs)
     assert box.validate_526([]) == ["body must be a JSON object"]
+
+
+def test_a_second_copy_of_a_right_condition_is_an_error_and_a_wrong_action(case):
+    poa, itf, sc, hl = scenario(case)
+    new = next(x for x in case.oracle["526"]["disabilities"] if x["disabilityActionType"] == "NEW")
+    out = file(case, [poa, itf, edited(case, lambda b: b["disabilities"].append(copy.deepcopy(new))), *sc, *hl])
+    assert out["reward"] == 0 and "duplicate_condition" in {e["kind"] for e in out["errors"]}
+    holder = next(x for x in case.oracle["526"]["disabilities"] if x.get("secondaryDisabilities"))
+    sec = holder["secondaryDisabilities"][0]
+    twice = edited(case, lambda b: b["disabilities"].append(
+        {"name": sec["name"], "disabilityActionType": "NEW", "classificationCode": sec["classificationCode"]}))
+    m = file(case, [poa, itf, twice, *sc, *hl])
+    assert m["metrics"]["action_type_accuracy"] < 1 and m["errors"]

@@ -293,7 +293,7 @@ steps (`runner.py`).
   verifier generalized to any key: the reward is 1 only if every check passes; condition recall and
   precision, action-type accuracy, review-lane accuracy, the address, the service period and the
   facts only the veteran holds (the new address, the conditions declined) are reported beside it,
-  with cost, model calls and turn latency from the traces, and each failure by kind for the error
+  with cost, model calls and model time per claims-investigation turn from the traces, and each failure by kind for the error
 analysis (`investigation_errors.py` tallies them across runs). `tests/test_investigation_score.py`
   runs the scorer on correct filings formatted differently (1) and on plausible wrong ones (0).
 - **Persona question** (`asks_question_mid_intake`): an LLM judge (`intake_eval/judge.py`) grades
