@@ -179,7 +179,8 @@ def _decisions(ic: InvestigationCase, notes: list[str]) -> list[dict[str, Any]]:
     each issue in VA's words with its outcome (and percentage when granted). The filing a decision
     names (the date VA received the claim, from VA's claims, and its form) is kept only when a
     rating decision in the C-file dated that day states it, since the face note reads it from
-    there; a decision date with no rating decision in the C-file is noted (`notes`)."""
+    there, and so is its notification letter (one in the C-file that names the decision's date); a
+    decision date with no rating decision in the C-file is noted (`notes`)."""
     from agent.cfile.vbms import from_case
     from agent.claims_prep.verify import _RECEIVED, _has_date, _norm, repair
 
@@ -192,7 +193,9 @@ def _decisions(ic: InvestigationCase, notes: list[str]) -> list[dict[str, Any]]:
             {"condition": issue["issue"], "outcome": outcome,
              "pct": int(pct.group(1)) if outcome == "granted" and pct else None})  # fmt: skip
     claims = {c["closeDate"]: c for c in va.get("claims", []) if c.get("closeDate")}
-    decisions = [repair(_norm(" ".join(d.pages))) for d in from_case(ic.case_id).docs if d.type == "rating_decision"]
+    docs = from_case(ic.case_id).docs
+    decisions = [repair(_norm(" ".join(d.pages))) for d in docs if d.type == "rating_decision"]
+    letters = [(d.date, repair(_norm(" ".join(d.pages)))) for d in docs if d.type == "notification_letter" and d.date]
     out = []
     for decided, issues in sorted(by_date.items()):
         pages = [p for p in decisions if _has_date(p, decided)]  # every rating decision page of that day
@@ -203,7 +206,9 @@ def _decisions(ic: InvestigationCase, notes: list[str]) -> list[dict[str, Any]]:
         filed = filed if filed and any(_has_date(p, filed, _RECEIVED) for p in pages) else None
         form = FORMS.get(str(claim.get("type", "")).lower(), "526EZ")
         form = form if filed and any(re.sub(r"\D", "", form) in p for p in pages) else None  # as the page names it
-        out.append({"decision_date": decided, "filed": filed, "form": form, "issues": issues})
+        # its notification letter: one dated on or after it that names the decision's date
+        notified = min((day for day, text in letters if day >= decided and _has_date(text, decided)), default=None)
+        out.append({"decision_date": decided, "notified": notified, "filed": filed, "form": form, "issues": issues})
     return out
 
 

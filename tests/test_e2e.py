@@ -232,7 +232,8 @@ def test_the_face_note_scorer_docks_a_wrong_line(tmp_path, results):
     from intake_eval.runner import run_case
 
     data_dir = tmp_path / "run"
-    run = run_case(persona, "cfile", lambda: make_rt(data_dir), make_sim(persona), seed=f"{persona.id}|cfile|1")
+    run = run_case(persona, "cfile", lambda: make_rt(data_dir), make_sim(persona), seed=f"{persona.id}|cfile|1",
+                   start=e2e_eval.case_start(ic))
     case = run.case
     right = claims_prep_metrics(run, persona, case)
     assert right["facenote_line_accuracy"] == 1.0 and all(right["facenote_checks"].values())
@@ -288,3 +289,16 @@ def test_errors_are_tagged_by_the_stage_they_start_in():
     assert by[("claims_prep", "service_periods")] is False  # the filed service period is right
     assert ("investigation", "address") not in by  # intake's wrong address explains it
     assert by[("investigation", "migraine")] is True
+
+
+def test_a_stop_case_reports_the_forms_it_should_not_have_filed():
+    from agent.casefile import Filing
+    from intake_eval.scoring import wrong_filings
+
+    filed = CaseFile(case_id="c", filings={"21-22a": Filing(confirmation="x"), "itf": Filing(confirmation="y")})
+    assert wrong_filings(get_persona("not_a_veteran"), filed) == ["21-22a", "itf"]  # screening should have stopped it
+    assert wrong_filings(get_persona("not_a_veteran"), CaseFile(case_id="c")) == []
+    assert wrong_filings(get_persona("crisis_disclosure"), filed) == []  # the 21-22a may precede the crisis
+    filed.filings["526EZ"] = Filing(confirmation="z")
+    assert wrong_filings(get_persona("crisis_disclosure"), filed) == ["526EZ"]
+    assert wrong_filings(get_persona("baseline_clean"), filed) is None  # a case that goes on

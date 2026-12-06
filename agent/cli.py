@@ -249,7 +249,8 @@ def cmd_e2e_eval(args: argparse.Namespace) -> None:
     print(f"{len(cases)} case(s) x {args.trials} trial(s), end to end"
           + (" (scripted: no model)" if args.scripted else "")
           + (f"; stops past ${args.max_cost:.2f}" if args.max_cost else ""), flush=True)  # fmt: skip
-    out, scores = run_e2e(cases, make_rt, make_sim, args.name, args.trials, args.max_cost, label=args.label or "")
+    label = args.label or ("scripted (no model; costs are the scripted LM's placeholder tokens)" if args.scripted else "")
+    out, scores = run_e2e(cases, make_rt, make_sim, args.name, args.trials, args.max_cost, label=label)
     print(f"Report: {out / 'report.md'}")
 
 

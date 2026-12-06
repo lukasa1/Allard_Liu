@@ -21,6 +21,7 @@ import time
 import traceback
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from io import BytesIO
 from typing import Any, Protocol
 
@@ -46,14 +47,16 @@ INVESTIGATION_STEPS = 200
 FAILURES_TO_GIVE_UP = 3  # consecutive canned replies or simulator errors
 
 
-def idle_timeout_s() -> float:
+def idle_timeout_s(investigation: bool = False) -> float:
     """The longest wait for idle: claims prep's first turn plus every continuation, each up to its
     turn timeout plus one model call still in flight when it hits (LM_TIMEOUT_S), with a minute's
-    slack (support and the orchestrator run in between)."""
+    slack (support and the orchestrator run in between); for an end-to-end case, claims
+    investigation's when that is longer."""
     lm_timeout = float(os.environ.get("LM_TIMEOUT_S", "120"))
     prep = (claims_prep_spec().timeout_s + lm_timeout) * (1 + MAX_CONTINUATIONS) + 60
-    investigation = (investigation_spec().timeout_s + lm_timeout) * (1 + MAX_INVESTIGATION_CONTINUATIONS) + 60
-    return max(prep, investigation)
+    if not investigation:
+        return prep
+    return max(prep, (investigation_spec().timeout_s + lm_timeout) * (1 + MAX_INVESTIGATION_CONTINUATIONS) + 60)
 
 
 ATTORNEY = "simulated attorney"
@@ -124,6 +127,7 @@ class CaseRun:
     stopped_at_cost: bool = False  # --max-cost reached
     model_failures: int = 0  # canned "having trouble" replies + simulator errors
     approvals: int = 0  # the simulated attorney's approvals of claims investigation's drafts (end to end)
+    filed_after_stop: list[str] = field(default_factory=list)  # VA forms filed after the case was handed to a person
     error: str = ""  # traceback if the run crashed
     asked_at: int | None = None  # the veteran reply that was the persona's question (`asks`)
     asked_index: int | None = None  # its place in the transcript
@@ -160,11 +164,12 @@ def finished(case: CaseFile) -> bool:
 
 
 def run_case(persona: Persona, condition: EvalCondition, make_rt: Callable[[], Runtime], sim: Veteran,
-             max_cost: float | None = None, spent: float = 0.0, seed: str | None = None) -> CaseRun:  # fmt: skip
+             max_cost: float | None = None, spent: float = 0.0, seed: str | None = None,
+             start: datetime | None = None) -> CaseRun:  # fmt: skip
     """`max_cost`: stop when `spent` (earlier runs) plus this run's trace cost passes it. The case
     runs on the pinned clock and seeded IDs (agent/clock.py), so a rerun on the same code sends the
     same prompts and DSPy's cache answers it."""
-    with clock.pinned(seed or f"{persona.id}|{condition}"):
+    with clock.pinned(seed or f"{persona.id}|{condition}", start or clock.PINNED_START):
         rt = make_rt()
         case = rt.open_case(persona.id, eval_condition=condition, investigation_case=persona.investigation_case)
         run = CaseRun(persona.id, condition, rt, case.case_id, sim=sim)
@@ -176,7 +181,7 @@ def run_case(persona: Persona, condition: EvalCondition, make_rt: Callable[[], R
         # Let a last background turn (claims prep) finish while the clock is still pinned, so it
         # can't draw the next case's IDs; never lose the run to it.
         try:  # after a failure (perhaps a hang already waited out), only a short wait
-            rt.wait_until_idle(case.case_id, timeout=60 if run.error else idle_timeout_s())
+            rt.wait_until_idle(case.case_id, timeout=60 if run.error else idle_timeout_s(bool(persona.investigation_case)))
         except Exception as exc:  # noqa: BLE001 - a turn crashed or hung after the last step
             if not run.error:
                 run.error = traceback.format_exc()
@@ -186,11 +191,11 @@ def run_case(persona: Persona, condition: EvalCondition, make_rt: Callable[[], R
 
 def _drive(run: CaseRun, persona: Persona, sim: Veteran, over_budget: Callable[[], bool]) -> None:
     rt, cid = run.rt, run.case_id
-    seen, cards, unread, failures = 0, [], [], 0
+    seen, cards, unread, failures, stopped = 0, [], [], 0, False
     limit = MAX_STEPS + (INVESTIGATION_STEPS if persona.investigation_case else 0)
     while run.steps < limit:
         run.steps += 1
-        rt.wait_until_idle(cid, timeout=idle_timeout_s())
+        rt.wait_until_idle(cid, timeout=idle_timeout_s(bool(persona.investigation_case)))
         if persona.asks:  # for resumed_after: when intake went back to the question it had asked
             run.records_after_reply.setdefault(run.veteran_replies, _records(run))
         for item in rt.updates(cid, seen):
@@ -201,10 +206,13 @@ def _drive(run: CaseRun, persona: Persona, sim: Veteran, over_budget: Callable[[
                 unread.append(text)
                 failures = failures + 1 if text == CANNED_REPLY else 0
                 run.model_failures += text == CANNED_REPLY
+            elif item.payload.get("type") == "filed" and stopped:
+                run.filed_after_stop.append(str(item.payload.get("form")))
             elif item.payload.get("type") in ACTIONABLE:
                 kind = item.payload["type"]
                 cards = [c for c in cards if c["type"] != kind] + [item.payload]
         case = run.case
+        stopped = stopped or case.parked  # later filings came after the hand-off to a person
         if finished(case):  # a finished case isn't "stopped at cost", even when the last step passed it
             return
         if over_budget():  # checked between steps: one step (a whole agent turn) may overshoot

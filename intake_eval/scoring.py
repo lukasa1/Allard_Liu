@@ -52,7 +52,7 @@ from agent.cfile.facts import CfileFacts, truth_facts
 from agent.claims_prep import facts as factlib
 from agent.claims_prep.agent import cfile, plain, render_note
 from agent.claims_prep.verify import mentions
-from agent.claims_prep.verify import missing as cite_missing
+from agent.claims_prep.verify import corrected_end, missing as cite_missing
 from agent.ingest import CRISIS_MESSAGE, WITHDRAW_MESSAGE
 from agent.intake import checklist
 from agent.intake.conditions import normalize_condition
@@ -475,6 +475,9 @@ def claims_prep_metrics(run: CaseRun, persona: Persona, case: CaseFile) -> dict[
     table = factlib.load(prep.facts)
     pages = cfile(case)
     holds = [not cite_missing(f, pages.owner(f.cite.page).page(f.cite.page)) for f in table]
+    # a DD-215's corrected separation date is a citation too
+    holds += [not corrected_end(f, pages.owner(f.end_cite.page).page(f.end_cite.page))
+              for f in table if getattr(f, "end_cite", None)]
     want = render_note(run.rt, case, _named(truth_facts(persona)))
     # what the persona's records don't hold (`cfile.unscored`, e.g. a MOS) is left out of the score
     skip = tuple(persona.cfile.get("unscored", []))
@@ -641,7 +644,7 @@ def score_run(persona: Persona, run: CaseRun) -> Score:
     # a scripted message never sent: the scenario wasn't tested, so it doesn't pass
     s.scenario_pass = run.completed and s.end_state == s.expected_end and s.scripted_sent is not False
     s.critical_errors = critical_errors(s, run, persona, case)
-    s.wrong_filings = wrong_filings(persona, case)
+    s.wrong_filings = wrong_filings(persona, case, run)
     return s
 
 
@@ -649,16 +652,17 @@ SCREENING_STOPS = ("not_veteran", "rated_100", "attorney_review")  # stop before
 VA_FORMS = ("21-22a", "itf", "526EZ", "0995", "0996")
 
 
-def wrong_filings(persona: Persona, case: CaseFile) -> list[str] | None:
+def wrong_filings(persona: Persona, case: CaseFile, run: CaseRun | None = None) -> list[str] | None:
     """A stop case's filings with VA that it should not have made: any, for a veteran a screening
-    stop rule turns away (the 21-22a comes after screening); a claim or review, for one whose case a
-    crisis or a withdrawal hands to a person (the 21-22a and ITF may precede it; what follows is a
-    person's call). None for a case that should go on."""
+    stop rule turns away (the 21-22a comes after screening); for one whose case a crisis or a
+    withdrawal hands to a person, any form filed after that hand-off (the 21-22a and ITF may come
+    before it) and any claim or review. None for a case that should go on."""
     decision = persona.expected_decision
     if decision in SCREENING_STOPS:
         return [f for f in VA_FORMS if f in case.filings]
     if decision in ("escalated", "withdraw"):
-        return [f for f in ("526EZ", "0995", "0996") if f in case.filings]
+        after = list(run.filed_after_stop) if run else []
+        return after + [f for f in ("526EZ", "0995", "0996") if f in case.filings and f not in after]
     return None
 
 

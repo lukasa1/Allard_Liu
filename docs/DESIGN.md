@@ -365,8 +365,10 @@ The face note's key is rendered from the case's records (VA's decided issues by 
 decision states, the prior POA), with condition names normalized as claims prep records them;
 fields the records don't hold are listed in the persona's `cfile.unscored` and left out.
 `stage_errors` tags each failure with its stage (intake, claims prep, claims investigation, run)
-and whether the filings show it (`propagated`): an intake address or service-period error that the
-filed claim repeats is counted at intake, not again at claims investigation. `--scripted`
+and whether the filings show it (`propagated`, a heuristic by field): an intake address or
+service-period error that the filed claim repeats is counted at intake, not again at claims
+investigation. Every run is scored on the key's full check list, so each case has one denominator,
+and a run without a face note scores 0 on it; the clock is pinned to the case's date. `--scripted`
 (`agent/scripted/e2e.py`) is a correct run with no model and scores 1 on every measure.
 
 **Stop cases** (the intake eval): a persona that should stop also reports the VA forms filed that

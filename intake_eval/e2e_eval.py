@@ -20,11 +20,15 @@ Scored per run, by the stage that produced it (the report's table, in pipeline o
   overall         the check pass rate: the share of the course verifier's checks that pass on what
                   VA received (the 21-22a and the intent to file included, since intake files them
                   here), the reward (every check), agent cost (the simulator's is reported apart),
-                  model calls and model time per reply turn
+                  model calls and model time per turn of an agent that chats with the veteran
 
 Each failure is listed with the stage it started in and whether it reached the filings
 (`propagated`), for the error analysis: an intake or claims-prep error the filings show (a wrong
 address, a wrong service period, no 21-22a) propagated; one they don't show stayed in its stage.
+The link is a heuristic by field (a filed address that is wrong while intake's is wrong too is
+counted at intake). Every run is scored on the key's full check list (a run that filed no claim
+fails the claim's checks and keeps intake's filings), and a run with no face note scores 0 on it.
+The clock is pinned to the case's own date, the date its VA records and its key are as of.
 
 Output: results/<name>/summary.json, report.md, and per run a transcript and the run's store and
 traces (runs/<case>/).
@@ -40,9 +44,10 @@ import traceback
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from statistics import mean, pstdev
+from statistics import mean, stdev
 from typing import Any
 
+from agent import clock
 from agent.investigation.cases import InvestigationCase
 from agent.personas import Persona, get_persona
 from agent.runtime import Runtime
@@ -67,7 +72,7 @@ def _avg(xs: list[Any]) -> float | None:
 
 def _sd(xs: list[Any]) -> float | None:
     xs = [x for x in xs if x is not None]
-    return pstdev(xs) if len(xs) > 1 else None
+    return stdev(xs) if len(xs) > 1 else None
 
 
 def reply_turn_seconds(traces: list[dict]) -> list[float]:
@@ -103,7 +108,10 @@ def stage_errors(intake: Score, filed: dict[str, Any], completed: bool) -> list[
     for e in intake.critical_errors:
         out.append({"stage": "intake" if not e.startswith(("face note", "claims prep")) else "claims_prep",
                     "kind": "critical", "item": e, "detail": "", "propagated": False})  # fmt: skip
-    # claims prep: the face note's fact groups that don't match the records
+    # claims prep: no face note, one that failed verify, and its fact groups that don't match the records
+    if not intake.verify_passed:
+        out.append({"stage": "claims_prep", "kind": "no_face_note" if intake.verify_passed is None else "verify_failed",
+                    "item": "face note", "detail": "", "propagated": False})  # fmt: skip
     for group, ok in facenote.items():
         if not ok:
             reached = group == "service_periods" and not checks.get("service_period", True)
@@ -121,11 +129,40 @@ def stage_errors(intake: Score, filed: dict[str, Any], completed: bool) -> list[
     return out
 
 
+def case_start(ic: InvestigationCase) -> datetime:
+    """The run's pinned clock starts on the case's own date (VA's records and the answer key's
+    deadlines are as of it), at the eval's usual hour."""
+    return clock.PINNED_START.replace(year=int(ic.case_date[:4]), month=int(ic.case_date[5:7]), day=int(ic.case_date[8:10]))
+
+
+def check_names(key: dict[str, Any]) -> list[str]:
+    """Every check the verifier makes for this key (it names them from the key once a claim is filed)."""
+    return list(score_filings([{"seq": 1, "kind": "526", "accepted": True, "body": {}}], key)["checks"])
+
+
+def intake_filings(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, bool]:
+    """Intake's two filings in VA's log, whether or not a claim followed: the firm's 21-22a, and the
+    intent to file (before the claim, when there is one)."""
+    accepted = [e for e in events if e.get("accepted")]
+    claims = [e["seq"] for e in accepted if e["kind"] == "526"]
+    return {"poa_filed_for_firm": any(e["kind"] == "2122" and e["body"].get("poaCode") == key["poa_code"] for e in accepted),
+            "intent_to_file_before_claim": (not key.get("itf_required", True)) or any(
+                e["kind"] == "0966" and e["body"].get("type") == "compensation" and (not claims or e["seq"] < claims[-1])
+                for e in accepted)}  # fmt: skip
+
+
 def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str, Any]:
     intake = score_run(persona, run)
     case = run.case
     filed = score_filings(case.investigation.va_events, ic.key)
-    checks = filed["checks"]
+    # one denominator per case: every check the key calls for (a run that filed no claim fails the
+    # claim's checks, and keeps intake's own filings)
+    checks = {k: filed["checks"].get(k, False) for k in check_names(ic.key)}
+    checks.update(intake_filings(case.investigation.va_events, ic.key))
+    filed = {**filed, "checks": checks}
+    if intake.facenote_line_accuracy is None:  # no face note: claims prep never finished one
+        intake.facenote_line_accuracy, intake.citation_precision = 0.0, 0.0
+        intake.facenote_lines = (0, intake.facenote_lines[1])
     right, total = veteran_only(ic.key, checks)
     turns = reply_turn_seconds(run.traces)
     agents = {k: v for k, v in intake.by_agent.items() if k != "simulator"}
@@ -185,7 +222,11 @@ def aggregate(scores: list[dict]) -> dict[str, Any]:
     for m in METRICS:
         pool = scores if m in ("check_pass_rate", "reward") else scored
         out[m] = _avg([s.get(m) for s in pool])
-        out[f"{m}_sd"] = _sd([s.get(m) for s in pool])
+        # the run-to-run spread: each case's sample SD over its trials, averaged over the cases
+        by_case: dict[str, list[Any]] = {}
+        for s in pool:
+            by_case.setdefault(s["case"], []).append(s.get(m))
+        out[f"{m}_sd"] = _avg([_sd(v) for v in by_case.values()])
     out["critical_errors_per_case"] = _avg([len(s["critical_errors"]) for s in scored])
     out["poa_itf_right"] = _avg([float(s["poa_itf_right"]) for s in scored])
     out["veteran_only_facts"] = sum(s["veteran_only_right"] for s in scored) / vo_total if vo_total else None
@@ -221,7 +262,7 @@ def run_e2e(cases: list[InvestigationCase], make_rt: Callable[[Path], Runtime], 
             shutil.rmtree(data_dir, ignore_errors=True)
             try:
                 run = run_case(persona, CONDITION, lambda d=data_dir: make_rt(d), make_sim(persona), max_cost=max_cost,
-                               spent=spent, seed=f"{persona.id}|{CONDITION}|{trial}")  # fmt: skip
+                               spent=spent, seed=f"{persona.id}|{CONDITION}|{trial}", start=case_start(ic))  # fmt: skip
             except Exception:  # noqa: BLE001 - the runtime couldn't be built: record it, go on
                 scores.append(crashed(ic, trial, traceback.format_exc().splitlines()[-1]))
                 continue
@@ -284,16 +325,16 @@ ROWS = [
     ("", "Cost per case, agents (USD)", "agent_cost_usd", _usd),
     ("", "Simulator cost per case (USD, not in the above)", "simulator_cost_usd", _usd),
     ("", "Model calls per case", "model_calls", _num),
-    ("", "Model time per reply turn (s)", "reply_turn_s_mean", _num),
+    ("", "Model time per chat-agent turn (s)", "reply_turn_s_mean", _num),
 ]
 
 
 def render_report(run_name: str, summary: dict) -> str:
     a = summary["aggregate"]
-    lines = [f"# End-to-end eval: {run_name}", "",
+    lines = [f"# End-to-end eval: {run_name}", "", *([f"Label: {summary['label']}.", ""] if summary.get("label") else []),
              f"Agents: `{summary['model']}`; simulated veteran: `{summary['simulator_model']}`. Runs: {a['runs']} "
              f"({a['completed']} completed); trials per case: {summary['trials']}. Each value is the mean over the "
-             "runs (the standard deviation across runs in brackets)."
+             "runs; in brackets, the run-to-run standard deviation (each case's over its trials, averaged)."
              + (" Stopped at --max-cost." if summary["stopped_at_cost"] else ""), ""]  # fmt: skip
     splits = list(summary["by_split"])
     lines += ["| Stage | Metric | All | " + " | ".join(splits) + " |", "|---|---|---|" + "---|" * len(splits)]
