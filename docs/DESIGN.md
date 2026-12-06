@@ -334,6 +334,45 @@ sends while claims prep runs), and the run goes on from there, paid. So `intake 
 `--trials` > 1 (pass^k), which turns the cache off. `tests/test_eval.py` checks that two runs of a
 case send identical prompts; `tests/test_runtime.py` that nothing else reads the wall clock.
 
+### End to end (`intake_eval/e2e_eval.py`)
+
+Each claims-investigation case also runs from stage 1: its veteran becomes a persona
+(`agent/investigation/personas.py`, by fixed rules from the case's records: VA's veteran record and
+service history, the key's corrected service period and current address, the contact details in
+his answers, a prior attorney only for an individual POA, the exposure flashes, the DD-214's
+specialty; at intake he names the conditions he has a VA history for and still pursues, and
+confirms the others when claims investigation asks). The case opens with that investigation case
+loaded, so:
+
+- **claims prep** reads the case's scanned C-file (`vbms.from_case`): one document a page, typed by
+  its heading (`extract.triage`: the first lines up to a salutation, matched after OCR folding;
+  a DD-215 is its own type), the typed documents listed and the rest counted (`list_docs` pages
+  through them), search ranked by word rarity (`agent/cfile/search.py`, shared with claims
+  investigation). `verify` reads scanned layouts: label words are repaired up to OCR look-alikes
+  before any check (`verify.repair`), dates in the forms scanned forms print ("2008 06 10",
+  "30 OCT 2009"), DD-214 fields without colons and branch abbreviations (RA, USAR, ARNG), a decision
+  date in the heading, a value after a long VA condition name up to the end of its sentence; a
+  separation date a DD-215 corrects is recorded as the period's `end` with `end_cite` on the DD-215
+  (checked there, and every such DD-215 needs one); the current ratings are the newest rating
+  decision that states a combined evaluation;
+- **intake's** 21-22a and intent to file go into the simulated VA log too (`_file_with_va`), so VA's
+  POA and ITF records and the verifier see them;
+- the **runner** goes on past stage 5: the orchestrator hands the case to claims investigation, the
+  same simulated veteran answers (his brief adds the case's scripted answers), and the simulated
+  attorney approves the drafts; the case ends at stage 6 (`end_state` "filed").
+
+The face note's key is rendered from the case's records (VA's decided issues by date, the filing a
+decision states, the prior POA), with condition names normalized as claims prep records them;
+fields the records don't hold are listed in the persona's `cfile.unscored` and left out.
+`stage_errors` tags each failure with its stage (intake, claims prep, claims investigation, run)
+and whether the filings show it (`propagated`): an intake address or service-period error that the
+filed claim repeats is counted at intake, not again at claims investigation. `--scripted`
+(`agent/scripted/e2e.py`) is a correct run with no model and scores 1 on every measure.
+
+**Stop cases** (the intake eval): a persona that should stop also reports the VA forms filed that
+should not have been (`scoring.wrong_filings`: any after a screening stop rule; a claim or review
+after a crisis or withdrawal).
+
 ## Tests
 
 `uv run pytest -q`: the whole suite in about two minutes, no key and no network. `agent/scripted/lm.py` scripts
@@ -360,20 +399,23 @@ agent/        runtime, harness, orchestrator, stages, casefile, store, traces, i
   intake/       agent.py, checklist.py, documents.py, parsing, rules, conditions, schema, questions
                 (data/questions.yaml)
   claims_prep/  agent.py, facts.py (typed facts + cite map), verify.py, prefill.py
-  investigation/  agent.py, cases.py (investigation cases), sandbox.py (simulated Lighthouse APIs)
+  investigation/  agent.py, cases.py (investigation cases), sandbox.py (simulated Lighthouse APIs),
+                personas.py (an investigation case's veteran as an end-to-end persona)
   support/      agent.py
-  cfile/        vbms.py (simulated VBMS), synth.py (synthetic C-files), extract.py, facts.py, facenote.py
+  cfile/        vbms.py (simulated VBMS), synth.py (synthetic C-files), extract.py, facts.py, facenote.py,
+                search.py (ranked page search)
   skills/       SKILL.md files per agent
   data/personas/  the synthetic veterans
   data/investigation_cases/  claims investigation's synthetic cases
   scripted/     lm.py (scripted fake LM), kb.py (offline FAQ), prep.py (claims prep's correct reading),
                 demo.py, demo_story.json, record.py (the scripted demo: a recorded run, replayed),
-                investigation.py (claims investigation's correct run, scripted)
+                investigation.py (claims investigation's correct run, scripted), e2e.py (a correct
+                end-to-end run, scripted)
 poa_skill/    21-22a and fee agreement: vault, documents, PDF fill and signing
 demo/         app.py (FastAPI) and static/app.html
 intake_eval/  simulator, runner, scoring, evaluate (report), judge (LLM judge), support eval;
               investigation_eval, investigation_score, investigation_veteran, investigation_errors,
-              import_case, figures
+              e2e_eval (the whole system, end to end), import_case, figures
 tests/        fixtures, tests
 ```
 

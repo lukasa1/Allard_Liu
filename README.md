@@ -106,6 +106,26 @@ lane accuracy beside it.
 scorer, so it checks the pipeline end to end and scores 1. The report is in
 `results/investigation-scripted/report.md`.
 
+## 3b. The whole system, end to end, scripted
+
+```bash
+uv run intake eval-e2e --scripted --name e2e-scripted
+```
+
+The end-to-end eval runs each claims-investigation case's veteran through the **whole** system:
+from his first chat message, through screening, the secure form, the signed 21-22a and fee
+agreement, claims prep's face note from the case's scanned C-file and intake's pass 2, to claims
+investigation's filed claims. One simulated veteran plays him the whole way; his intake record is
+derived from the case's records (`agent/investigation/personas.py`). Every output is scored: the
+intake record (field accuracy, critical errors), the face note (line accuracy, citation
+precision), the filings (condition recall and precision, action types, review lanes), and the
+share of the verifier's checks that pass on what VA received, the 21-22a and the intent to file
+(filed by intake) included. Each failure is tagged with the stage it started in and whether it
+reached the filings.
+
+`--scripted` replays a correct run with no model and scores 100% on every row. The report is in
+`results/e2e-scripted/report.md`.
+
 # Part 2: live runs (needs an OpenRouter key)
 
 ## 4. Set the API key
@@ -178,6 +198,23 @@ counts each kind of error (a condition missed, the wrong action type, a secondar
 primary, an extra condition and why it should be left off, an issue in the wrong lane) per model. A new case
 generated in the course task's layout is added with
 `uv run python -m intake_eval.import_case <task dir> <case id>`.
+
+**The whole system, end to end:**
+
+```bash
+uv run intake eval-e2e --cases delgado --name e2e-try --max-cost 3                   # one case first
+uv run intake eval-e2e --trials 3 --name e2e --label "<model>" --max-cost 60          # every case, 3 trials
+DSPY_MODEL=openrouter/<provider>/<model> uv run intake eval-e2e --trials 3 \
+    --name e2e-<model> --label "<model>" --max-cost 60                                 # another model
+uv run --with matplotlib python -m intake_eval.figures results/e2e results/e2e-<model>
+```
+
+The agents' model is `DSPY_MODEL`; the simulated veteran's is `DSPY_SIM_MODEL` (default: the same),
+so set `DSPY_SIM_MODEL` to keep the veteran fixed across a model comparison. Each value in the
+report is the mean over the runs, with the standard deviation across runs beside it. The figures
+plot the check pass rate (with that spread) against the agents' cost per case. A case's veteran
+has the intake defaults for what its records don't say (marital status, next of kin, ...). A case
+folder with a `split` file holding `dev` is reported apart from the held-out ones.
 
 **About repeating runs:**
 - **Same code, same command: replayed for free.** Every case runs on a fixed clock with seeded

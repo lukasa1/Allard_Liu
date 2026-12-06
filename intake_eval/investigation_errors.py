@@ -2,10 +2,12 @@
 
     uv run python -m intake_eval.investigation_errors <result dir> [<result dir> ...] [--csv out.csv]
 
-Reads each results/<name>/summary.json (an `intake eval-investigation` run) and prints, per run
-label, the count of each error kind (investigation_score.py) and the items it hit most, plus the
-runs that failed before filing (a crash, the step limit, a stall). `--csv` writes one row per error
-(label, case, trial, kind, item, detail) for a closer look.
+Reads each results/<name>/summary.json (an `intake eval-investigation` or `intake eval-e2e` run)
+and prints, per run label, the count of each error kind (investigation_score.py; an end-to-end
+run's kinds are prefixed with the stage they started in, and counted again by whether they reached
+the filings) and the items it hit most, plus the runs that failed before filing (a crash, the step
+limit, a stall). `--csv` writes one row per error (label, case, trial, stage, kind, item, detail,
+propagated) for a closer look.
 """
 
 from __future__ import annotations
@@ -26,7 +28,8 @@ def rows(dirs: list[Path]) -> tuple[list[dict], list[dict]]:
             if s.get("failure"):
                 failures.append({"label": label, "case": s["case"], "trial": s.get("trial", 1), "failure": s["failure"]})
             for e in s.get("errors", []):
-                errors.append({"label": label, "case": s["case"], "trial": s.get("trial", 1), **e})
+                kind = f"{e['stage']}: {e['kind']}" if e.get("stage") else e["kind"]
+                errors.append({"label": label, "case": s["case"], "trial": s.get("trial", 1), **e, "kind": kind})
     return errors, failures
 
 
@@ -41,12 +44,15 @@ def main(argv: list[str] | None = None) -> None:
         print(f"\n## {label}: {len(mine)} errors")
         for kind, n in Counter(e["kind"] for e in mine).most_common():
             items = Counter(e["item"] for e in mine if e["kind"] == kind).most_common(4)
-            print(f"  {kind:<24} {n:>4}   " + ", ".join(f"{i} ({c})" for i, c in items))
+            reached = sum(bool(e.get("propagated")) for e in mine if e["kind"] == kind)
+            spread = f" (reached the filings: {reached})" if any("propagated" in e for e in mine) else ""
+            print(f"  {kind:<36} {n:>4}{spread}   " + ", ".join(f"{i} ({c})" for i, c in items))
         for f in (f for f in failures if f["label"] == label):
             print(f"  run failed: {f['case']} trial {f['trial']}: {f['failure']}")
     if args.csv:
         with args.csv.open("w", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=["label", "case", "trial", "kind", "item", "detail"])
+            w = csv.DictWriter(fh, fieldnames=["label", "case", "trial", "stage", "kind", "item", "detail", "propagated"],
+                               extrasaction="ignore")
             w.writeheader()
             w.writerows(errors)
         print(f"\nwrote {args.csv}")
