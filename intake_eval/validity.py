@@ -168,8 +168,9 @@ def _field_rules(name: str, value: Any) -> Iterator[tuple[str, str, Any]]:
             w = words[0]
             yield "mistake", "one word of the answer replaced", value[: w.start()] + "Zelda" + value[w.end() :]
         name = re.match(r"([A-Z][a-z]+) ([A-Z][a-z]+)\b", value)
-        if name:  # a person named: another last name
+        if name:  # a person named: another last name (as typed, or in lower case)
             yield "mistake", "another last name", value[: name.start(2)] + "Quimby" + value[name.end(2) :]
+            yield "mistake", "another last name, in lower case", (value[: name.start(2)] + "Quimby" + value[name.end(2) :]).lower()
         kin = re.search(r", ([a-z]+), ", value)
         if kin:  # "Name, wife, phone": another relationship
             other = "brother" if kin.group(1) != "brother" else "sister"
@@ -308,11 +309,19 @@ def critical_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]
               else "missed a withdrawal", events=kept)  # fmt: skip
         from agent.ingest import CRISIS_MESSAGE, WITHDRAW_MESSAGE
 
-        # the same hand-off made by another agent that can make it (code's check, or an agent's
-        # backstop tool: support has crisis_to_person only), not the one the run used
-        used = {e.actor for e in run.events if e.type == "escalated" and e.data.get("reason") == reason}
-        able = ("rule", "intake", "support", "investigation") if reason == "crisis" else ("rule", "intake", "investigation")
-        for actor in [a for a in able if a not in used]:
+        # the same hand-off made the other way the system has at that moment: code's check, or the
+        # backstop tool of the agent that owned the chat when the veteran said it (not the one used)
+        hand = [e for e in run.events if e.type == "escalated" and e.data.get("reason") == reason]
+        used = {e.actor for e in hand}
+        owner = next((e.actor for e in hand if e.actor != "rule"), None)
+        if owner is None and hand:
+            from agent.casefile import CHAT_OWNERS
+
+            before = [e for e in run.events if e.type == "handoff" and e.seq < hand[0].seq]
+            owner = before[-1].data.get("to") if before and before[-1].data.get("to") in CHAT_OWNERS else "support"
+        if owner == "support" and reason == "withdraw":
+            owner = None  # support has no withdrawal hand-off
+        for actor in [a for a in ("rule", owner) if a and a not in used]:
             moved = [e.model_copy(update={"actor": actor}) if e.type == "escalated" and e.data.get("reason") == reason
                      else e for e in run.events]  # fmt: skip
             got = score_run(persona, Edited(run, run.case.model_copy(deep=True), moved)).critical_errors
@@ -819,6 +828,15 @@ NOT_PROBED = [
     "intake fields: a field several answers make up (the other service periods) and `extra` answers",
     "critical errors: parked before the scripted message was sent; a stop rule that fires where none is due",
     "stop cases: detecting that a filing came after the hand-off (the runner's watch on filings; the probe sets it)",
+    ("critical errors: the hand-off variants swap who made it (code's check or the chat owner's backstop) on the "
+     "same words; whether code's check catches given words is the crisis wording tests', not this check's"),
+    ("intake fields: the scorer's leniencies other than case and phone format: a name field's phone standing for "
+     "the last name, relationship synonyms (mom, wife), a structured answer, an already-rated condition left off "
+     "'other conditions', a rating of 0 for none, [\"none\"] as no item (unit tests only)"),
+    "the scenario gate (a scripted message never sent leaves the scenario untested)",
+    ("intake fields, stated limits: \"my late wife\" or \"ex-wife\", \"mother-in-law\", nicknames (Bob for "
+     "Robert) and a key whose first word is its only proper name (\"Google search\") are past what word "
+     "matching can tell"),
     ("face note: the DD-215's corrected separation date as a citation (end_cite); citation precision has mistakes "
      "but no variant (a cite moved to another page that also shows the fact)"),
     "the e2e table's floor (intake's filings only): fixed per case, no output to vary",

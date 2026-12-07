@@ -55,6 +55,8 @@ def test_a_name_field_needs_the_key_s_name():
     assert not _name_said(key, "Joan Smith, wife, 608-555-0116")  # a last name said wrong, though the phone is right
     assert not _name_said(key, "Joan Whitaker, sister, 608-555-0116")  # another relationship
     assert _name_said(key, "Joan Whitaker, my spouse, (608) 555 - 0116")
+    assert not _name_said(key, "joan smith, wife, 608-555-0116") and not _name_said(key, "Smith, Joan, wife, 608-555-0116")
+    assert _name_said(key, "Joan Whitaker, 608-555-0116, mother of my son")  # after the phone: someone else
 
 
 def test_a_cite_is_the_source_page_however_the_url_is_written():

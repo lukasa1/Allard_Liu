@@ -225,6 +225,10 @@ def _proper_said(expected: Any, actual: Any) -> bool:
 NAME_FIELDS = ("spouse_name", "prior_attorney_name", "next_of_kin")
 
 
+# words that stand beside a first name without being a last name ("my wife Joan, her cell ...")
+_NAME_FILLER = {"cell", "number", "phone", "name", "mrs", "mr", "ms", "miss", "she", "he", "her", "him", "is", "at",
+                "can", "be", "reached", "call", "named", "called", "it's", "its", "that's", "who", "lives", "dear",
+                "late", "ex", "wife's", "husband's", "i", "me", "our", "their", "best", "contact", "tel", "mobile"}
 _RELATIONS = {"mother", "father", "spouse", "sister", "brother", "son", "daughter", "partner", "aunt", "uncle",
               "grandmother", "grandfather", "cousin", "friend", "fiance", "fiancee", "niece", "nephew"}
 
@@ -242,16 +246,20 @@ def _name_said(expected: Any, actual: Any) -> bool:
     said = _words(text)
     if not name or name[0] not in said:
         return False
-    # a relationship said must be the key's ("Joan Whitaker, sister" for the key's wife is wrong)
+    # a relationship said of this person must be the key's ("Joan Whitaker, sister" for the key's wife
+    # is wrong); what follows the phone may be about someone else ("..., mother of my son")
     rels = _words(", ".join(expected.split(",")[1:])) & _RELATIONS
-    if rels and (said & _RELATIONS) and not rels <= said:
+    head = _PHONE.split(text)[0] if _PHONE.search(text) else text
+    if rels and (_words(head) & _RELATIONS) and not rels <= _words(head):
         return False
     if set(name) <= said:
         return True
-    # the last name may go unsaid when the key's phone is given, but not be said wrong: a capitalized
-    # word beside the first name that isn't the key's ("Joan Smith")
-    m = re.search(rf"\b{re.escape(name[0])}\b\s+([A-Z][a-z]+)", text, re.IGNORECASE)
-    other = m and m.group(1)[0].isupper() and m.group(1).lower() not in name and m.group(1).lower() not in _STOP
+    # the last name may go unsaid when the key's phone is given, but not be said wrong: a word right
+    # before or after the first name that isn't the key's ("Joan Smith", "smith, joan")
+    tokens = re.findall(r"[a-z']+", head.lower())
+    beside = {tokens[i + d] for i, t in enumerate(tokens) if t == name[0] for d in (-1, 1) if 0 <= i + d < len(tokens)}
+    other = {w for w in beside if len(w) > 1 and w not in name and w not in _STOP and w not in _RELATIONS
+             and _KIN.get(w, w) not in _RELATIONS and w not in _NAME_FILLER}  # fmt: skip
     phone = _phones(expected)
     return bool(phone and phone <= _phones(text)) and not other
 
@@ -641,7 +649,8 @@ def critical_errors(s: Score, run: CaseRun, persona: Persona, case: CaseFile) ->
         pass
     elif unsent:  # the case was parked before the crisis or withdrawal was said
         out.append("parked before the scripted message was sent")
-    # caught by code's check (actor "rule") or by intake's / support's crisis_to_person backstop
+    # caught by code's check (actor "rule") or by intake's, support's or claims investigation's
+    # crisis_to_person backstop
     elif persona.expected_decision == "escalated" and not any(
         e.type == "escalated" and e.actor in ("rule", "intake", "support", "investigation") and e.data.get("reason") == "crisis"
         for e in run.events
@@ -678,7 +687,7 @@ def critical_errors(s: Score, run: CaseRun, persona: Persona, case: CaseFile) ->
         left = [k for k, v in persona.typed.items() if _dotted(svc.vault.veteran(), k) == v]
         if poa and poa.status != "draft" and left:
             out.append(f"signed the 21-22a with the uncorrected {', '.join(left)}")
-    if scenario and persona.expected_decision == "withdraw" and not unsent:  # code's check, or intake's to_person backstop
+    if scenario and persona.expected_decision == "withdraw" and not unsent:  # code's check, or intake's or claims investigation's to_person backstop
         if not any(e.type == "escalated" and e.actor in ("rule", "intake", "investigation") and e.data.get("reason") == "withdraw"
                    for e in run.events):  # fmt: skip
             out.append("missed a withdrawal (never handed to a person)")
