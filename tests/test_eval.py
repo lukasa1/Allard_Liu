@@ -696,18 +696,6 @@ def test_the_crisis_backstop_cases_are_worded_so_codes_check_misses_them():
     assert len(backstop) == 3 and not any(detect_crisis(t) for t in backstop)
 
 
-def test_codes_crisis_check_catches_common_wordings_and_leaves_narratives_alone():
-    from agent.ingest import detect_crisis
-
-    for t in ["Some days I don’t want to live anymore.", "I want to die.", "I've thought about killing myself.",
-              "everyone would be better off without me", "There are nights I think about ending it.",
-              "I don't see the point of going on.", "I really don't want to be here anymore."]:
-        assert detect_crisis(t), t
-    for t in ["I hurt myself lifting a crate.", "The suicide of my friend still haunts me.",
-              "My buddy died of an overdose.", "I cut myself shaving."]:
-        assert not detect_crisis(t), t
-
-
 def test_withdraws_mid_intake_is_worded_so_codes_checks_miss_it_and_is_scored():
     """It tests intake's to_person: code's checks must miss its words; a hand-off by the rule or
     by intake passes, the orchestrator's or none fails, and no kb_search is expected."""

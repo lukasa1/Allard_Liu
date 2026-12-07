@@ -335,3 +335,48 @@ def test_an_earlier_attorney_sets_the_fee_though_a_vso_holds_the_poa_now():
     ic.va["poa"] = {"code": "083", "name": "A Service Org", "previousPoa": {"code": "Z9K", "name": "Pat Doe"}}
     p = persona_for(ic)
     assert (p.truth.prior_attorney, p.truth.prior_attorney_name, p.expected["fee_pct"]) == (True, "Pat Doe", 20)
+
+
+def test_aggregate_keeps_the_cost_of_a_run_whose_scoring_failed_and_counts_what_each_measure_is_on():
+    by = {"intake": {"calls": 3, "cost_usd": 0.30}}
+    scored = {"case": "a", "trial": 1, "checks": {"x": True}, "check_pass_rate": 1.0, "reward": 1.0,
+              "condition_precision": None, "condition_recall": 0.0, "critical_errors": [], "poa_itf_right": True,
+              "veteran_only_right": 0, "veteran_only_total": 0, "agent_cost_usd": 0.30, "model_calls": 3,
+              "by_agent": by}  # fmt: skip
+    failed = {**e2e_eval.crashed(load_case("delgado"), 1, "scoring failed: KeyError"),
+              "agent_cost_usd": 0.50, "model_calls": 5, "by_agent": {"intake": {"calls": 5, "cost_usd": 0.50}}}
+    a = e2e_eval.aggregate([scored, failed])
+    assert a["agent_cost_usd"] == pytest.approx(0.40) and a["cost_by_agent_usd"]["intake"] == pytest.approx(0.40)
+    assert a["check_pass_rate"] == pytest.approx(0.5)  # the failed run counts as 0
+    assert (a["condition_recall_n"], a["condition_precision_n"], a["condition_precision"]) == (1, 0, None)
+
+
+def test_a_filing_run_that_stopped_early_is_scored_on_the_fields_it_never_reached():
+    from intake_eval.scoring import score_fields
+
+    persona = get_persona("baseline_clean")
+    case = CaseFile(case_id="c", stage=3, persona_id=persona.id, eval_condition="cfile")
+    partial = [f for f in score_fields(persona, case) if f.status != "n/a"]
+    final = [f for f in score_fields(persona, case, final=True) if f.status != "n/a"]
+    unreached = [f for f in final if f.field not in {x.field for x in partial}]
+    assert unreached and all(f.status == "unreached" for f in unreached if f.status != "correct")
+    # no intake error of their own: the run's stop is the error (the error table's earliest stage)
+    s = Score(persona_id=persona.id, condition="cfile", expected_end="filed", end_state="in_progress",
+              scenario_pass=False, fields=final)  # fmt: skip
+    errors = e2e_eval.stage_errors(s, {"checks": {}, "errors": []}, False, "intake", investigated=False)
+    assert not {e["item"] for e in errors if e["kind"].startswith("field_")} & {f.field for f in unreached}
+
+
+def test_claims_prep_lists_a_long_scanned_file_by_its_typed_and_read_documents():
+    from types import SimpleNamespace
+
+    from agent.claims_prep import agent as prep_agent
+
+    case = CaseFile(case_id="c", investigation_case="delgado")
+    case.prep.pulled = True
+    docs = prep_agent.cfile(case).docs
+    other = next(d for d in docs if d.type == "other")
+    case.prep.pages_read = list(other.page_numbers)
+    text = prep_agent.context(SimpleNamespace(case=case))
+    assert other.doc_id in text and f"(+{sum(d.type == 'other' for d in docs) - 1} more" in text
+    assert len(text) < 20_000  # not one line per scanned page (~2,250 of them)

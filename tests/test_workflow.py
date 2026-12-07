@@ -145,3 +145,21 @@ def test_skill_loads_as_a_mountable_unit():
         "fields",
         "purpose",
     ]
+
+
+@pytest.mark.parametrize("sent,stored", [(False, False), ("false", False), ("No", False), (True, True), ("yes", True)])
+def test_a_consent_sent_as_a_word_is_read_as_that_word(svc, sent, stored):
+    _capture_all(svc)
+    doc = svc.prepare({"authorize_7332_records": True, "authorize_address_change": True})
+    edited = svc.edit(doc.id, {"authorize_7332_records": sent}, actor="intake")
+    assert edited.consents["authorize_7332_records"] is stored
+
+
+def test_a_consent_that_is_not_yes_or_no_is_refused(svc):
+    from poa_skill.service import WorkflowError
+
+    _capture_all(svc)
+    doc = svc.prepare({"authorize_7332_records": False, "authorize_address_change": False})
+    with pytest.raises(WorkflowError, match="true or false"):
+        svc.edit(doc.id, {"authorize_7332_records": "maybe", "address.city": "Waukesha"}, actor="intake")
+    assert svc.docs.get(doc.id).consents["authorize_7332_records"] is False

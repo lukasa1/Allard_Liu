@@ -29,7 +29,7 @@ You need Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/install
 git clone https://github.com/lukasa1/Allard_Liu.git
 cd Allard_Liu
 uv sync                 # creates .venv and installs everything from uv.lock
-uv run pytest -q        # optional check: ~580 tests, about 2 minutes, no key and no network
+uv run pytest -q        # optional check: ~870 tests, a few minutes, no key and no network
 ```
 
 # Part 1: no key, no cost
@@ -72,7 +72,9 @@ the live system. An LLM plays each veteran from a hidden answer key, the app cli
 the final case file is scored against the key. A second eval sends 84 labelled messages to the
 customer-support agent.
 
-The midpoint run's results are in the repo:
+The midpoint run's results are in the repo. They come from an earlier version of the system,
+before claims investigation and the end-to-end eval existed, so they cover intake, claims prep and
+support only:
 - **`results/midpoint/report.md`** has the tables:
   - the headline, with field accuracy, critical errors and scenario pass;
   - a section per agent;
@@ -92,7 +94,7 @@ uv run intake eval-investigation --scripted --name investigation-scripted
 ```
 
 Claims investigation is evaluated on its own synthetic cases (`agent/data/investigation_cases/`).
-Each case has a scanned C-file of about 2,250 pages with OCR errors, the records VA's systems
+Each case has a scanned C-file of 100 to 2,600 pages with OCR errors, the records VA's systems
 hold, the veteran's answers, and an answer key derived from the case facts by the firm's filing
 policy. A case starts where intake leaves off (the 21-22a and intent to file are filed): the
 orchestrator hands it to claims investigation, which reviews the file, asks the veteran about the
@@ -213,8 +215,8 @@ Live replies take about 5 to 15 seconds.
 ## 6. Rerun the eval
 
 ```bash
-uv run intake eval --conditions cfile --name midpoint --max-cost 6
-uv run intake support-eval --name support-midpoint --max-cost 1.5
+uv run intake eval --conditions cfile --name midpoint-rerun --max-cost 6
+uv run intake support-eval --name support-rerun --max-cost 1.5
 ```
 
 | Command | What it does | Cost / time |
@@ -237,7 +239,7 @@ uv run intake eval --name ablation --max-cost 20                # all 3 conditio
 
 ```bash
 uv run intake eval-investigation --cases delgado --name inv-try --max-cost 2         # one case first
-uv run intake eval-investigation --trials 3 --name investigation --max-cost 30       # every case, pass^3
+uv run intake eval-investigation --trials 3 --name investigation --max-cost 30       # every filing case, pass^3
 DSPY_MODEL=openrouter/<provider>/<model> uv run intake eval-investigation --trials 3 \
     --name investigation-<model> --label "<model>" --max-cost 30                       # another model
 uv run --with matplotlib python -m intake_eval.figures results/investigation results/investigation-<model>
@@ -273,9 +275,10 @@ has the intake defaults for what its records don't say (marital status, next of 
 folder with a `split` file holding `dev` is reported apart from the held-out ones.
 
 **About repeating runs:**
-- **Same code, same command: replayed for free.** Every case runs on a fixed clock with seeded
-  IDs, so DSPy's response cache (`~/.dspy_cache`) answers a repeat at no cost, in minutes.
-- **A fresh sample:** set `DSPY_CACHE=0`, or use `--trials 3` (this also gives pass^k).
+- **Every paid eval samples the model anew:** the eval commands and `simulate` turn DSPy's response cache off,
+  so a repeat is a new sample with its own cost. `--trials 3` runs each case three times.
+- **A free replay of an earlier run:** set `DSPY_CACHE=1` with `--trials 1`. Every case runs on a
+  fixed clock with seeded IDs, so the cache (`~/.dspy_cache`) answers a repeat at no cost.
 - **On a clean machine:** the model is sampled anew, so the numbers vary a little from run to run.
 
 ## Troubleshooting

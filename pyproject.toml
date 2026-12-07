@@ -1,7 +1,7 @@
 [project]
 name = "veteran-intake-agent"
 version = "0.1.0"
-description = "VA claims agent (CS329Z): an orchestrator with intake, claims-prep and customer-support sub-agents, and the POA 21-22a skill. Synthetic data only."
+description = "VA claims agent (CS329Z): an orchestrator with intake, claims-prep, claims-investigation and customer-support sub-agents, and the POA 21-22a skill. Synthetic data only."
 requires-python = ">=3.12"
 dependencies = [
     "pypdf>=5.0",

@@ -12,7 +12,9 @@ investigation's questions).
 
 Scored per run, by the stage that produced it (the report's table, in pipeline order):
 
-  intake          field accuracy against the persona's record, critical errors (scoring.py)
+  intake          field accuracy against the persona's record, critical errors (scoring.py); a run
+                  that stopped early is scored on every field, those it never reached "unreached"
+                  (not right, but no intake error: the stop is faulted where it happened)
   face note       line accuracy against the note rendered from the case's records, citation
                   precision (the lines' cited pages hold their facts)
   investigation   condition recall and precision, action-type accuracy, review-lane accuracy,
@@ -21,6 +23,7 @@ Scored per run, by the stage that produced it (the report's table, in pipeline o
                   VA received (the 21-22a and the intent to file included, since intake files them
                   here), the reward (every check), agent cost (the simulator's is reported apart),
                   model calls and model time per turn of an agent that chats with the veteran
+                  (its model calls, kb_search's web-search call among them when not cached)
 
 Each failure is listed with the stage it started in and whether it reached the filings
 (`propagated`), for the error analysis: an intake or claims-prep error the filings show (a wrong
@@ -49,7 +52,6 @@ from pathlib import Path
 from statistics import mean, stdev
 from typing import Any
 
-from agent import clock
 from agent.investigation.cases import InvestigationCase
 from agent.investigation.personas import persona_id
 from agent.personas import Persona, get_persona
@@ -57,10 +59,11 @@ from agent.runtime import Runtime
 from intake_eval import case_verifier
 from intake_eval.evaluate import RESULTS_DIR
 from intake_eval.evaluate import render_transcript as intake_transcript
-from intake_eval.investigation_eval import veteran_only
+from intake_eval.investigation_eval import case_start, veteran_only
+from intake_eval.investigation_score import check_names
 from intake_eval.investigation_score import score as score_filings
 from intake_eval.runner import CaseRun, Veteran, run_case
-from intake_eval.scoring import Score, score_run
+from intake_eval.scoring import Score, cost_metrics, score_run
 
 CONDITION = "cfile"  # the system's own flow: claims prep's C-file prefill and conflict checks
 CHAT_AGENTS = ("intake", "support", "investigation")  # the agents whose turns answer the veteran
@@ -90,8 +93,8 @@ def _sd(xs: list[Any]) -> float | None:
 
 
 def reply_turn_seconds(traces: list[dict]) -> list[float]:
-    """Model time per turn of an agent that answers the veteran (its model calls' latency summed;
-    kb_search's call has none of its own)."""
+    """Model time per turn of an agent that answers the veteran: its model calls' latency summed,
+    kb_search's web-search call among them (other tool time is not traced)."""
     turns: dict[tuple[str, int], float] = {}
     for x in traces:
         if x["kind"] == "lm" and x.get("agent") in CHAT_AGENTS and x.get("latency_s") is not None:
@@ -169,17 +172,6 @@ def stage_errors(intake: Score, filed: dict[str, Any], completed: bool, ended: s
     return out
 
 
-def case_start(ic: InvestigationCase) -> datetime:
-    """The run's pinned clock starts on the case's own date (VA's records and the answer key's
-    deadlines are as of it), at the eval's usual hour."""
-    return clock.PINNED_START.replace(year=int(ic.case_date[:4]), month=int(ic.case_date[5:7]), day=int(ic.case_date[8:10]))
-
-
-def check_names(key: dict[str, Any]) -> list[str]:
-    """Every check the verifier makes for this key (it names them from the key once a claim is filed)."""
-    return list(score_filings([{"seq": 1, "kind": "526", "accepted": True, "body": {}}], key)["checks"])
-
-
 def intake_filings(events: list[dict[str, Any]], key: dict[str, Any], names: list[str] | None = None) -> dict[str, bool]:
     """Intake's filings in VA's log, whether or not a claim followed (the verifier grades the
     intent to file against the claim, so a run with no claim would fail it whatever intake did):
@@ -247,7 +239,7 @@ def score_stop(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[st
 def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str, Any]:
     if role(ic) == "stop":
         return score_stop(persona, run, ic)
-    intake = score_run(persona, run)
+    intake = score_run(persona, run, final=True)  # a run that stopped early: every field it never reached counts
     case = run.case
     # one denominator per case: every check the key calls for (a run that filed no claim fails the
     # claim's checks, the intent to file's among them)
@@ -316,6 +308,15 @@ def crashed(ic: InvestigationCase, trial: int, failure: str) -> dict[str, Any]:
             "detail": failure, "propagated": True}]}  # fmt: skip
 
 
+def run_costs(run: CaseRun) -> dict[str, Any]:
+    """What a run cost, read from its traces: kept for a run whose scoring failed too."""
+    by = cost_metrics(run)["by_agent"]
+    agents = {k: v for k, v in by.items() if k != "simulator"}
+    return {"agent_cost_usd": sum(a["cost_usd"] for a in agents.values()),
+            "simulator_cost_usd": by.get("simulator", {}).get("cost_usd", 0.0),
+            "model_calls": sum(a["calls"] for a in agents.values()), "by_agent": by}  # fmt: skip
+
+
 def stop_aggregate(scores: list[dict]) -> dict[str, Any]:
     """The stop cases: how many ended where a correct run does, and how many filed what they shouldn't."""
     stops = [s for s in scores if s.get("role") == "stop"]
@@ -329,15 +330,21 @@ METRICS = ("field_accuracy", "facenote_line_accuracy", "citation_precision", "co
            "model_calls", "reply_turn_s_mean")  # fmt: skip
 
 
+COST_METRICS = ("agent_cost_usd", "simulator_cost_usd", "model_calls")
+
+
 def aggregate(scores: list[dict]) -> dict[str, Any]:
     """Means over every run (a crashed or unfinished run counts: its check pass rate is what VA
     received, 0 when nothing was filed); the standard deviation across runs beside each."""
     scored = [s for s in scores if "checks" in s]
     vo_total = sum(s["veteran_only_total"] for s in scored)
     out: dict[str, Any] = {"runs": len(scores), "completed": sum(bool(s.get("completed")) for s in scores)}
+    costed = [s for s in scores if "by_agent" in s]  # a run whose scoring failed still cost what it did
     for m in METRICS:
-        pool = scores if m in ("check_pass_rate", "check_pass_rate_floor", "reward") else scored
+        pool = (scores if m in ("check_pass_rate", "check_pass_rate_floor", "reward")
+                else costed if m in COST_METRICS else scored)  # fmt: skip
         out[m] = _avg([s.get(m) for s in pool])
+        out[f"{m}_n"] = sum(s.get(m) is not None for s in pool)  # the runs it is measured on (None: not defined)
         # the run-to-run spread: each case's sample SD over its trials, averaged over the cases
         by_case: dict[str, list[Any]] = {}
         for s in pool:
@@ -346,8 +353,8 @@ def aggregate(scores: list[dict]) -> dict[str, Any]:
     out["critical_errors_per_case"] = _avg([len(s["critical_errors"]) for s in scored])
     out["poa_itf_right"] = _avg([float(s["poa_itf_right"]) for s in scored])
     out["veteran_only_facts"] = sum(s["veteran_only_right"] for s in scored) / vo_total if vo_total else None
-    out["cost_by_agent_usd"] = {a: _avg([s["by_agent"].get(a, {}).get("cost_usd", 0.0) for s in scored])
-                                for a in sorted({a for s in scored for a in s["by_agent"]})}  # fmt: skip
+    out["cost_by_agent_usd"] = {a: _avg([s["by_agent"].get(a, {}).get("cost_usd", 0.0) for s in costed])
+                                for a in sorted({a for s in costed for a in s["by_agent"]})}  # fmt: skip
     errors = [e for s in scores for e in s.get("errors", [])]
     by: dict[str, dict[str, int]] = {}
     for e in errors:
@@ -373,7 +380,12 @@ def run_e2e(cases: list[InvestigationCase], make_rt: Callable[[Path], Runtime], 
     scores: list[dict] = []
     spent, stopped = 0.0, False
     for ic in cases:
-        persona = get_persona(persona_id(ic.case_id))
+        try:
+            persona = get_persona(persona_id(ic.case_id))
+        except Exception:  # noqa: BLE001 - the case's veteran couldn't be built: record it, go on
+            failure = "persona failed: " + traceback.format_exc().splitlines()[-1]
+            scores += [crashed(ic, trial, failure) for trial in range(1, trials + 1)] if not stopped else []
+            continue
         for trial in range(1, trials + 1):
             if stopped:
                 break
@@ -391,7 +403,8 @@ def run_e2e(cases: list[InvestigationCase], make_rt: Callable[[Path], Runtime], 
             try:
                 s = {**score_e2e(persona, run, ic), "trial": trial}
             except Exception:  # noqa: BLE001 - a scorer bug: recorded, the run's cost still counted
-                s = crashed(ic, trial, "scoring failed: " + traceback.format_exc().splitlines()[-1])
+                s = {**crashed(ic, trial, "scoring failed: " + traceback.format_exc().splitlines()[-1]),
+                     **run_costs(run)}
             scores.append(s)
             (out / "transcripts" / f"{name}.md").write_text(render_transcript(persona, run, s))
             print(f"  {name:<24} end={s.get('end', '-'):<14} checks={s.get('checks_passed', 0)}/{s.get('checks_total', 0)} "
@@ -458,13 +471,18 @@ def render_report(run_name: str, summary: dict) -> str:
     lines = [f"# End-to-end eval: {run_name}", "", *([f"Label: {summary['label']}.", ""] if summary.get("label") else []),
              f"Agents: `{summary['model']}`; simulated veteran: `{summary['simulator_model']}`. Runs: {a['runs']} "
              f"({a['completed']} completed); trials per case: {summary['trials']}. Each value is the mean over the "
-             "runs; in brackets, the run-to-run standard deviation (each case's over its trials, averaged)."
+             "runs; in brackets, the run-to-run standard deviation (each case's over its trials, averaged); "
+             "[n=...] where a measure is on fewer runs: a crashed run has no intake, face-note or investigation "
+             "measures (one that never started, no cost either); condition precision and action type need a "
+             "526 filed, recall a key that claims something, lane accuracy a key with reviews."
              + (" Stopped at --max-cost." if summary["stopped_at_cost"] else ""), ""]  # fmt: skip
     splits = list(summary["by_split"])
     lines += ["| Stage | Metric | All | " + " | ".join(splits) + " |", "|---|---|---|" + "---|" * len(splits)]
     for stage, metric, key, fmt in ROWS:
         sd = a.get(f"{key}_sd")
         cell = fmt(a.get(key)) + (f" ({fmt(sd)})" if sd is not None and fmt is not _num else "")
+        n = a.get(f"{key}_n")
+        cell += f" [n={n}]" if n is not None and n < a["runs"] else ""  # measured on fewer runs (e.g. no 526 filed)
         lines.append(f"| {stage} | {metric} | {cell} | " + " | ".join(fmt(summary["by_split"][sp].get(key)) for sp in splits) + " |")
     lines += ["", ("A dev case informed the system's development (the case, or the intake persona its veteran plays; "
               "its numbers are optimistic); held-out cases did not. The C-file reader's scan-noise rules were "
@@ -525,7 +543,7 @@ def render_transcript(persona: Persona, run: CaseRun, s: dict) -> str:
     case = run.case
     head += ["", "## Filed with VA", "", "```json", json.dumps(case.investigation.va_events, indent=1), "```", ""]
     try:
-        intake = score_run(persona, run)
+        intake = score_run(persona, run, final=s.get("role") == "file")
         body = intake_transcript(persona, run, intake)
     except Exception:  # noqa: BLE001
         body = "(the intake transcript failed to render)\n" + traceback.format_exc()

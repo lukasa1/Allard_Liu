@@ -111,8 +111,9 @@ class TraceCallback(BaseCallback):
 
     def on_lm_end(self, call_id, outputs, exception):
         lm, started = self._lms.pop(call_id, (None, time.monotonic()))
-        # Each turn runs on its own copy of the LM, so the last history entry is this call.
-        entry = lm.history[-1] if lm is not None and lm.history else {}
+        # Each turn runs on its own copy of the LM, so the last history entry is this call. A failed
+        # call writes no entry: the last one is an earlier call's, so it records no usage.
+        entry = lm.history[-1] if lm is not None and lm.history and exception is None else {}
         usage = entry.get("usage") or {}
         tokens_in, tokens_out = usage.get("prompt_tokens", 0) or 0, usage.get("completion_tokens", 0) or 0
         model = getattr(lm, "model", "")

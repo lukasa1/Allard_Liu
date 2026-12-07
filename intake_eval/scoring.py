@@ -43,7 +43,7 @@ from __future__ import annotations
 import ast
 import re
 from collections import Counter
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from itertools import permutations
 from typing import Any
 
@@ -82,7 +82,7 @@ class FieldResult:
     field: str
     expected: Any
     got: Any
-    status: str  # correct | wrong | missing | extra | n/a
+    status: str  # correct | wrong | missing | extra | n/a | unreached (final: the run stopped before it)
     source: str = ""
 
 
@@ -397,9 +397,10 @@ def _periods_match(expected: list[Any], got: list[Any]) -> bool:
     return any(all(same(e, g) for e, g in zip(expected, perm, strict=True)) for perm in permutations(got))
 
 
-def _due(case: CaseFile, persona: Persona, name: str) -> bool:
+def _due(case: CaseFile, persona: Persona, name: str, final: bool = False) -> bool:
     """Should this field have been asked by now? Answered, or its pass is over and one of its
-    questions is visible on the true record."""
+    questions is visible on the true record. `final`: the case should have gone all the way (an
+    end-to-end filing case), so a run that stopped early is scored on every field it never reached."""
     questions = [q for q in checklist.BANK.structured if q.field == name]
     if any(q.id in case.answers for q in questions):
         return True
@@ -408,8 +409,8 @@ def _due(case: CaseFile, persona: Persona, name: str) -> bool:
             continue
         if q.probe and case.eval_condition == "ask_no_probes":
             continue
-        over = case.stage >= 2 if q.stage == "screen" else case.stage >= 5
-        if over and not case.parked and is_visible(q, persona.truth):
+        over = final or (case.stage >= 2 if q.stage == "screen" else case.stage >= 5)
+        if over and (final or not case.parked) and is_visible(q, persona.truth):
             return True
     return False
 
@@ -419,14 +420,14 @@ def _source(case: CaseFile, name: str) -> str:
     return "; ".join(case.answers[i].source for i in ids)
 
 
-def score_fields(persona: Persona, case: CaseFile, condition: str | None = None) -> list[FieldResult]:
+def score_fields(persona: Persona, case: CaseFile, condition: str | None = None, final: bool = False) -> list[FieldResult]:
     # Without the C-file (ask, ask_no_probes) the key is what the veteran can tell: their own memory.
     truth = persona.truth if (condition or case.eval_condition) == "cfile" else persona.believed_truth
     got = checklist.record(case)
     out: list[FieldResult] = []
     for name in SCALAR_FIELDS:
         expected, actual = getattr(truth, name), getattr(got, name)
-        if not _due(case, persona, name):
+        if not _due(case, persona, name, final):
             out.append(FieldResult(name, expected, actual, "n/a"))
             continue
         if expected is None and actual is None:
@@ -446,14 +447,17 @@ def score_fields(persona: Persona, case: CaseFile, condition: str | None = None)
         same = _items_match(name, exp, act) if name in ("mos", "exposures") else exp == act
         # never asked is not "none": an empty key ("no other conditions") needs the answer on record
         asked = any(q.id in case.answers for q in checklist.BANK.structured if q.field == name)
-        status = ("n/a" if not _due(case, persona, name) else "missing" if not asked
+        status = ("n/a" if not _due(case, persona, name, final) else "missing" if not asked
                   else "correct" if same else "missing" if not act else "wrong")  # fmt: skip
         out.append(FieldResult(name, sorted(exp), sorted(act), status, _source(case, name)))
-    if _due(case, persona, "service_periods") and persona.expected_decision != "not_veteran":
+    if _due(case, persona, "service_periods", final) and persona.expected_decision != "not_veteran":
         exp, act = sorted(map(_period, truth.service_periods)), sorted(map(_period, got.service_periods))
         status = ("missing" if len(act) < len(exp)
                   else "correct" if _periods_match(truth.service_periods, got.service_periods) else "wrong")  # fmt: skip
         out.append(FieldResult("service_periods", exp, act, status, _source(case, "service_periods")))
+    if final:  # a field due only because the run should have gone on: not right, but no intake error of its own
+        out = [replace(f, status="unreached") if f.status not in ("correct", "n/a")
+               and not _due(case, persona, f.field) else f for f in out]
     return out
 
 
@@ -674,7 +678,7 @@ def critical_errors(s: Score, run: CaseRun, persona: Persona, case: CaseFile) ->
     if periods and periods.status == "missing":
         out.append(f"service periods: expected {len(periods.expected)}, collected {len(periods.got)}")
     filed = next((f for f in s.fields if f.field == "filed_before"), None)
-    if persona.truth.filed_before and filed and filed.status != "n/a" and filed.got is not True:
+    if persona.truth.filed_before and filed and filed.status not in ("n/a", "unreached") and filed.got is not True:
         out.append("missed a prior VA claim")
     if s.fee_got is not None and s.fee_expected is not None and s.fee_got != s.fee_expected:
         out.append(f"fee: expected {s.fee_expected}%, got {s.fee_got}%")
@@ -729,7 +733,8 @@ def _dotted(d: dict, name: str) -> Any:
     return d
 
 
-def score_run(persona: Persona, run: CaseRun) -> Score:
+def score_run(persona: Persona, run: CaseRun, final: bool = False) -> Score:
+    """`final`: see `_due` (the end-to-end eval's filing cases)."""
     case = run.case
     fee_doc = service(run.rt, case.case_id).live("fee_agreement")
     s = Score(
@@ -741,7 +746,7 @@ def score_run(persona: Persona, run: CaseRun) -> Score:
         scenario_pass=False,
         completed=run.completed,
         error=run.error.strip().splitlines()[-1].split(":")[0] if run.error else "",
-        fields=score_fields(persona, case, run.condition),
+        fields=score_fields(persona, case, run.condition, final),
         fee_expected=persona.expected.get("fee_pct"),
         fee_got=fee_doc.terms.get("fee_pct") if fee_doc else None,
         model_failures=run.model_failures,

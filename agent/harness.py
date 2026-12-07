@@ -5,7 +5,7 @@ One turn = one ReAct run for one incoming message or event. Each agent supplies 
 that rebuilds working memory from the case file every turn, a stop rule, and its limits.
 
 Every turn's signature has the same outputs:
-  reply   the turn's one message to the veteran (the plan's `ask_veteran`); empty for none.
+  reply   the turn's one message to the veteran; empty for none.
           It is the only way a turn talks to the veteran, so it can't send two messages.
   result  sub-agents only: a SubagentResult, kept only when the agent's stop rule holds.
 
@@ -36,6 +36,10 @@ from agent.traces import CURRENT, TraceCallback, TraceLog, TurnInfo, scrub
 if TYPE_CHECKING:
     from agent.runtime import Job, Runtime
 
+# Placeholders a model writes for "no reply". "None" or "N/A" alone can be a real answer ("any
+# other conditions?"), so they count only in brackets: "(none)", "[N/A]".
+EMPTY_REPLIES = {"", "empty", "null", "no reply", "blank", "leave empty"}
+BRACKETED_EMPTY = {"none", "n/a", "na", "no reply needed"}
 CANNED_REPLY = "Sorry, I'm having trouble right now. Please send your message again in a moment."
 OWNING = ("intake", "claims_prep", "investigation")
 
@@ -242,7 +246,13 @@ class Harness:
         result = getattr(pred, "result", None)
         if result is not None:
             result = result.model_copy(update={"agent": spec.name})
-        return TurnOutcome(reply=(pred.reply or "").strip(), result=result)
+        reply = (pred.reply or "").strip()
+        # Told to leave `reply` empty, a model may write the placeholder instead: never send that.
+        word = reply.strip("()[]<>\"'`*. ").lower()
+        bracketed = len(reply) > 2 and reply[0] in "([<" and reply.rstrip(".")[-1] in ")]>"
+        if word in EMPTY_REPLIES or (bracketed and word in BRACKETED_EMPTY):
+            reply = ""
+        return TurnOutcome(reply=reply, result=result)
 
     def _limit(self, spec: AgentSpec, detail: str) -> TurnOutcome:
         self.traces.write("turn_limit", detail=detail)

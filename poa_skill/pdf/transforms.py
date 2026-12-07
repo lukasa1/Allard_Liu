@@ -33,16 +33,6 @@ def person_name(value: str | None, max_chars: int | None = None, field: str = ""
     return fit(("" if value is None else str(value)).strip().upper(), max_chars, field)
 
 
-def us_phone(p: str | None) -> str:
-    """'+12406723689' or '240-672-3689' -> '(240) 672-3689' for single free-text phone widgets.
-    Anything that isn't a 10-digit US number passes through as bare digits (readable beats
-    dropped)."""
-    d = _us10(p)
-    if len(d) == 10:
-        return f"({d[:3]}) {d[3:6]}-{d[6:]}"
-    return d
-
-
 # VA state boxes are 2-char widgets: "California" gets truncated to "Ca" by the viewer.
 # Normalize free text to the USPS code at the form boundary.
 _STATE_CODES = {
@@ -110,9 +100,3 @@ def split_phone(p: str | None) -> tuple[str, str, str]:
     """'+1 555-555-0100' -> ('555', '555', '0100'). A leading US country code is dropped."""
     d = _us10(p)
     return (d[:3], d[3:6], d[6:10]) if len(d) >= 10 else ("", "", "")
-
-
-def us_date(iso: str | None) -> str:
-    """ISO YYYY-MM-DD → MM/DD/YYYY (for single date text fields)."""
-    m, d, y = split_dob(iso)
-    return f"{m}/{d}/{y}" if y else ""

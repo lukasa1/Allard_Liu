@@ -58,7 +58,6 @@ FIELD_START = re.compile(r"(?:^|\n|[.;,:)\]?!][ \t]*|[ \t]{2,})$")
 BLOCK_END = re.compile(r"(?:^|(?<=[\s.;,]))P\s*:|\n[ \t]*P[l1]an\b|//|\n[ \t]*\n"
                        r"|(?:(?<=\n)|(?<=  )|(?<=\. )|(?<=\.))[A-Z][\w.'-]*(?:[ \t]+[A-Z0-9][\w.'-]*){0,3},[ \t]*"
                        r"(?:MD|DO|PA-C|NP|AuD|RN|PhD|DPM|PT)\b(?![,\s]+(?:[a-z]|NOT\b))")  # a signature: "Grace Lee, MD"
-# list markers: "1." "1)" "#1" anywhere, a bullet ("-", "*", "\u2022") only at the start of a line
 # list markers: "1." "1)" at the start of a line or after punctuation ("type 2. Neuropathy" isn't
 # one), "#1" anywhere, a bullet ("-", "*", "\u2022") at the start of a line; and "; " in a list
 MARKER = r"(?:(?:^|\n)[ \t]*|(?<=[:;.,])[ \t]*)\d{1,2}[.)][ \t]+|(?:^|\s)#\d{1,2}\s+|(?:^|\n)[ \t]*[-*\u2022][ \t]+"

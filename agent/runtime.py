@@ -515,7 +515,7 @@ def _last_of_each(cards: list[dict]) -> list[dict]:
 
 
 def make_runtime(data_dir: Path, lm, kb: QATool | None = None) -> Runtime:
-    """The runtime with the orchestrator, intake, claims prep and support. `kb`: the kb_search
+    """The runtime with the orchestrator, intake, claims prep, claims investigation and support. `kb`: the kb_search
     engine; by default the web-search QA (agent/qa.py)."""
     from agent import orchestrator
     from agent.claims_prep import agent as claims_prep

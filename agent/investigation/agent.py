@@ -40,7 +40,7 @@ import json
 import re
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from agent import clock
 from agent.casefile import CaseFile, Filing, now
@@ -359,6 +359,7 @@ class Secondary(BaseModel):
 
 
 class Entry(BaseModel):
+    model_config = ConfigDict(coerce_numbers_to_str=True)  # an ID sent as a number is the same ID
     name: str = Field(min_length=2, max_length=120)
     action: Literal["NEW", "INCREASE", "NONE"]
     classification_code: int | None = Field(None, description="NEW: id from va_lookup('disabilities')")
@@ -380,6 +381,7 @@ class Evidence(BaseModel):
 
 
 class ReviewIssue(BaseModel):
+    model_config = ConfigDict(coerce_numbers_to_str=True)  # an ID sent as a number is the same ID
     contestable_issue_id: str
     confirmation: str = Field(description="the veteran's confirmation id (C...)")
 

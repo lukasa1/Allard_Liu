@@ -32,7 +32,7 @@ def _spec(stop=None, **kw) -> AgentSpec:
     def tools(turn):
         def echo(a):
             if a.text == "slow":
-                time.sleep(0.2)
+                time.sleep(1.0)
             return f"echo {a.text}"
 
         return [ToolSpec("echo", "Echo text.", EchoArgs, echo)]
@@ -88,7 +88,8 @@ def test_max_iters_ends_a_chat_turn_with_the_canned_reply(rt, lm):
 
 def test_timeout_stops_the_turn_at_the_next_tool_call(rt, lm):
     lm.turn("support", call("echo", text="slow"), call("echo", text="never"))
-    out = rt.harness.run(_spec(timeout_s=0.1), _turn(rt))
+    # the deadline starts before ReAct is built: a margin a loaded machine can't eat
+    out = rt.harness.run(_spec(timeout_s=0.5), _turn(rt))
     assert out.status == "limit" and out.detail == "timeout"
     (never,) = [t for t in rt.harness.traces.read("c1") if t.get("args") == {"text": "never"}]
     assert "TurnTimeout" in never["error"] and never["result"] == ""
@@ -222,3 +223,34 @@ def test_tests_cannot_reach_the_network():
     """conftest blocks every non-local connect: a model or web call in a test fails loudly."""
     with socket.socket() as s, pytest.raises(RuntimeError, match="network access in a test"):
         s.connect(("93.184.216.34", 80))
+
+
+@pytest.mark.parametrize("placeholder", ["(empty)", "empty", "(N/A)", "[None]", "  ", "[blank]"])
+def test_a_placeholder_reply_is_no_reply(rt, lm, placeholder):
+    lm.turn("support", final(reply=placeholder))
+    assert rt.harness.run(_spec(), _turn(rt)).reply == ""
+
+
+@pytest.mark.parametrize("answer", ["None.", "N/A"])
+def test_a_one_word_answer_is_still_sent(rt, lm, answer):
+    lm.turn("support", final(reply=answer))
+    assert rt.harness.run(_spec(), _turn(rt)).reply == answer
+
+
+def test_a_failed_model_call_records_no_usage(tmp_path):
+    """DSPy writes no history entry for a failed call: the last entry is an earlier call's."""
+    from types import SimpleNamespace
+
+    from agent.traces import TraceCallback, TraceLog
+
+    log = TraceLog(tmp_path / "t.jsonl")
+    cb = TraceCallback(log)
+    lm = SimpleNamespace(model="openrouter/anthropic/claude-haiku-5.5",
+                         history=[{"usage": {"prompt_tokens": 900, "completion_tokens": 50}}])  # fmt: skip
+    cb.on_lm_start("ok", lm, {})
+    cb.on_lm_end("ok", ["x"], None)
+    cb.on_lm_start("err", lm, {})
+    cb.on_lm_end("err", None, RuntimeError("rate limited"))
+    ok, err = log.read()
+    assert ok["context_tokens"] == 900 and ok["cost"] > 0
+    assert (err["context_tokens"], err["output_tokens"], err["cost"]) == (0, 0, 0) and "rate limited" in err["error"]

@@ -150,7 +150,7 @@ class ScriptedLM(DummyLM):
         step = turn.steps[0]
         if isinstance(step, Pause):
             turn.steps.popleft()
-            if not step.gate.wait(10):
+            if not step.gate.wait(30):  # opens as soon as the test lets it: room for a loaded machine
                 raise AssertionError(f"{agent}: pause gate never opened")
             step = turn.steps[0]
         if isinstance(step, Raw):

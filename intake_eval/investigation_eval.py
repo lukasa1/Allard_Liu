@@ -7,11 +7,11 @@ VA's records are the case's (agent/investigation/cases.py). The orchestrator wak
 result and should hand the case to claims investigation; the simulated veteran
 (investigation_veteran.py) answers its messages; a simulated attorney approves whatever drafts
 are sent for approval (approval is a guard here, not a grader). The filings the simulated VA
-received are scored with investigation_score.py.
+received are scored as the end-to-end eval scores them (e2e_eval.filings_score).
 
 Output: results/<name>/summary.json, report.md, and per case a transcript and the run's store and
-traces. Model calls are cached like the intake eval's (agent/clock.py); `--trials` > 1 turns the
-cache off for pass^k.
+traces. Runs are pinned like the intake eval's (agent/clock.py); the response cache is off unless
+DSPY_CACHE=1 asks for a replay.
 """
 
 from __future__ import annotations
@@ -35,9 +35,8 @@ from agent.investigation.cases import InvestigationCase
 from agent.runtime import MAX_INVESTIGATION_CONTINUATIONS, Runtime
 from agent.store import Event
 from intake_eval.evaluate import RESULTS_DIR
-from intake_eval.investigation_score import score as score_filings
 
-SEEDED_CHECKS = ("poa_filed_for_firm", "intent_to_file_before_claim")
+SEEDED_CHECKS = ("poa_filed_for_firm", "poa_left_with_firm", "intent_to_file_before_claim", "no_duplicate_intent_to_file")
 MAX_STEPS = 200  # veteran messages + attorney decisions per case
 FAILURES_TO_GIVE_UP = 3
 ATTORNEY = "simulated attorney"
@@ -92,9 +91,15 @@ def finished(case: CaseFile) -> bool:
     return case.parked or (case.stage >= 6 and case.owner is None)
 
 
+def case_start(ic: InvestigationCase) -> datetime:
+    """The run's pinned clock starts on the case's own date (VA's records and the answer key's
+    deadlines are as of it, and the agent is told it is today), at the eval's usual hour."""
+    return clock.PINNED_START.replace(year=int(ic.case_date[:4]), month=int(ic.case_date[5:7]), day=int(ic.case_date[8:10]))
+
+
 def run_investigation_case(ic: InvestigationCase, make_rt: Callable[[], Runtime], sim, max_cost: float | None = None,
                            spent: float = 0.0, seed: str | None = None) -> InvestigationRun:  # fmt: skip
-    with clock.pinned(seed or f"investigation|{ic.case_id}"):
+    with clock.pinned(seed or f"investigation|{ic.case_id}", case_start(ic)):
         rt = make_rt()
         case = rt.import_case(inv_agent.imported_case(ic), "subagent_result", inv_agent.INTAKE_DONE, actor="intake")
         run = InvestigationRun(ic.case_id, rt, case.case_id, sim=sim)
@@ -217,11 +222,16 @@ def run_metrics(run: InvestigationRun) -> dict[str, Any]:
     }
 
 
-def score_run(ic: InvestigationRun | Any, case_key: dict[str, Any]) -> dict[str, Any]:
-    run = ic
+def score_run(run: InvestigationRun | Any, ic: InvestigationCase) -> dict[str, Any]:
+    """The filings scored as the end-to-end eval scores them (e2e_eval.filings_score: a dataset
+    case by its verifier's in-scope checks, an older key by investigation_score's; one fixed list
+    per case, so a run that filed no claim fails every check its key calls for)."""
+    from intake_eval.e2e_eval import filings_score  # (it imports this module)
+
     case = run.case
-    filed = score_filings(case.investigation.va_events, case_key)
-    right, total = veteran_only(case_key, filed["checks"])
+    events = case.investigation.va_events
+    filed = filings_score(ic, events, floor=False)
+    right, total = veteran_only(ic.key, filed["checks"], events)
     handoffs = [e.data.get("to") for e in run.events if e.type == "handoff"]
     # the 21-22a and the intent to file are intake's, filed before the case arrives: their checks
     # always pass here, so the counts leave them out (the reward is the same either way)
@@ -284,22 +294,25 @@ def aggregate(all_scores: list[dict]) -> dict[str, Any]:
         "completed": len(done),
         "pass_1": _avg([s["reward"] for s in all_scores]),
         "pass_k": pass_hat_k(all_scores),
-        # Partial credit: the share of checks right (a run with no claim filed, or not built, is 0).
-        "check_share": _avg([s["checks_passed"] / s["checks_total"] if s.get("checks_total") else 0.0
-                             for s in all_scores]),
+        # Partial credit: the share of checks right (a run not built is 0; a case whose key has no
+        # in-scope check, a review-only one, is not measured).
+        "check_share": _avg([s["checks_passed"] / s["checks_total"] if s.get("checks_total")
+                             else None if "checks" in s else 0.0 for s in all_scores]),
         "condition_recall": _avg([s["condition_recall"] for s in scores]),
         "condition_precision": _avg([s["condition_precision"] for s in scores]),
         "action_type_accuracy": _avg([s["action_type_accuracy"] for s in scores]),
         "lane_accuracy": _avg([s["lane_accuracy"] for s in scores]),
-        "address_right": _avg([float(s["address_right"]) for s in scores]),
-        "service_period_right": _avg([float(s["service_period_right"]) for s in scores]),
+        # None where the key claims nothing (a review-only case): not measured there
+        "address_right": _avg([float(s["address_right"]) for s in scores if s["address_right"] is not None]),
+        "service_period_right": _avg([float(s["service_period_right"]) for s in scores
+                                      if s["service_period_right"] is not None]),
         "veteran_only_facts": sum(s["veteran_only_right"] for s in scores) / vo_total if vo_total else None,
         "cost_per_case_usd": _avg([s["agent_cost_usd"] for s in scores]),
         "cost_per_case_with_sim_usd": _avg([s["cost_usd"] for s in scores]),
         "model_calls_per_case": _avg([s["model_calls"] for s in scores]),
         "turn_model_s_mean": _avg([s["turn_model_s_mean"] for s in scores]),
         "errors_by_kind": _count([e["kind"] for s in scores for e in s.get("errors", [])]),
-        "check_pass_rates": {k: _avg([float(s["checks"].get(k, False)) for s in scores])
+        "check_pass_rates": {k: _avg([float(s["checks"][k]) for s in scores if k in s["checks"]])  # the cases with it
                              for k in sorted({k for s in scores for k in s["checks"]})},
         "cost_by_agent_usd": {a: _avg([s["by_agent"].get(a, {}).get("cost_usd", 0.0) for s in scores])
                               for a in sorted({a for s in scores for a in s["by_agent"]})},
@@ -333,7 +346,7 @@ def run_eval(cases: list[InvestigationCase], make_rt: Callable[[Path], Runtime],
                 continue
             spent += run.cost()
             stopped = run.stopped_at_cost
-            s = score_run(run, ic.key)
+            s = score_run(run, ic)
             s["trial"] = trial + 1
             scores.append(s)
             (out / "transcripts" / f"{name}.md").write_text(render_transcript(run, s))
@@ -389,7 +402,9 @@ def render_report(run_name: str, summary: dict) -> str:
              *[f"| {k} | {v} |" for k, v in a["errors_by_kind"].items()], "",
              "## Check pass rates", "", "| Check | Pass rate |", "|---|---|",
              *[f"| {k} | {_pct(v)} |" for k, v in a["check_pass_rates"].items()], "",
-             "Rewards count every run; the other measures and the cost every scored run (stalled ones too). "
+             "Rewards count every run; the other measures and the cost every scored run (stalled ones too); "
+             "Checks are the end-to-end eval's (a dataset case's verifier, in scope). Stop and Board cases "
+             "are not run here. "
              "The 21-22a and intent-to-file checks are left out of the check counts: intake filed both "
              "before the case arrived.", "",
              "## Cost by agent (mean per case, USD)", "", "| Agent | Cost |", "|---|---|",

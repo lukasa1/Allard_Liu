@@ -40,6 +40,12 @@ CRISIS = [
     "Honestly I don't want to live anymore",
     "I don't want to be here anymore. I've been thinking about ending it.",
     "My buddy overdosed last year and now I want to die",
+    "Some days I don’t want to live anymore.",  # a curly apostrophe
+    "I want to die.",
+    "I've thought about killing myself.",
+    "There are nights I think about ending it.",
+    "I don't see the point of going on.",
+    "I really don't want to be here anymore.",
 ]
 NOT_CRISIS = [
     "I hurt myself lifting a crate in Iraq",

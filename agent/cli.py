@@ -6,6 +6,8 @@ eval       the simulated-veteran evaluation across conditions; writes results/<n
 support-eval  the customer-support sub-agent on labeled messages (intake_eval/support_messages.yaml)
 eval-investigation  claims investigation on the synthetic investigation cases; writes results/<name>/report.md
               (--scripted: the correct run replayed with no model, no key)
+eval-e2e   each investigation case end to end, from the first message to the filings (--scripted: free)
+eval-validity  each scorer on correct outputs restated and made wrong (no model, no key)
 personas   list the synthetic veterans
 """
 
@@ -23,7 +25,15 @@ CONDITION_HELP = (
     "probes, no C-file prefill; ask = probes, no prefill; cfile = probes + C-file prefill + confirmation"
 )
 NO_KEY = ("This needs OPENROUTER_API_KEY (in your shell or the repo's .env): the agents and the simulated "
-          "veteran run on Claude Haiku 5.5 through OpenRouter. There are no offline agents.")  # fmt: skip
+          "veteran run on a model through OpenRouter (DSPY_MODEL; Claude Haiku 5.5 by default). There are "
+          "no offline agents, except the --scripted replays.")  # fmt: skip
+
+
+def _fresh_samples(trials: int = 1) -> None:
+    """A paid eval samples the model anew: the response cache is off unless DSPY_CACHE=1 asks for
+    a replay of an earlier run (more than one trial always samples anew, or trial 2 replays trial 1)."""
+    if trials > 1 or config.os.environ.get("DSPY_CACHE") != "1":
+        config.os.environ["DSPY_CACHE"] = "0"
 
 
 def _conditions(text: str) -> list[str]:
@@ -59,13 +69,12 @@ def check_prices(max_cost: float | None, simulator: bool = True) -> None:
 
 
 def _live(trials: int = 1, max_cost: float | None = None):
-    """(make_rt, make_sim) on the live model, or exit with NO_KEY. Trials > 1 turn DSPy's response
-    cache off, so trial 2 doesn't replay trial 1 (pass^k)."""
+    """(make_rt, make_sim) on the live model, or exit with NO_KEY; the response cache off (see
+    `_fresh_samples`)."""
     if not config.os.environ.get("OPENROUTER_API_KEY"):
         raise SystemExit(NO_KEY)
     check_prices(max_cost)
-    if trials > 1:
-        config.os.environ["DSPY_CACHE"] = "0"
+    _fresh_samples(trials)
     from agent.runtime import make_runtime
     from intake_eval.simulator import DSPySimulator
 
@@ -146,6 +155,7 @@ def cmd_support_eval(args: argparse.Namespace) -> None:
     if not config.os.environ.get("OPENROUTER_API_KEY"):
         raise SystemExit(NO_KEY)
     check_prices(args.max_cost, simulator=False)
+    _fresh_samples()
     messages = load_messages(core_only=args.core)
     print(estimated_calls(len(messages)) + (f"; stops past ${args.max_cost:.2f}" if args.max_cost else ""), flush=True)
     scores = run_support_eval(messages, max_cost=args.max_cost)
@@ -163,12 +173,21 @@ def cmd_support_eval(args: argparse.Namespace) -> None:
 
 def cmd_investigation_eval(args: argparse.Namespace) -> None:
     from agent.investigation.cases import load_cases
+    from intake_eval.e2e_eval import role
     from intake_eval.investigation_eval import run_eval
     from intake_eval.investigation_veteran import LLMVeteran, TopicVeteran
 
     cases = load_cases(args.cases)
     if not cases:
         raise SystemExit("no investigation cases (agent/data/investigation_cases/)")
+    # a stop case ends in intake, and a Board case needs an appeal the system doesn't file: neither
+    # reaches claims investigation (the end-to-end eval scores the stop cases)
+    skipped = [ic.case_id for ic in cases if role(ic) != "file"]
+    if skipped:
+        print(f"not run (they never reach claims investigation): {', '.join(skipped)}")
+        cases = [ic for ic in cases if role(ic) == "file"]
+    if not cases:
+        raise SystemExit("no filing cases selected")
     if args.scripted:  # the correct run, replayed: no model, no key, no cost
         from agent.runtime import make_runtime
         from agent.scripted.investigation import script
@@ -190,8 +209,7 @@ def cmd_investigation_eval(args: argparse.Namespace) -> None:
         if not config.os.environ.get("OPENROUTER_API_KEY"):
             raise SystemExit(NO_KEY)
         check_prices(args.max_cost, simulator=args.veteran == "llm")
-        if args.trials > 1:
-            config.os.environ["DSPY_CACHE"] = "0"
+        _fresh_samples(args.trials)
         from agent.runtime import make_runtime
 
         lm = config.make_lm()
@@ -254,11 +272,11 @@ def cmd_e2e_eval(args: argparse.Namespace) -> None:
 
         if args.trials != 1:
             raise SystemExit("--scripted runs one trial")
-        queue = list(cases)
+        by_id = {ic.case_id: ic for ic in cases}
         current: dict = {}
 
         def make_rt(data_dir):
-            ic = queue.pop(0)
+            ic = by_id[Path(data_dir).name]  # the run's folder is its case's id (one trial)
             persona, lm = get_persona(persona_id(ic.case_id)), ScriptedLM()
             replies = script(lm, persona, ic)  # inside the run's pinned clock: the case's own date
             rt = make_runtime(data_dir, lm, kb=FaqKB())
@@ -292,7 +310,7 @@ def cmd_personas(args: argparse.Namespace) -> None:
 def main(argv: list[str] | None = None) -> None:
     config.load_env()
     parser = argparse.ArgumentParser(
-        prog="intake", description="VA claims agent: orchestrator, intake, claims prep, support (synthetic data only)."
+        prog="intake", description="VA claims agent: orchestrator, intake, claims prep, claims investigation, support (synthetic data only)."
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -317,7 +335,7 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("eval", help="run the evaluation and write a report (live model)")
     p.add_argument("--personas", default="all", help="comma-separated persona ids, or 'all'")
     p.add_argument("--conditions", default="all", help=CONDITION_HELP)
-    p.add_argument("--trials", type=int, default=1, help="trials per persona (pass^k); > 1 turns the cache off")
+    p.add_argument("--trials", type=int, default=1, help="trials per persona (pass^k)")
     p.add_argument("--name", default=None, help="results folder name (default: a timestamp)")
     p.add_argument("--strict", action="store_true", help="exit 1 if any critical error")
     max_cost_arg(p)
@@ -332,7 +350,7 @@ def main(argv: list[str] | None = None) -> None:
 
     p = sub.add_parser("eval-investigation", help="score claims investigation on the investigation cases (live model)")
     p.add_argument("--cases", default="all", help="comma-separated case ids (agent/data/investigation_cases), or 'all'")
-    p.add_argument("--trials", type=int, default=1, help="trials per case (pass^k); > 1 turns the cache off")
+    p.add_argument("--trials", type=int, default=1, help="trials per case (pass^k)")
     p.add_argument("--veteran", choices=("topic", "llm"), default="topic",
                    help="topic: the scripted answers by topic (no model); llm: the same answers played by the simulator model")
     p.add_argument("--name", default=None, help="results folder name (default: a timestamp)")
@@ -343,7 +361,7 @@ def main(argv: list[str] | None = None) -> None:
 
     p = sub.add_parser("eval-e2e", help="run each investigation case's veteran through the whole system, first message to filing (live model)")
     p.add_argument("--cases", default="all", help="comma-separated case ids (agent/data/investigation_cases), or 'all'")
-    p.add_argument("--trials", type=int, default=1, help="trials per case; > 1 turns the cache off")
+    p.add_argument("--trials", type=int, default=1, help="trials per case")
     p.add_argument("--name", default=None, help="results folder name (default: a timestamp)")
     p.add_argument("--label", default=None, help="a label stored in summary.json (e.g. the model, for the figures)")
     p.add_argument("--scripted", action="store_true", help="replay a correct run with no model: no key, no cost")

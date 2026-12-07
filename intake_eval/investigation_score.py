@@ -233,3 +233,8 @@ def empty_metrics(key: dict[str, Any], lane_accuracy: float | None) -> dict[str,
     return {"condition_recall": 0.0 if due else None, "condition_precision": None, "conditions_expected": n,
             "conditions_matched": 0, "extra_conditions": 0, "action_type_accuracy": None, "lane_accuracy": lane_accuracy,
             "address_right": False if due else None, "service_period_right": False if due else None}  # fmt: skip
+
+
+def check_names(key: dict[str, Any]) -> list[str]:
+    """Every check the verifier makes for this key (it names them from the key once a claim is filed)."""
+    return list(score([{"seq": 1, "kind": "526", "accepted": True, "body": {}}], key)["checks"])

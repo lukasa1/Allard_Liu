@@ -8,6 +8,7 @@ support later sees the questions already answered.
 
 from __future__ import annotations
 
+import time
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, Field
@@ -30,13 +31,15 @@ class KbArgs(BaseModel):
 
 def kb_search(turn: Turn, args: KbArgs) -> dict:
     question, _ = redact_chat(args.question)
+    started = time.monotonic()
     result = turn.rt.kb(question)
+    latency = round(time.monotonic() - started, 3)
     if result.usage:  # the web-search QA's own model call: counted to the agent that searched
         tokens_in, tokens_out = result.usage.get("prompt_tokens", 0), result.usage.get("completion_tokens", 0)
         model = getattr(turn.rt.kb, "model", "")
         turn.rt.harness.traces.write(
             "lm", model=model, context_tokens=tokens_in, output_tokens=tokens_out, tool="kb_search",
-            cost=result.usage.get("cost", cost(model, tokens_in, tokens_out)),
+            cost=result.usage.get("cost", cost(model, tokens_in, tokens_out)), latency_s=latency,
         )  # fmt: skip
     answered = bool(result.text) and not result.handoff
     turn.rt.store.append_event(turn.case_id, "kb_search", {"question": question, "answered": answered,

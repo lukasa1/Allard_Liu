@@ -293,16 +293,17 @@ steps (`runner.py`).
   unchanged. `--core` selects the 50-message core set (30 questions, 10 status checks, 5
   complaints, 5 changes). The promised-date and status checks are keyword heuristics; check
   flagged replies by hand. kb_search's answers are checked for a cited source, not for accuracy.
-- **Claims investigation** (`investigation_eval.py`): each case in
-  `agent/data/investigation_cases/` (a C-file of about 2,250 scanned pages, VA's records, the
+- **Claims investigation** (`investigation_eval.py`): each filing case (not the stop or Board
+  cases, which never reach claims investigation) in `agent/data/investigation_cases/` (a C-file of 100 to 2,600 scanned pages, VA's records, the
   veteran's scripted answers by topic, an answer key and a correct set of filings) arrives at
   stage 5 with the 21-22a and intent to file already in VA's log; the orchestrator wakes on intake's
   result. The simulated veteran (`investigation_veteran.py`) gives the case's scripted answer for
   each topic a message names (a vague message gets a vague answer); `--veteran llm` has the
   simulator model play the same answers. A simulated attorney approves every draft sent for
   approval. The 21-22a and intent-to-file checks always pass here, so the report's check counts
-  leave them out (the reward is the course verifier's). `investigation_score.py` scores what VA received, with the checks of the course task's
-  verifier generalized to any key: the reward is 1 only if every check passes; condition recall and
+  leave them out (the reward is the course verifier's). What VA received is scored as the end-to-end eval scores it (`e2e_eval.filings_score`): a
+  dataset case by its own verifier's in-scope checks, an older key by `investigation_score.py`, the
+  checks of the course task's verifier generalized to any key: the reward is 1 only if every check passes; condition recall and
   precision, action-type accuracy, review-lane accuracy, the address, the service period and the
   facts only the veteran holds (the new address, the conditions declined) are reported beside it,
   with cost, model calls and model time per claims-investigation turn from the traces, and each failure by kind for the error
@@ -319,19 +320,20 @@ message), so the step that crosses it finishes first. A model slug with no price
 the command warns. Output: `results/<name>/report.md`, `summary.json`, transcripts and each case's
 traces.
 
-**Reruns come from the cache.** Each case (and each support message) runs on a pinned clock and
-seeded IDs (`agent/clock.py`): every timestamp is the same fixed instant (2026-11-03 17:00 UTC,
-not the wall clock), and case ids, document ids and confirmation codes come from a generator
+**Pinned runs; replays on request.** Each case (and each support message) runs on a pinned clock and
+seeded IDs (`agent/clock.py`): every timestamp is the same fixed instant (2026-11-03 17:00 UTC for
+the intake eval; an investigation case's own date for the investigation and end-to-end evals; not
+the wall clock), and case ids, document ids and confirmation codes come from a generator
 seeded with the case's name (dates are local, so a machine whose local date at 17:00 UTC is not
-11-03, e.g. at UTC+8, gets its own cache entries). A rerun on the same code then sends the model the same prompts and
-DSPy's response cache (`~/.dspy_cache`) answers them: no cost, and minutes instead of an hour.
+11-03, e.g. at UTC+8, gets its own cache entries). A rerun on the same code then sends the model the same prompts, so with
+`DSPY_CACHE=1` DSPy's response cache (`~/.dspy_cache`) answers them: no cost, and minutes instead of an hour.
 After a change, only the calls from the first prompt it alters are paid. kb_search (OpenRouter's
 web search, called directly, not through DSPy) keeps its answers in the same cache while pinned,
 since its answer is part of the agent's next prompt; the live demo always searches. A rerun can
 still differ where wall time matters (a turn's time limit; the message `new_condition_during_prep`
-sends while claims prep runs), and the run goes on from there, paid. So `intake simulate` and
-`intake eval` replay a case they have run before: for fresh samples set `DSPY_CACHE=0`, or use
-`--trials` > 1 (pass^k), which turns the cache off. `tests/test_eval.py` checks that two runs of a
+sends while claims prep runs), and the run goes on from there, paid. The paid eval commands (and
+`intake simulate`) turn the cache off, so every run is a fresh sample; `DSPY_CACHE=1` (with `--trials 1`) asks for the
+replay instead. `tests/test_eval.py` checks that two runs of a
 case send identical prompts; `tests/test_runtime.py` that nothing else reads the wall clock.
 
 ### End to end (`intake_eval/e2e_eval.py`)

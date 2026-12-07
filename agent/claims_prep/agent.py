@@ -381,8 +381,16 @@ def context(turn: Turn) -> str:
     case = turn.case
     prep = case.prep
     if prep.pulled:
+        cf, read = cfile(case), set(prep.pages_read)
+        # As pull_cfile shows it: a long file (thousands of scanned records) lists its typed
+        # documents and the ones read so far, and counts the rest; every turn's prompt carries it.
+        shown = cf.docs if len(cf.docs) <= INDEX_DOCS else [
+            d for d in cf.docs if d.type != "other" or set(d.page_numbers) & read]
         index = [f"{d.doc_id} {d.type} {d.subject!r} ({d.summary()['pages']})"
-                 + (" read" if set(d.page_numbers) <= set(prep.pages_read) else "") for d in cfile(case).docs]  # fmt: skip
+                 + (" read" if set(d.page_numbers) <= read else "") for d in shown]  # fmt: skip
+        if len(shown) < len(cf.docs):
+            index.append(f"(+{len(cf.docs) - len(shown)} more records typed 'other', none read yet: "
+                         "list_docs or search to find them)")
         docs = untrusted("C-file index", "\n".join(index))
     else:
         docs = "not pulled yet: call pull_cfile"

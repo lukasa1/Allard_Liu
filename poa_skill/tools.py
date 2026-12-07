@@ -13,7 +13,14 @@ clicks Sign in the host UI (PoaService.sign).
 
 from dataclasses import dataclass, field
 
-from poa_skill.service import EDITABLE, ESIGN_CONSENT, PoaService, WorkflowError, kind_of
+from poa_skill.service import (
+    EDITABLE,
+    ESIGN_CONSENT,
+    PoaService,
+    WorkflowError,
+    consent_value,
+    kind_of,
+)
 from poa_skill.vault import FIELDS
 
 _EDITABLE_DOC = ", ".join(sorted(EDITABLE))
@@ -174,8 +181,8 @@ def run_tool(svc: PoaService, name: str, args: dict) -> ToolOutcome:
         if name == "prepare_poa_21_22a":
             doc = svc.prepare(
                 {
-                    "authorize_7332_records": bool(args["authorize_7332_records"]),
-                    "authorize_address_change": bool(args["authorize_address_change"]),
+                    "authorize_7332_records": consent_value(args["authorize_7332_records"]),
+                    "authorize_address_change": consent_value(args["authorize_address_change"]),
                 }
             )
             return ToolOutcome(svc.describe(doc), [preview_card(svc, doc)])

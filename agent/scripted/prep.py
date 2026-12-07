@@ -26,10 +26,6 @@ def the_cfile(persona: str) -> vbms.CFile:
     return vbms.from_case(p.investigation_case, own) if p.investigation_case else vbms.pull(persona, own)
 
 
-def _page_with(doc: vbms.Document, word: str) -> int:
-    return next((n for n in doc.page_numbers if word in doc.page(n).lower()), doc.page_numbers[-1])
-
-
 def cite(doc: vbms.Document, last: bool = False) -> dict:
     return {"doc_id": doc.doc_id, "page": doc.page_numbers[-1] if last else doc.first_page}
 

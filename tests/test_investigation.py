@@ -343,7 +343,7 @@ def test_the_runner_drives_and_scores_the_scripted_oracle(tmp_path, lm, ic):
     script(lm, ic)
     run = run_investigation_case(ic, lambda: make_runtime(tmp_path, lm, kb=FaqKB()), TopicVeteran(ic))
     assert run.completed, run.error or run.stalled
-    s = score_run(run, ic.key)
+    s = score_run(run, ic)
     assert s["reward"] == 1 and s["orchestrator_handed_off"] and s["approvals"] == 1
     assert s["veteran_only_right"] == s["veteran_only_total"] >= 2  # the new address and a declined condition
     assert s["model_calls"] > 0 and s["by_agent"]["investigation"]["calls"] > 0

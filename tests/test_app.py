@@ -241,9 +241,11 @@ def scripted_demo(monkeypatch, tmp_path):
     cfg = c.get("/api/config").json()
     assert cfg["ready"] and cfg["scripted"]
     yield c, app_module.get_runtime  # Start case builds a new runtime: get it after each Start
-    app_module.get_runtime().wait_until_idle()
-    app_module._scripted_runtime.cache_clear()
-    clock.unpin()
+    try:
+        app_module.get_runtime().wait_until_idle()
+    finally:  # a failed turn must not leave the clock pinned for every later test
+        app_module._scripted_runtime.cache_clear()
+        clock.unpin()
 
 
 def _play_scripted(c, get_rt, signature_uri):

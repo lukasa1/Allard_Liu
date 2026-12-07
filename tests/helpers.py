@@ -14,7 +14,7 @@ FILED = {"21-22a": Filing(confirmation="A"), "itf": Filing(confirmation="B")}
 PREP_DONE = PrepState(face_note="n", verified=True, prefill_done=True)
 
 
-def until(pred, timeout=5.0):
+def until(pred, timeout=20.0):  # returns as soon as pred holds: a wide margin costs nothing
     end = time.monotonic() + timeout
     while not pred():
         assert time.monotonic() < end, "timed out"

@@ -4,7 +4,8 @@
   DSPY_SIM_MODEL    model for the simulated veteran in the eval (default: DSPY_MODEL)
   REASONING_EFFORT  low | medium | high | none (default low). Passed to LiteLLM as
                     `reasoning_effort` (OpenRouter may ignore it for some slugs).
-  DSPY_CACHE        "0" disables DSPy's response cache (use for repeated trials / pass^k)
+  DSPY_CACHE        "0" disables DSPy's response cache; the paid eval commands set it to "0"
+                    unless it is "1" (a free replay of an earlier run)
   QA_MODEL          OpenRouter model for kb_search (default anthropic/claude-haiku-5.5)
   QA_SEARCH_DOMAINS comma-separated domains web search is restricted to
   POA_DATA_DIR      where cases, traces, the vault and PDFs are kept (default .data)

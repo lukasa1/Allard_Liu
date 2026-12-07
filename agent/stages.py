@@ -112,7 +112,7 @@ def check_side(case: CaseFile, to: str | None, actor: str, reason: str | None = 
 
 
 def check_handoff(case: CaseFile, agent: str, running: set[str]) -> str | None:
-    """Guard for the orchestrator's run_intake / run_prep. `running`: agents with a live turn."""
+    """Guard for the orchestrator's hand-offs (intake, claims prep, investigation). `running`: agents with a live turn."""
     if case.parked:
         return f"the case is {case.side_state}"
     if case.owner:

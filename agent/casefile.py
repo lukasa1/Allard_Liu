@@ -82,7 +82,7 @@ class Filing(BaseModel):
 class PrepState(BaseModel):
     """Claims prep's working memory and output (agent/claims_prep). It is done when the face note
     is rendered, `verify` passed or the lines it couldn't cite were escalated, and prefill ran
-    (§2, stage 4). Recording a fact clears the face note, the verdict and prefill: both are built
+    (stage 4). Recording a fact clears the face note, the verdict and prefill: both are built
     from the current fact table."""
 
     pulled: bool = False  # pull_cfile ran
@@ -213,7 +213,7 @@ class CaseFile(BaseModel):
 
     def flags_to_decide(self) -> list[int]:
         """Indexes of the flags the orchestrator decides now: open ones, and held ones once claims
-        prep has handed back (held flags wait for prep's result, §3)."""
+        prep has handed back (held flags wait for prep's result)."""
         return [i for i, f in enumerate(self.flags)
                 if f.status == "open" or (f.status == "held" and self.owner != "claims_prep")]  # fmt: skip
 

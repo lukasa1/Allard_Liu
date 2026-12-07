@@ -3,7 +3,8 @@ carry one global page number.
 
 Two sources: `pull` builds a persona's small synthetic C-file from its facts (agent/cfile/synth.py);
 `from_case` serves an investigation case's scanned C-file (agent/investigation/cases.py: one record
-per page, thousands of pages), each page one document typed by its heading, so claims prep reads
+per page, thousands of pages), each page one document typed by its heading (pages that continue
+a rating decision or letter are merged into it), so claims prep reads
 the same file claims investigation does.
 
 `pull` builds the persona's synthetic C-file (agent/cfile/synth.py) and, once the firm's own

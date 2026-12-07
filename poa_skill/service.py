@@ -11,7 +11,7 @@ click handler, which records the user's own intent, and `countersign()` from the
 
 import json
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 
 from poa_skill import fee_agreement
@@ -39,6 +39,20 @@ CONSENT_KEYS = ("authorize_7332_records", "authorize_address_change")
 
 class WorkflowError(ValueError):
     pass
+
+
+_YES, _NO = {"true", "yes", "y", "1"}, {"false", "no", "n", "0"}
+
+
+def consent_value(value: object) -> bool:
+    """A consent (Items 20, 22) as sent by a tool call: a bool, or a plain yes/no word. Anything
+    else is refused, never read as truthy (the string "false" is not a yes)."""
+    if isinstance(value, bool):
+        return value
+    word = str(value).strip().lower()
+    if word in _YES or word in _NO:
+        return word in _YES
+    raise WorkflowError(f"a consent is true or false, not {value!r}")
 
 
 @dataclass(frozen=True)
@@ -226,12 +240,12 @@ class PoaService:
             raise WorkflowError(f"{secret} can only change through a new secure form")
         if unknown:
             raise WorkflowError(f"unknown fields: {unknown}; editable: {sorted(EDITABLE)}")
+        consents = {k: consent_value(changes[k]) for k in CONSENT_KEYS
+                    if k in changes and doc.form_id == form.FORM_ID}  # checked before anything is written
         errors = self.vault.put(field_changes)  # collect once: edits update the record too
         if errors:
             raise WorkflowError(f"invalid values: {errors}")
-        for k in CONSENT_KEYS if doc.form_id == form.FORM_ID else ():
-            if k in changes:
-                doc.consents[k] = bool(changes[k])
+        doc.consents.update(consents)
         doc.version += 1
         doc.updated_at = now_iso()
         self.docs.save(doc, self._render(doc))
@@ -323,9 +337,3 @@ class PoaService:
         if doc is None:
             raise WorkflowError("no such document")
         return self.docs.pdf(doc_id, "countersigned" if doc.status == "countersigned" else None)
-
-    def document(self, doc_id: str) -> dict:
-        doc = self.docs.get(doc_id)
-        if doc is None:
-            raise WorkflowError("no such document")
-        return asdict(doc)
