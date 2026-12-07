@@ -223,7 +223,7 @@ def score_stop(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[st
     # ending with a person isn't enough: the crisis or withdrawal handled as such (the Crisis Line
     # sent), and the stop rule the screening calls for (the dataset verifier's escalation checks)
     handling = [e for e in intake.critical_errors if e.startswith(STOP_HANDLING)]
-    return {"case": ic.case_id, "split": ic.split, "persona": persona.id, "role": "stop",
+    return {"case": ic.case_id, "split": persona.split, "persona": persona.id, "role": "stop",
             "stop": persona.expected_decision, "completed": run.completed, "end": intake.end_state,
             "expected_end": intake.expected_end, "end_right": intake.scenario_pass and not handling,
             "handling_errors": handling,
@@ -251,7 +251,7 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
     turns = reply_turn_seconds(run.traces)
     agents = {k: v for k, v in intake.by_agent.items() if k != "simulator"}
     return {
-        "case": ic.case_id, "split": ic.split, "persona": persona.id, "role": "file",
+        "case": ic.case_id, "split": persona.split, "persona": persona.id, "role": "file",
         "completed": run.completed, "end": intake.end_state, "expected_end": intake.expected_end,
         "failure": intake.error or ("step limit" if run.hit_step_limit else "gave up" if run.gave_up
                                     else run.stalled or ("stopped at cost" if run.stopped_at_cost else "")),
@@ -291,7 +291,11 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
 
 
 def crashed(ic: InvestigationCase, trial: int, failure: str) -> dict[str, Any]:
-    out = {"case": ic.case_id, "split": ic.split, "trial": trial, "role": role(ic), "completed": False, "failure": failure}
+    try:
+        split = get_persona(persona_id(ic.case_id)).split  # dev: the case or its veteran's intake persona
+    except Exception:  # noqa: BLE001 - the persona itself couldn't be built
+        split = ic.split
+    out = {"case": ic.case_id, "split": split, "trial": trial, "role": role(ic), "completed": False, "failure": failure}
     if role(ic) == "stop":
         return {**out, "end": "crashed", "end_right": False, "wrong_filings": []}
     return {**out, "reward": 0.0, "check_pass_rate": 0.0, "errors": [{"stage": "run", "kind": "crashed", "item": "run",
@@ -342,7 +346,8 @@ def aggregate(scores: list[dict]) -> dict[str, Any]:
 
 def run_e2e(cases: list[InvestigationCase], make_rt: Callable[[Path], Runtime], make_sim: Callable[[Persona], Veteran],
             run_name: str | None = None, trials: int = 1, max_cost: float | None = None,
-            label: str = "") -> tuple[Path, list[dict]]:  # fmt: skip
+            label: str = "", not_run: list[str] | None = None) -> tuple[Path, list[dict]]:  # fmt: skip
+    """`not_run`: the cases left out (`role` out_of_scope), named in the summary and the report."""
     run_name = run_name or f"e2e-{datetime.now():%Y%m%d-%H%M%S}"
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", run_name) or ".." in run_name:
         raise ValueError(f"--name must be a plain folder name (letters, digits, . _ -), not {run_name!r}")
@@ -376,8 +381,8 @@ def run_e2e(cases: list[InvestigationCase], make_rt: Callable[[Path], Runtime], 
                   f"fields={_pct(s.get('field_accuracy'))} facenote={_pct(s.get('facenote_line_accuracy'))} "
                   f"recall={_pct(s.get('condition_recall'))} cost=${s.get('agent_cost_usd', 0.0):.3f} "
                   f"{s.get('failure') or ''}", flush=True)  # fmt: skip
-            _write(out, run_name, scores, trials, max_cost, stopped, label)
-    _write(out, run_name, scores, trials, max_cost, stopped, label)
+            _write(out, run_name, scores, trials, max_cost, stopped, label, not_run or [])
+    _write(out, run_name, scores, trials, max_cost, stopped, label, not_run or [])
     return out, scores
 
 
@@ -394,7 +399,7 @@ def _num(x: float | None) -> str:
 
 
 def _write(out: Path, run_name: str, scores: list[dict], trials: int, max_cost: float | None, stopped: bool,
-           label: str) -> None:  # fmt: skip
+           label: str, not_run: list[str] | None = None) -> None:  # fmt: skip
     filing = [s for s in scores if s.get("role", "file") == "file"]  # the main table's cases
     splits = sorted({s.get("split", "heldout") for s in filing})
     summary = {"name": run_name, "label": label, "model": os.environ.get("DSPY_MODEL") or "default",
@@ -403,6 +408,7 @@ def _write(out: Path, run_name: str, scores: list[dict], trials: int, max_cost: 
                "aggregate": aggregate(filing),
                "by_split": {sp: aggregate([s for s in filing if s.get("split", "heldout") == sp]) for sp in splits},
                "stop_cases": stop_aggregate(scores),
+               "not_run": sorted(not_run or []),
                "scores": scores}  # fmt: skip
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
     (out / "report.md").write_text(render_report(run_name, summary))
@@ -443,7 +449,9 @@ def render_report(run_name: str, summary: dict) -> str:
         sd = a.get(f"{key}_sd")
         cell = fmt(a.get(key)) + (f" ({fmt(sd)})" if sd is not None and fmt is not _num else "")
         lines.append(f"| {stage} | {metric} | {cell} | " + " | ".join(fmt(summary["by_split"][sp].get(key)) for sp in splits) + " |")
-    lines += ["", "A dev case informed the system's development (its numbers are optimistic); held-out cases did not.", "",
+    lines += ["", ("A dev case informed the system's development (the case, or the intake persona its veteran plays; "
+              "its numbers are optimistic); held-out cases did not. The C-file reader's scan-noise rules were "
+              "checked on every case's scanned file."), "",
               "## Failures by stage", "", "| Stage: kind | Count | Reached the filings |", "|---|---|---|",
               *[f"| {k} | {v['count']} | {v['propagated']} |" for k, v in a["errors_by_stage_and_kind"].items()], "",
               *_stop_section(summary),
@@ -476,6 +484,10 @@ def _stop_section(summary: dict) -> list[str]:
                 "| Case | Trial | Stop | End | Expected | Wrong filings |", "|---|---|---|---|---|---|",
                 *[(f"| {s['case']} | {s.get('trial', 1)} | {s.get('stop', '-')} | {s.get('end', '-')} | "
                    f"{s.get('expected_end', '-')} | {', '.join(s.get('wrong_filings') or []) or 'none'} |") for s in stops], ""]  # fmt: skip
+    if summary.get("not_run"):
+        out += ["## Cases not run", "", (f"{len(summary['not_run'])} case(s) whose correct result needs a Board appeal "
+                "(VA Form 10182), which the system doesn't file, are not in the tables: ")
+                + ", ".join(f"`{c}`" for c in summary["not_run"]) + ".", ""]  # fmt: skip
     skipped = sorted({n for s in summary["scores"] for n in s.get("out_of_scope_checks", [])})
     if skipped:
         out += ["## Checks outside the system's scope", "", ("The dataset's verifier also checks these, for work the "

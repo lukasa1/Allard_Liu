@@ -232,7 +232,7 @@ def _decisions(ic: InvestigationCase, notes: list[str]) -> list[dict[str, Any]]:
         form = FORMS.get(str(claim.get("type", "")).lower(), "526EZ")
         number = re.escape(re.sub(r"\D", "", form))
         # the form the decision lists as received (not one it only tells him how to use)
-        named = [m for p in pages if (m := re.search(rf"(?<!\d){number}(ez)?(?!\d)[^.\n]{{0,20}}\breceived", p))]
+        named = [m for p in pages if (m := re.search(rf"(?<!\d){number}(ez)?(?!\d)[^.]{{0,120}}?\breceived", p))]
         # as the page names it: "21-526EZ", or an older claim's "21-526"
         form = (re.sub(r"\D", "", form) + ("EZ" if any(m.group(1) for m in named) else "")) if filed and named else None
         # its notification letter: one dated on or after it that names the decision's date
@@ -265,7 +265,7 @@ def _dd214_mos(ic: InvestigationCase, notes: list[str]) -> list[str]:
         if not m:
             notes.append(f"no primary specialty read on the DD-214 {d.doc_id}: the MOS is not scored")
             continue
-        out.append(re.sub(r"[^\w .,'&()/#-]+", "", m.group(1)).strip().upper())
+        out.append(re.sub(r"[^\w .,'&()/#-]+", "", m.group(1)).strip(" .,'-").upper())  # a scan's stray marks aside
     return list(dict.fromkeys(out))
 
 
@@ -403,6 +403,18 @@ def _keyed_dates(sp, keyed: list[dict[str, Any]]):
     return sp.model_copy(update={"start": _ym(k["activeDutyBeginDate"]), "end": _ym(k["activeDutyEndDate"])})
 
 
+def _split(ic: InvestigationCase) -> str:
+    """dev when the system was developed against the case (its folder's `split` file) or against its
+    veteran: an intake persona of the same id this repo's intake was developed on
+    (agent/data/personas/, `split: dev`). A dataset's own split marks are not this system's."""
+    from agent.personas import PERSONAS_DIR
+
+    own = PERSONAS_DIR / f"{ic.case_id}.yaml"
+    if ic.split == "dev" or (own.exists() and load_persona(own).split == "dev"):
+        return "dev"
+    return ic.split
+
+
 def persona_from_file(ic: InvestigationCase, path: Path) -> Persona:
     """A case that ships its persona file (agent/personas.py's format, the file the case was
     generated from): the veteran is that persona (record, stories, behaviours, the decision a correct
@@ -423,7 +435,7 @@ def persona_from_file(ic: InvestigationCase, path: Path) -> Persona:
         # the face note prints each DD-214's specialty as it reads (code and title), which the
         # veteran's own words for his MOS may shorten
         key = {**cfile_key(ic, notes), "mos": _dd214_mos(ic, notes)}
-    return replace(base, id=persona_id(ic.case_id), split=ic.split, cfile=key,
+    return replace(base, id=persona_id(ic.case_id), split=_split(ic), cfile=key,
                    answers=_answers(ic.va.get("veteran_sim") or {}), investigation_case=ic.case_id)  # fmt: skip
 
 

@@ -21,6 +21,7 @@ that filed nothing still has every check, failed.
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 from typing import Any
@@ -193,8 +194,9 @@ def _memo(key, accepted, check) -> None:
 
 
 def oracle_events(oracle: dict[str, Any]) -> list[dict[str, Any]]:
-    """The reference solution's filings as the sandbox logs them."""
-    return [{"seq": n, "kind": e["kind"], "accepted": True, "body": e["body"]} for n, e in enumerate(oracle.get("events", []), 1)]
+    """The reference solution's filings as the sandbox logs them (copies: the case's oracle stays as it is)."""
+    return [{"seq": n, "kind": e["kind"], "accepted": True, "body": copy.deepcopy(e["body"])}
+            for n, e in enumerate(oracle.get("events", []), 1)]  # fmt: skip
 
 
 def case_checks(key: dict[str, Any], oracle: dict[str, Any]) -> dict[str, str]:
@@ -218,7 +220,8 @@ def floor(key: dict[str, Any], oracle: dict[str, Any]) -> float | None:
     names = case_checks(key, oracle)
     if not names:
         return None
-    events = [{"seq": 1, "kind": "2122", "accepted": True, "body": {"poaCode": key["poa_code"]}},
-              {"seq": 2, "kind": "0966", "accepted": True, "body": {"type": "compensation"}}]
+    events = [{"seq": 1, "kind": "2122", "accepted": True, "body": {"poaCode": key["poa_code"]}}]
+    if (key.get("claim") or {}).get("itf", "required") == "required":  # none when VA already holds an active one
+        events.append({"seq": 2, "kind": "0966", "accepted": True, "body": {"type": "compensation"}})
     graded = grade(events, key)
     return sum(graded.get(n, (False, ""))[0] for n in names) / len(names)

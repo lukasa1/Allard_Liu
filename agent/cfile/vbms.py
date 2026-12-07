@@ -114,11 +114,16 @@ _SENTENCE_END = re.compile(r"[.!?:;)\"']\s*$")
 
 def continues(text: str, before: Document | None) -> bool:
     """Does the page `text` continue the record `before` (the one the page before it is part of)?"""
-    # a form number in its first lines is no title here: VA's appeal notice names the forms (20-0996, ...)
-    if before is None or before.type not in RUNS_ON or titled(text) not in (None, *FORM_TITLES):
+    if before is None or before.type not in RUNS_ON:
         return False
-    broke_off = not _SENTENCE_END.search(before.pages[-1].rstrip())
-    return broke_off or bool(_APPEAL_RIGHTS.match(text.strip()))
+    notice = bool(_APPEAL_RIGHTS.match(text.strip()))
+    broke_off = not _SENTENCE_END.search(re.sub(r"[\s,~`^*_|-]+$", "", before.pages[-1]))  # a scan's stray marks aside
+    mid_sentence = broke_off and text.strip()[:1].islower()  # "request a higher-level review (VA Form 20-0996) ..."
+    own = titled(text)
+    # a form number in the notice's first lines is no title of its own: the notice names the forms
+    if own is not None and not ((notice or mid_sentence) and own in FORM_TITLES):
+        return False
+    return notice or broke_off
 
 
 def case_docs(ic) -> tuple[Document, ...]:

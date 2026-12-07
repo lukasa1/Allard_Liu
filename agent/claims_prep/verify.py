@@ -71,15 +71,15 @@ LABEL_PHRASES = ("date of birth", "primary specialty", "specialty", "branch", "c
 _LABEL_WORDS = [tuple(p.split()) for p in LABEL_PHRASES]
 
 
-# A scan reads a letter as the digit it looks like ("0PERATOR", "PERI0D", "8ADGE", "5TREET"). In a
+# A scan reads a letter as the digit it looks like ("0RDER", "PERI0D", "8OARD", "5ERVICE"). In a
 # word of letters and such digits only, with at least three letters (so a code like "88M", "A1Q" or
 # "E04" stays as it is, and a number run into a word, "10percent", too), each digit is read back as
-# its letter ("THI5" is "THIS").
+# its letter ("FR0M" is "FROM").
 _DIGIT_LETTER = str.maketrans({"0": "o", "1": "l", "5": "s", "8": "b"})
 _MISREAD_WORD = re.compile(r"(?<![a-z0-9])(?![0158]{2})(?=[a-z0158]*[0158])(?=(?:[0158]*[a-z]){3})[a-z0158]+(?![a-z0-9])")
 
 
-# A scan splits a word ("PRIMARY SPE CIALTY", "HONOR ABLE"): two neighbouring words that make one of
+# A scan splits a word ("SEPAR ATION", "CHARAC TER"): two neighbouring words that make one of
 # the label words (up to OCR look-alikes), six letters or more, are read as it.
 _SPLIT_WORDS = {ocr_fold(w): w for p in LABEL_PHRASES for w in p.split() if len(w) >= 6}
 
@@ -161,7 +161,7 @@ def _has_month(page: str, ym: str, label: str = "") -> bool:
 # The labels a value must follow (a DOB is not just any date on the DD-214). `[^:\d]{0,40}:?\s*`
 # skips the rest of the label: "date entered active duty this period (yyyymmdd): 20040601".
 def _label(*names: str) -> str:
-    """A label's words may run together on a scan ("DATE OFBIRTH")."""
+    """A label's words may run together on a scan ("DATE OFSEPARATION")."""
     return rf"(?:{'|'.join(n.replace(' ', r'\s*') for n in names)})[^:\d]{{0,40}}:?\s*"
 
 
@@ -176,16 +176,17 @@ _DECIDED = re.compile(rf"service connection for (.+?) is {_OUTCOME.pattern}")
 _NEXT = r"(?=\s+\d{1,2}[a-z]?\.\s|\s+(?:type of|date|revocation|veteran)\b|\s*$)"
 
 
-# What a scan confuses in a value: a letter and the digit it looks like (O/0, l/I/1, S/5, B/8), "rn"
-# and "m", "vv" and "w". Two letters are not confused (a value's 11B is not 11H, Allen is not Ellen),
-# unlike the label words verify repairs against a known vocabulary (`repair`).
+# What a scan confuses in a value: a letter and the digit it looks like (O/0, l/I/1, S/5, B/8, with l
+# and I one stroke, so taken as one), "rn" and "m", "vv" and "w". No other two letters are confused (a
+# value's 11B is not 11H, Allen is not Ellen), unlike the label words verify repairs against a known
+# vocabulary (`repair`).
 VALUE_LOOKALIKES = [set("o0"), set("li1"), set("s5"), set("b8")]
 
 
 def ocr_literal(value: str) -> str:
     """A regex for `value` (normalized) as a scan may show it: a letter as the digit it looks like
     and back ("0perator" for "operator", "rn" for "m"), with a space optional (a scan runs words
-    together: "andbranch") and one between letters allowed (it splits one: "opera tor")."""
+    together: "ofservice") and one between letters allowed (it splits one: "opera tor")."""
     out = []
     for i, ch in enumerate(value):
         cls = next((c for c in VALUE_LOOKALIKES if ch in c), None)
@@ -210,7 +211,7 @@ def _field_is(page: str, label: str, value: str) -> bool:
     # a DD-214's item 11 may add the time in the specialty after the title ("- 7 yrs 9 mos")
     tail = r"(?:\s+-\s+\d+\s+yrs?\b[^:;/]*?)?"
     head = rf"{label}(?:[^:]{{0,20}}:|\b[ \t]*)\s*"  # with a colon or, on a scanned form, without
-    junk = r"(?:\s*[^\w\s;/:]{1,2})?"  # a scan's stray marks after the value ("OPERATOR '", "MATE ~")
+    junk = r"(?:\s*[^\w\s;/:]{1,2})?"  # a scan's stray marks after the value ("CLERK '", "CLERK ~")
     return re.search(rf"{head}(?:[^:;/]*{sep})*{ocr_literal(value)}{tail}{junk}(?:{sep}|[.,;]?{_NEXT})", page) is not None
 
 
@@ -221,7 +222,7 @@ def mentions(page: str, condition: str) -> list[int]:
     """Where the page names the condition (its canonical name or a synonym), as end offsets."""
     canon = normalize_condition(condition)
     phrases = {canon, condition.lower(), *(p for p in SYNONYMS.get(canon, []) if len(p) > 3)}
-    # a scan may run the name into the word before it ("service connection forright ankle")
+    # a scan may run the name into the word before it ("service connection forleft wrist")
     return [m.end() for p in phrases for m in re.finditer(rf"{_GLUED}{re.escape(p)}(?![a-z])", page)]
 
 
@@ -250,7 +251,7 @@ def _outcome_after(page: str, at: int, window: int = 40) -> str | None:
 def discharges(page: str) -> set[str]:
     """The characters of discharge a page states; a longer phrase hides the shorter one inside it
     ("other than honorable" is not also "honorable")."""
-    # a scan may split or join the words ("HONOR ABLE", "OTHERTHAN HONORABLE"): compared without spaces
+    # a scan may split or join the words ("HONOR ABLE", "UNDERHONORABLE CONDITIONS"): compared without spaces
     text, found = re.sub(r"\s+", "", page.upper()), set()
     for phrase, code in _DISCHARGES:
         if (bare := phrase.replace(" ", "")) in text:
@@ -263,7 +264,7 @@ def _month_re(ym: str) -> str:
     return "(?:" + "|".join(rf"(?<![\d/]){re.escape(f)}{_day_after(f)}(?![\d/])" for f in month_forms(ym)) + ")"
 
 
-_ENTERED = re.compile(r"\bentered\s*(?:active\s*duty|ad)(?:\b|this)")  # a scan may run "AD THIS" together
+_ENTERED = re.compile(r"\bentered\s*(?:active\s*duty|ad)(?:\b|this)")  # a scan may run the label's words together
 BRANCH_ABBREVIATIONS = {"army": ["usa"], "navy": ["usn"], "air force": ["usaf"], "marine corps": ["usmc"],
                         "coast guard": ["uscg"], "space force": ["ussf"]}  # fmt: skip
 _COMPONENT = r"active(?: duty)?|reserves?|(?:national )?guard"
@@ -298,9 +299,9 @@ def _period_gaps(page: str, branch: str, component: str, start: str, end: str | 
     (a component it names, "Navy Reserve from ...", must be the fact's)."""
     b = re.escape(branch.lower())
     if _ENTERED.search(page):  # a DD-214: its labeled fields
-        # the branch field may give the service's abbreviation ("USCG/USCG", "USMC/USMCR")
+        # the branch field may give the service's abbreviation ("USN/USNR", "USMC/USMCR")
         b = "(?:" + "|".join(ocr_literal(x) for x in [branch.lower(), *BRANCH_ABBREVIATIONS.get(branch.lower(), [])]) + ")"
-        # "branch" may run on from the label's "and" ("COMPONENT ANDBRANCH  ARMY/RA")
+        # "branch" may run on from the label's "and" ("COMPONENT ANDBRANCH")
         field = re.search(rf"branch\b[^:\w]{{0,5}}:?\s*(?:u\.?s\.?\s+)?{b}\b(.*?){_NEXT}", page)
         out = [] if field else [f"{branch} as the branch"]
         # a DD-214 releases from active duty: a branch field with no component reads as active

@@ -29,7 +29,10 @@ FILING = [c for c in SHIPPED if role(load_case(c)) == "file"]
 def test_a_shipped_persona_is_the_case_veteran_with_the_face_note_key_from_the_c_file(cid):
     ic, p = load_case(cid), get_persona(f"e2e-{cid}")
     source = yaml.safe_load((CASES_DIR / cid / PERSONA_FILE).read_text())
-    assert p.investigation_case == cid and p.split == ic.split
+    assert p.investigation_case == cid
+    # dev when the case or the intake persona its veteran plays was developed against
+    own = __import__("agent.personas", fromlist=["PERSONAS_DIR"]).PERSONAS_DIR / f"{cid}.yaml"
+    assert p.split == ("dev" if ic.split == "dev" or (own.exists() and load_persona(own).split == "dev") else "heldout")
     assert p.truth.first_name == load_persona(CASES_DIR / cid / PERSONA_FILE).truth.first_name
     assert p.expected_decision == (source.get("expected") or {}).get("decision", "eligible")
     assert p.answers and "fallback" not in p.answers
@@ -199,7 +202,7 @@ def test_a_bilateral_condition_may_be_one_entry_or_one_per_side():
     cid = next(c for c in FILING if any(s.get("max_entries", 1) > 1 for s in load_case(c).key["primaries"].values()))
     ic = load_case(cid)
     spec = next(s for s in ic.key["primaries"].values() if s.get("max_entries", 1) > 1)
-    events = oracle_events(ic.oracle)
+    events = copy.deepcopy(oracle_events(ic.oracle))  # the cached case's oracle stays as it is
     claim = next(e for e in events if e["kind"] == "526")["body"]["disabilities"]
     entry = next(x for x in claim if x.get("classificationCode") in spec["codes"])
     claim.append({**copy.deepcopy(entry), "name": entry["name"] + " (other side)"})

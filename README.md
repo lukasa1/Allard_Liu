@@ -131,8 +131,11 @@ not a veteran, a non-honorable discharge, rated 100 percent) is scored on where 
 anything filed that shouldn't have been. Each failure is tagged with the stage it started in and
 whether it reached the filings.
 
-`--scripted` replays a correct run of every case with no model: each filing case scores 100% on
-every row, and each stop case ends where it should with nothing filed. The report is in
+`--scripted` replays a correct run of every case with no model: each filing case passes every
+in-scope check with a 100% intake record and face note, and each stop case ends where it should
+with nothing filed. The script plays the filings' path only: it doesn't play a veteran's question
+in mid-intake, an address corrected at the preview or a condition raised while claims prep runs, so
+those cases show the critical error a run that skips them would get. The report is in
 `results/e2e-scripted/report.md`.
 
 # Part 2: live runs (needs an OpenRouter key)

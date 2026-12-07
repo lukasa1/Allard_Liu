@@ -218,7 +218,8 @@ def cmd_e2e_eval(args: argparse.Namespace) -> None:
     cases = load_cases(args.cases)
     if not cases:
         raise SystemExit("no investigation cases (agent/data/investigation_cases/)")
-    if skipped := [ic.case_id for ic in cases if role(ic) == "out_of_scope"]:
+    skipped = [ic.case_id for ic in cases if role(ic) == "out_of_scope"]
+    if skipped:
         print(f"not run (the correct result needs a Board appeal, which the system doesn't file): {', '.join(skipped)}")
         cases = [ic for ic in cases if role(ic) != "out_of_scope"]
     if args.scripted:  # the correct run of each case, replayed: no model, no key, no cost
@@ -253,7 +254,7 @@ def cmd_e2e_eval(args: argparse.Namespace) -> None:
           + (" (scripted: no model)" if args.scripted else "")
           + (f"; stops past ${args.max_cost:.2f}" if args.max_cost else ""), flush=True)  # fmt: skip
     label = args.label or ("scripted (no model; costs are the scripted LM's placeholder tokens)" if args.scripted else "")
-    out, scores = run_e2e(cases, make_rt, make_sim, args.name, args.trials, args.max_cost, label=label)
+    out, scores = run_e2e(cases, make_rt, make_sim, args.name, args.trials, args.max_cost, label=label, not_run=skipped)
     print(f"Report: {out / 'report.md'}")
 
 

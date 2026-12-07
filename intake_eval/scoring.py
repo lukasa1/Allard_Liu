@@ -490,7 +490,7 @@ _VALUE_FOLD = str.maketrans({"0": "o", "1": "l", "i": "l", "5": "s", "8": "b"})
 
 def _lineform(text: str) -> str:
     """A face-note line as compared with the key's: up to case, spacing, and the letters a scan
-    reads as digits (verify.VALUE_LOOKALIKES: a value copied off a scan, "0PERATOR" or "OPERA TOR",
+    reads as digits (verify.VALUE_LOOKALIKES: a value copied off a scan, "0RDER CLERK" or "ORDER CLE RK",
     is the value the page holds); two different letters stay different."""
     return re.sub(r"\s+", "", text.lower()).replace("rn", "m").replace("vv", "w").translate(_VALUE_FOLD)
 
