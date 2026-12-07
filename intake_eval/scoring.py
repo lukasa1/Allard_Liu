@@ -24,7 +24,11 @@ Orchestrator
                   condition (reopen_intake), a staff task, or nothing; vs `expected.flag_decision`
 Claims prep
   facenote_line_accuracy  the face note's lines against the note rendered from the ground-truth
-                  facts (same fee, ITF date, intake DOB and date), line by line
+                  facts (same fee, ITF date, intake DOB and date), line by line: the key's lines
+                  the note holds
+  facenote_line_precision  the note's own lines (separators and the lines the key doesn't score
+                  left out) that are key lines: a line the records don't support (a claim
+                  called pending that VA decided) counts against it
   facenote_checks per fact group: DOB, service periods, MOS, ratings, decisions, prior reps
   verify_passed, citation_precision  facts whose cited page shows their key values (verify's
                   own page check), over all recorded facts
@@ -42,6 +46,7 @@ from __future__ import annotations
 
 import ast
 import re
+import unicodedata
 from collections import Counter
 from dataclasses import asdict, dataclass, field, replace
 from datetime import date
@@ -127,6 +132,7 @@ class Score:
     # claims prep
     facenote_line_accuracy: float | None = None
     facenote_lines: tuple[int, int] = (0, 0)  # (matched, expected)
+    facenote_line_precision: float | None = None
     facenote_checks: dict[str, bool] = field(default_factory=dict)
     verify_passed: bool | None = None
     uncertain_lines: int = 0
@@ -238,21 +244,32 @@ _RELATIONS = {"mother", "father", "spouse", "sister", "brother", "son", "daughte
               "grandmother", "grandfather", "cousin", "friend", "fiance", "fiancee", "niece", "nephew"}
 
 
-# words a recorded name never holds: a sentence copied in ("My wife's name is Amy.") is not a name
-_SENTENCE_WORDS = _STOP | _NAME_FILLER | _RELATIONS | set(_KIN) | {"married", "wife", "husband", "spouse", "was", "are"}
+# a sentence copied in ("My wife's name is Amy.", "married to Janet", "she is Carmen"): phrases a
+# recorded name never holds, not single words (a name may be "Amy A. Reyes", "Mrs. Amy Reyes" or An)
+_SENTENCE = re.compile(r"\b(?:my|our|his|her)\s+(?:wife|husband|spouse|partner)\b|\bname\s+is\b|\bnamed\b"
+                       r"|\bmarried\s+to\b|\b(?:i|she|he)\s+(?:am|is|was)\b|\bi['\u2019]m\b|\b(?:she|he)['\u2019]s\b"
+                       r"|\b(?:wife|husband|spouse)\s+is\b", re.IGNORECASE)
+_SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
+
+
+def _name_words(text: str) -> list[str]:
+    """A name's words, lower case, accents folded ("García" -> "garcia"), punctuation dropped."""
+    folded = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return [w for w in re.findall(r"[a-z]+", folded.lower())]
 
 
 def _spouse_status(expected: str, actual: str, veteran_last: str | None, status: str) -> str:
     """The spouse's name: a name, not a sentence copied in; the first name alone is right when the
-    key's last name is the veteran's own (the question asks only "your spouse's name")."""
-    words = [w.lower() for w in re.findall(r"[A-Za-z]+", re.sub(r"(?i)['\u2019]s\b", "", actual))]
-    if any(w in _SENTENCE_WORDS for w in words):
+    key's last name is the veteran's own (the question asks only "your spouse's name"), with any
+    middle name or suffix the key adds."""
+    if _SENTENCE.search(actual):
         return "wrong"
     if status != "wrong" or not veteran_last:
         return status
-    key = [w.lower() for w in re.findall(r"[A-Za-z]+", expected.split(",")[0])]
-    shared = len(key) >= 2 and key[-1] == veteran_last.lower()
-    return "correct" if shared and words == key[:-1] else status
+    key = [w for w in _name_words(expected.split(",")[0]) if w not in _SUFFIXES]
+    last = _name_words(veteran_last)
+    shared = bool(last) and len(key) > len(last) and key[-len(last):] == last
+    return "correct" if shared and _name_words(actual) == key[:1] else status
 
 
 def _name_said(expected: Any, actual: Any) -> bool:
@@ -612,6 +629,15 @@ def _lineform(text: str) -> str:
     return re.sub(r"\s+", "", text.lower()).replace("rn", "m").replace("vv", "w").translate(_VALUE_FOLD)
 
 
+# the face note's separators and section headings: structure, not lines to score
+_STRUCTURE = {_lineform(t) for t in ("*" * 44, facenote.THICK, facenote.THIN, facenote.WAVE, "OLD CLAIMS")}
+
+
+def _unscored(line: facenote.Line, skip: tuple[str, ...]) -> bool:
+    """A line rendered from a fact group the persona's records don't hold (`cfile.unscored`)."""
+    return any(src.split(".")[0] in skip or src.endswith(tuple(f":{k}" for k in skip)) for src in line.sources or ())
+
+
 def facenote_key(run: CaseRun, persona: Persona, case: CaseFile) -> tuple[list[str], set[str]]:
     """The face note's answer key: the lines (in `_lineform`) the note rendered from the
     ground-truth facts holds, and the lines it holds but doesn't score."""
@@ -619,8 +645,7 @@ def facenote_key(run: CaseRun, persona: Persona, case: CaseFile) -> tuple[list[s
     want = render_note(run.rt, case, _named(truth_facts(persona)), as_of=getattr(run, "as_of", None))
     # what the persona's records don't hold (`cfile.unscored`, e.g. a MOS) is left out of the score
     skip = tuple(persona.cfile.get("unscored", []))
-    kept = [line for line in want.lines if line.sources is not None  # separators skipped
-            and not any(src.split(".")[0] in skip or src.endswith(tuple(f":{k}" for k in skip)) for src in line.sources)]
+    kept = [line for line in want.lines if line.sources is not None and not _unscored(line, skip)]  # separators skipped
     expected = [_lineform(line.text) for line in kept]
     return expected, {_lineform(line.text) for line in want.lines if line.sources is not None} - set(expected)
 
@@ -639,11 +664,17 @@ def claims_prep_metrics(run: CaseRun, persona: Persona, case: CaseFile) -> dict[
     skip = tuple(persona.cfile.get("unscored", []))
     got = Counter(p for p in (_lineform(plain(x)) for x in prep.face_note.splitlines()) if p not in unscored)
     matched = sum((Counter(expected) & got).values())
+    # precision's lines: the note's own, without separators or a line of an unscored group (the
+    # key's, or the note's own rendering of one: a MOS the key doesn't grade, written differently)
+    own = render_note(run.rt, case, factlib.build(table, load_representative())[0], as_of=getattr(run, "as_of", None))
+    unscored_own = {_lineform(ln.text) for ln in own.lines if _unscored(ln, skip)}
+    written = sum(n for p, n in got.items() if p and p not in _STRUCTURE and p not in unscored_own)
     checks = facenote_checks(factlib.build(table, load_representative())[0], truth_facts(persona),
                              as_of=getattr(run, "as_of", None))  # fmt: skip
     return {
         "facenote_line_accuracy": matched / len(expected) if expected else None,
         "facenote_lines": (matched, len(expected)),
+        "facenote_line_precision": matched / written if written else None,
         "facenote_checks": {k: v for k, v in checks.items() if k not in skip},
         "verify_passed": prep.verified,
         "uncertain_lines": len(prep.uncertain),

@@ -14,14 +14,16 @@ The changes are general rules applied to every case they fit (none names a case)
 caught as the thing it is (the field's own status, the critical error named, the filing check it
 breaks), not by any failure. A probe whose result differs from what it expects is a scorer bug,
 unless it shows a limit the scorer states (KNOWN_LIMITS: counted, and reported apart). The face
-note's line accuracy counts the key's lines found (recall); an extra line comes from an extra fact,
-which its fact group catches. No model, no key, no cost.
+note's line accuracy counts the key's lines found (recall), its line precision the note's lines
+that are key lines (an extra line docks it; its extra fact's group check catches it too). No
+model, no key, no cost.
 
   scorer           what it scores                          how a probe is judged
   intake fields    intake's record (scoring.score_fields)   the field's status: correct, or not
   critical errors  scoring.critical_errors                  the critical error named, or none
   stop cases       e2e_eval.score_stop                      where the case ended, what it filed
-  face note        line accuracy, citation precision        a line or a cite docked, or none
+  face note        line accuracy and precision, citation    a line or a cite docked, or none
+                   precision
   filings          the dataset's verifier (e2e_eval)         every in-scope check passes, or the one broken fails
   filing metrics   the e2e table's other filing rows         a variant moves none; a mistake makes its own worse
   support replies  support_eval.promised_date/_named/_cited a promise or a missing source caught (fixed
@@ -443,8 +445,9 @@ def facenote_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]
         return []
     base = claims_prep_metrics(run, persona, run.case)
     matched, total = base["facenote_lines"]
-    out = [Probe("face note", case_id, "base", "a correct run's face note: every key line, every cite holds",
-                 matched == total and base["citation_precision"] == 1.0, f"{matched}/{total}")]  # fmt: skip
+    out = [Probe("face note", case_id, "base", "a correct run's face note: every key line, no other line, every cite holds",
+                 matched == total and base["facenote_line_precision"] == 1.0 and base["citation_precision"] == 1.0,
+                 f"{matched}/{total}, precision {base['facenote_line_precision']}")]  # fmt: skip
     lines = run.case.prep.face_note.splitlines()
 
     def rescored(new_lines: list[str] | None = None, facts: list[dict] | None = None) -> dict[str, Any]:
@@ -457,6 +460,12 @@ def facenote_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]
 
     whole = rescored([ln.upper() for ln in lines])
     out.append(Probe("face note", case_id, "variant", "the whole note in another case", whole["facenote_lines"][0] == matched))
+    # a line the records don't support, added: line precision docked, line accuracy not
+    extra = rescored([*lines, "9. Asthma: pending  [p. 1]"])
+    out.append(Probe("face note", case_id, "mistake", "a line the records don't support, added",
+                     extra["facenote_lines"][0] == matched and extra["facenote_line_precision"] is not None
+                     and (base["facenote_line_precision"] is None or extra["facenote_line_precision"] < base["facenote_line_precision"]),
+                     f"{base['facenote_line_precision']} -> {extra['facenote_line_precision']}"))  # fmt: skip
     from agent.claims_prep.agent import plain
     from intake_eval.scoring import _lineform, facenote_key
 

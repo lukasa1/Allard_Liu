@@ -810,5 +810,15 @@ def test_spouse_name_first_name_alone_when_the_surname_is_the_veterans_and_never
     assert _spouse_status("Janet Reyes", "Janet", "Maddox", "wrong") == "wrong"
     # another first name, or a sentence copied in, is wrong
     assert _spouse_status("Janet Maddox", "Joan", "Maddox", "wrong") == "wrong"
-    for said in ("My wife's name is Amy.", "my wife is Carmen", "married to Janet", "Janet, my wife"):
-        assert _spouse_status("Amy Doyle", said, "Doyle", "correct") == "wrong"
+    for said in ("My wife's name is Amy.", "my wife is Carmen", "married to Janet", "Janet, my wife",
+                 "She's Amy Doyle", "her name is Amy Doyle"):
+        assert _spouse_status("Amy Doyle", said, "Doyle", "correct") == "wrong", said
+    # real names are never taken for a sentence: honorifics, initials, accents, short surnames, a label
+    for name in ("Mrs. Amy Reyes", "Amy A. Reyes", "Amy I. Reyes", "José García", "Inés Ortega", "Mai An",
+                 "Linh To", "Amy Reyes (wife)"):
+        assert _spouse_status(name, name, "Reyes", "correct") == "correct", name
+    # the first name alone, when the key adds a middle name or a suffix, or the surname has two words
+    assert _spouse_status("Amy Lynn Reyes", "Amy", "Reyes", "wrong") == "correct"
+    assert _spouse_status("Maria De La Cruz", "Maria", "De La Cruz", "wrong") == "correct"
+    assert _spouse_status("Inés Ortega", "Ines", "Ortega", "wrong") == "correct"
+    assert _spouse_status("Amy Chen", "Amy", "Reyes", "wrong") == "wrong"

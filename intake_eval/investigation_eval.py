@@ -353,7 +353,7 @@ def run_eval(cases: list[InvestigationCase], make_rt: Callable[[Path], Runtime],
             (out / "transcripts" / f"{name}.md").write_text(render_transcript(run, s))
             print(f"  {name:<28} reward={s['reward']:.0f} checks={s['checks_passed']}/{s['checks_total']} "
                   f"recall={_fmt(s['condition_recall'])} precision={_fmt(s['condition_precision'])} "
-                  f"lanes={_fmt(s['lane_recall'])} cost=${s['cost_usd']:.3f} {s['failure']}")  # fmt: skip
+                  f"lanes={_fmt(s['lane_recall'])}/{_fmt(s['lane_left_alone'])} cost=${s['cost_usd']:.3f} {s['failure']}")  # fmt: skip
             _write(out, run_name, scores, trials, max_cost, stopped, label)
     _write(out, run_name, scores, trials, max_cost, stopped, label)
     return out, scores
@@ -412,14 +412,14 @@ def render_report(run_name: str, summary: dict) -> str:
              "before the case arrived.", "",
              "## Cost by agent (mean per case, USD)", "", "| Agent | Cost |", "|---|---|",
              *[f"| {k} | {v:.4f} |" for k, v in a["cost_by_agent_usd"].items()], "",
-             "## Runs", "", "| Case | Trial | Reward | Checks | Recall | Precision | Lane recall | Cost | Failure |",
-             "|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
+             "## Runs", "", "| Case | Trial | Reward | Checks | Recall | Precision | Lane recall | Left alone | Cost | Failure |",
+             "|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
     for s in summary["scores"]:
         if "checks" not in s:
-            lines.append(f"| {s['case']} | - | 0 | - | - | - | - | - | {s['failure']} |")
+            lines.append(f"| {s['case']} | - | 0 | - | - | - | - | - | - | {s['failure']} |")
             continue
         lines.append(f"| {s['case']} | {s.get('trial', 1)} | {s['reward']:.0f} | {s['checks_passed']}/{s['checks_total']} | "
-                     f"{_pct(s['condition_recall'])} | {_pct(s['condition_precision'])} | {_pct(s['lane_recall'])} | "
+                     f"{_pct(s['condition_recall'])} | {_pct(s['condition_precision'])} | {_pct(s['lane_recall'])} | {_pct(s['lane_left_alone'])} | "
                      f"{s['cost_usd']:.3f} | {s['failure'] or '-'} |")  # fmt: skip
     return "\n".join(lines) + "\n"
 

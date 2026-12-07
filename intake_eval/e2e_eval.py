@@ -15,9 +15,11 @@ Scored per run, by the stage that produced it (the report's table, in pipeline o
   intake          field accuracy against the persona's record, critical errors (scoring.py); a run
                   that stopped early is scored on every field, those it never reached "unreached"
                   (not right, but no intake error: the stop is faulted where it happened)
-  face note       line accuracy against the note rendered from the case's records, citation
+  face note       line accuracy against the note rendered from the case's records (the key's
+                  lines it holds), line precision (its lines that are key lines), citation
                   precision (the lines' cited pages hold their facts)
-  investigation   condition recall and precision, action-type accuracy, review-lane accuracy,
+  investigation   condition recall and precision, action-type accuracy, review-lane recall and
+                  issues left unreviewed as due,
                   the facts only the veteran holds (investigation_score.py)
   overall         the check pass rate: the share of the course verifier's checks that pass on what
                   VA received (the 21-22a and the intent to file included, since intake files them
@@ -264,6 +266,7 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
         "poa_itf_right": all(filed["intake_checks"].values()),
         # claims prep
         "facenote_line_accuracy": intake.facenote_line_accuracy,
+        "facenote_line_precision": intake.facenote_line_precision,
         "facenote_lines": list(intake.facenote_lines),
         "citation_precision": intake.citation_precision,
         "verify_passed": intake.verify_passed,
@@ -325,7 +328,7 @@ def stop_aggregate(scores: list[dict]) -> dict[str, Any]:
             "agent_cost_usd": _avg([s.get("agent_cost_usd") for s in stops])}  # fmt: skip
 
 
-METRICS = ("field_accuracy", "facenote_line_accuracy", "citation_precision", "condition_recall", "condition_precision",
+METRICS = ("field_accuracy", "facenote_line_accuracy", "facenote_line_precision", "citation_precision", "condition_recall", "condition_precision",
            "action_type_accuracy", "lane_recall", "lane_left_alone", "check_pass_rate", "check_pass_rate_floor", "reward", "agent_cost_usd", "simulator_cost_usd",
            "model_calls", "reply_turn_s_mean")  # fmt: skip
 
@@ -456,6 +459,7 @@ ROWS = [
     ("", "Critical errors per case", "critical_errors_per_case", _num),
     ("", "21-22a and intent to file right", "poa_itf_right", _pct),
     ("Face note", "Line accuracy", "facenote_line_accuracy", _pct),
+    ("", "Line precision", "facenote_line_precision", _pct),
     ("", "Citation precision", "citation_precision", _pct),
     ("Claims investigation", "Condition recall", "condition_recall", _pct),
     ("", "Condition precision", "condition_precision", _pct),
@@ -480,7 +484,7 @@ def render_report(run_name: str, summary: dict) -> str:
              f"({a['completed']} completed); trials per case: {summary['trials']}. Each value is the mean over the "
              "runs; in brackets, the run-to-run standard deviation (each case's over its trials, averaged); "
              "[n=...] where a measure is on fewer runs: a crashed run has no intake, face-note or investigation "
-             "measures (one that never started, no cost either); condition precision and action type need a "
+             "measures (one that never started, no cost either); line precision needs a face note, condition precision and action type a "
              "526 filed, recall a key that claims something, review lane recall a key that puts issues up for review (the share filed in the key's lane), "
              "issues left unreviewed a key with issues it leaves alone (the share not put up for review)."
              + (" Stopped at --max-cost." if summary["stopped_at_cost"] else ""), ""]  # fmt: skip

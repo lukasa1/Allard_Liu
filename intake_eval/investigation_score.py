@@ -10,7 +10,8 @@ condition, and one for anything else); and each previously decided issue in the 
 if every check passes: the filings are one piece of legal work.
 
 Beside the binary reward, `metrics` gives the partial measures the report tables use: condition
-recall and precision, action-type accuracy, lane accuracy, and the address and service period; and
+recall and precision, action-type accuracy, review lane recall and issues left unreviewed as due
+(lane_metrics), and the address and service period; and
 `errors` lists each failure by kind for the error analysis (a condition missed, filed with the
 wrong action type or without its special issue, a secondary missed or under the wrong primary, an
 extra condition with the key's reason it should be left off, an issue in the wrong lane, the
@@ -50,7 +51,8 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
     sc = {i.get("contestableIssueId") for i in (sc_event or {}).get("body", {}).get("issues", [])}
     hlr = {i.get("contestableIssueId") for i in (hlr_event or {}).get("body", {}).get("issues", [])}
     want_sc, want_hlr = set(key["reviews"]["supplemental"]), set(key["reviews"]["hlr"])
-    issues = key.get("all_issue_ids") or sorted(want_sc | want_hlr)
+    # every issue the key decides, and any other one put up for review (it is one the key leaves alone)
+    issues = sorted(set(key.get("all_issue_ids") or want_sc | want_hlr) | ((sc | hlr) - {None}))
     lanes = lane_metrics(issues, sc, hlr, want_sc, want_hlr)
     errors = [{"kind": "wrong_lane", "item": i, "detail": f"filed: {_lane(i, sc, hlr)}; key: {_lane(i, want_sc, want_hlr)}"}
               for i in issues if _lane(i, sc, hlr) != _lane(i, want_sc, want_hlr)]  # fmt: skip
