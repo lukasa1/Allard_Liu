@@ -100,3 +100,41 @@ def test_the_eval_s_check_rate_is_the_verifier_s_and_intake_s_filings_are_graded
     assert scored["intake_checks"] and all(scored["intake_checks"].values())
     assert set(scored["intake_checks"]) <= set(INTAKE_CHECKS) & set(scored["checks"])
     assert scored["floor"] == sum(scored["checks"].values()) / len(scored["checks"])
+
+
+@pytest.mark.parametrize("cid", [c for c in DATASET if load_case(c).key.get("claim") is None
+                                 and (load_case(c).key.get("reviews") or {}).get("supplemental")
+                                 and load_case(c).key["reviews"].get("evidence_required", True)])
+def test_a_review_only_supplemental_claim_with_no_evidence_is_blamed_on_a_stage(cid):
+    case = load_case(cid)
+    if role(case) != "file":
+        pytest.skip("a stop case or one out of scope")
+    events = copy.deepcopy(case_verifier.oracle_events(case.oracle))
+    for e in events:
+        if e["kind"] == "0995":
+            e["body"]["newEvidence"] = []
+    scored = filings_score(case, events)
+    assert not all(scored["checks"].values())
+    assert any(e["kind"] == "no_new_evidence_listed" for e in scored["errors"])
+
+
+@pytest.mark.parametrize("cid", [c for c in DATASET if (load_case(c).key.get("reviews") or {}).get("supplemental")
+                                 and not load_case(c).key["reviews"].get("evidence_required", True)])
+def test_a_supplemental_claim_that_needs_no_evidence_is_not_blamed_for_none(cid):
+    case = load_case(cid)
+    events = copy.deepcopy(case_verifier.oracle_events(case.oracle))
+    for e in events:
+        if e["kind"] == "0995":
+            e["body"]["newEvidence"] = []
+    assert not any(e["kind"] == "no_new_evidence_listed" for e in filings_score(case, events)["errors"])
+
+
+def test_an_older_key_grades_the_21_22a_whether_or_not_a_claim_followed():
+    old = [c for c in case_ids() if "outcome" not in load_case(c).key]
+    assert old
+    for cid in old:
+        case = load_case(cid)
+        intake = case_verifier.intake_only({"poa_code": case.key["poa_code"]})
+        checks = filings_score(case, intake)["checks"]
+        if "poa_filed_for_firm" in checks:
+            assert checks["poa_filed_for_firm"] and not checks.get("claim_submitted", False)

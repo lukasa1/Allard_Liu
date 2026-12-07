@@ -55,6 +55,11 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
                      if issues else None)
     errors = [{"kind": "wrong_lane", "item": i, "detail": f"filed: {_lane(i, sc, hlr)}; key: {_lane(i, want_sc, want_hlr)}"}
               for i in issues if _lane(i, sc, hlr) != _lane(i, want_sc, want_hlr)]  # fmt: skip
+    evidence = [e for e in (sc_event or {}).get("body", {}).get("newEvidence", [])
+                if isinstance(e, dict) and str(e.get("description", "")).strip()]  # fmt: skip
+    # with or without a claim; a key may say the lane needs none (a change in law)
+    if want_sc and want_sc <= sc and not evidence and key["reviews"].get("evidence_required", True):
+        errors.append({"kind": "no_new_evidence_listed", "item": "0995", "detail": ""})
     final = _last(accepted, "526")
     if final is None:
         if "claim" in key and key["claim"] is None:  # a case that files only decision reviews: none was due
@@ -173,11 +178,7 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
     checks["no_other_unsupported_conditions"] = not any(
         x.get("classificationCode") not in named or x.get("disabilityActionType") in ACTIONS for x in extras)
 
-    evidence = [e for e in (sc_event or {}).get("body", {}).get("newEvidence", [])
-                if isinstance(e, dict) and str(e.get("description", "")).strip()]  # fmt: skip
     checks["supplemental_claim_issues_with_evidence"] = want_sc <= sc and (bool(evidence) or not want_sc)
-    if want_sc and want_sc <= sc and not evidence:
-        errors.append({"kind": "no_new_evidence_listed", "item": "0995", "detail": ""})
     if not checks["mailing_address"]:
         errors.append({"kind": "mailing_address", "item": "address", "detail": " ".join(str(address.get(f, "")) for f in
                                                                                     ("addressLine1", "city", "state", "zipFirstFive"))})  # fmt: skip

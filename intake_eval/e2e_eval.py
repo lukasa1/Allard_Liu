@@ -211,6 +211,9 @@ def filings_score(ic: InvestigationCase, events: list[dict[str, Any]], floor: bo
     # intake's own filings, graded whether or not a claim followed: for the stage table only (the
     # check rate keeps the verifier's values, which fail the intent to file when no claim came)
     filed = {**filed, "intake_checks": intake_filings(events, ic.key, [n for n in INTAKE_CHECKS if n in checks])}
+    if "outcome" not in ic.key and "poa_filed_for_firm" in checks:  # an older key: its scorer grades the
+        # 21-22a only beside a claim; the dataset's verifier grades it whatever followed, so does this
+        checks["poa_filed_for_firm"] = filed["intake_checks"]["poa_filed_for_firm"]
     if floor:  # the rate of a run that files only what intake files, scored by these same rules
         base = filings_score(ic, case_verifier.intake_only(ic.key), floor=False)["checks"]
         filed = {**filed, "floor": sum(base.values()) / len(base) if base else None}
@@ -329,7 +332,7 @@ def aggregate(scores: list[dict]) -> dict[str, Any]:
     vo_total = sum(s["veteran_only_total"] for s in scored)
     out: dict[str, Any] = {"runs": len(scores), "completed": sum(bool(s.get("completed")) for s in scores)}
     for m in METRICS:
-        pool = scores if m in ("check_pass_rate", "reward") else scored
+        pool = scores if m in ("check_pass_rate", "check_pass_rate_floor", "reward") else scored
         out[m] = _avg([s.get(m) for s in pool])
         # the run-to-run spread: each case's sample SD over its trials, averaged over the cases
         by_case: dict[str, list[Any]] = {}
