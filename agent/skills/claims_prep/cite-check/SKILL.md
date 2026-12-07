@@ -18,8 +18,8 @@ service period matches as one: on a DD-214, its branch field with the component 
 RESERVE" is `reserve`), its start after "entered" and its end after "separation date" (record
 `end` when the page has one; start is never after end); on a narrative, one "{branch} from
 {start} to {end}" (a component it names must be the fact's). The MOS and a representative's name are the
-whole field value, or one whole entry of a list (code and title: "88M Motor Transport Operator",
-not "88M"; "Alan Smith", not "Smith"), and a decision lists every condition its DECISION section
+whole field value, or one whole entry of a list (code and title: "31B Military Police",
+not "31B"; "Dana Rourke", not "Rourke"), and a decision lists every condition its DECISION section
 decides.
 
 After the lines, `verify` checks coverage: every DD-214 needs a `service_period`, a `discharge`
@@ -27,14 +27,15 @@ After the lines, `verify` checks coverage: every DD-214 needs a `service_period`
 `decision`, every notification letter a `notification_letter` and every 21-22/21-22a (the
 firm's own too) a `prior_representative` recorded from it; every claim
 form needs a decision that lists it as filed, or a `pending_filing` from it; every condition on
-the newest code sheet's SERVICE CONNECTED list needs a `rated_condition`; `combined_rating` and
-each `rated_condition` must cite the newest rating decision (or its notification letter); and no
+the newest code sheet's SERVICE CONNECTED list needs a `rated_condition`; `combined_rating` must cite the
+newest rating decision (or its notification letter), and each `rated_condition` the newest
+decision that rates that condition (or its letter); and no
 fact may be unlinked (a discharge with no period, a letter with no decision). These items
 are numbered after the face-note lines and are fixed the same way.
 
 ## A failed line
 
-Each failure names the line and the fact: "fact F3 cites p. 2, which does not show 1985-04-07".
+Each failure names the line and the fact: "fact F3 cites p. 2, which does not show 1979-02-11".
 For each one, in this order:
 1. **Re-cite:** the value is right but on another page. `search` for it, `read_pages` that page,
    and `record_facts` the fact again with `id: "F3"` and the new cite.

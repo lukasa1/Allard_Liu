@@ -11,13 +11,17 @@ call for. A condition is listed at most once.
 
 1. **Current diagnosis.** Claim only a condition a clinician diagnosed that is still present. The
    diagnosis is in the records, or the veteran reports one a clinician made after them (in the
-   intake answers: "my doctor diagnosed it last week"); for that one, record the finding with no
+   intake answers: the veteran says a clinician diagnosed it, and when); for that one, record the finding with no
    pages and say where it comes from. Not one the records call resolved, or a complaint testing
-   ruled out.
+   ruled out. The one exception is 3.317's undiagnosed illness (5): objective signs a clinician
+   documented over at least 6 months, with no diagnosis that explains them.
 2. **The veteran's wishes.** Never claim a condition the veteran declines (`confirm-with-veteran`).
-3. **Previously denied.** Never put on the 526EZ a condition VA already denied (38 CFR 3.160(e)),
-   even with new evidence and even if the veteran asks: a denied issue goes forward only through a
-   decision review (`pick-appeal-lane`). `va_lookup("contestable_issues")` lists the decided issues.
+3. **Previously decided.** Never put on the 526EZ a condition VA already denied, even with new
+   evidence and even if the veteran asks: a decided issue goes forward only through a decision
+   review (38 CFR 3.2500; `pick-appeal-lane`). `va_lookup("contestable_issues")` lists the decided
+   issues. A decision that names what was claimed wrongly (another side, body part or name than
+   the claim and the records) is still that claim's decision: contest it (`pick-appeal-lane`),
+   don't claim the condition again.
 4. **Already service connected** (in `va_lookup("disability_rating")`): claim it with action
    **INCREASE** only if a clinician's record dated after the last rating decision documents that it
    got worse than at the last VA exam. Otherwise don't claim it, except to carry a secondary (6).
@@ -28,12 +32,26 @@ call for. A condition is listed at most once.
      A veteran may state what they saw and felt (lay evidence, 38 CFR 3.159(a)(2)); VA then
      decides the link, at an exam if needed. An account that puts the start after service, or
      says it isn't from service, is no basis.
-   - *Presumptive toxic exposure:* it is presumed service connected for this veteran's service
-     under 38 CFR 3.320 or the PACT Act presumptions (M21-1 VIII.ii.2.A); no in-service treatment
-     is needed. Add the special issue `PACT`. Check the deployment (`service_history`) and
-     `flashes`.
+   - *Presumptive:* the law presumes it service connected for this veteran's service, so no
+     in-service treatment is needed. Check the deployments (`service_history`), `flashes` and the
+     dates. Add the special issue that names the presumption (from `va_lookup("special_issues")`):
+     - toxic exposure under 38 CFR 3.320 and the PACT Act (M21-1 VIII.ii.2.A): `PACT`;
+     - Gulf War service in the Southwest Asia theater under 38 CFR 3.317 (Iraq, Kuwait, Saudi
+       Arabia, the other Gulf states and their waters; not Afghanistan, except for 3.317(c)'s
+       infectious diseases): an undiagnosed illness (1) or a chronic multisymptom illness
+       (chronic fatigue syndrome, fibromyalgia, a functional gastrointestinal disorder):
+       `Gulf War Presumptive`;
+     - herbicide exposure under 38 CFR 3.307(a)(6) and 3.309(e): `Agent Orange`;
+     - radiation under 3.309(d): `Radiation`; prisoner of war under 3.309(c): `POW`; ALS under
+       3.318: `ALS`;
+     - a chronic disease of 38 CFR 3.309(a) (hypertension, arthritis, diabetes, sensorineural
+       hearing loss and tinnitus, among others) that reached 10% within one year of separation
+       from 90 days or more of continuous service (3.307(a)): presumed, no special issue.
    If neither holds and 6 doesn't apply, don't claim it: no in-service event (in the records or
    the veteran's account), presumption or medical opinion means no basis.
+   A period of service that ended other than honorably doesn't bar a claim at filing: VA decides
+   the character of discharge (38 CFR 3.12). Apply these tests to conditions from every period,
+   list every period, and say in the condition's finding which period it arose in.
 6. **Secondary conditions:** if a clinician opined that a condition is at least as likely as not
    caused or aggravated by a service-connected disability (38 CFR 3.310), claim it as a
    **SECONDARY** nested under that primary.
@@ -49,8 +67,9 @@ call for. A condition is listed at most once.
 
 Report the branch and the entry and separation dates of each period of active duty from the DD
 Form 214, the dates as the DD-214 prints them (a whole date, never a month's first or last day).
-A Reserve or Guard period goes under its component's branch ("Navy Reserve" for NAVY/USNR, "Army
-National Guard" for ARNG), not the parent service's. If a DD Form 215 corrects the DD-214, the corrected entry governs, including over VA's
+A Reserve or Guard period goes under the component the DD-214 names (a reserve component is
+"<service> Reserve"; the Guard is "Army National Guard" or "Air National Guard"), not the parent
+service's. If a DD Form 215 corrects the DD-214, the corrected entry governs, including over VA's
 electronic service history.
 
 ## Searching the C-file

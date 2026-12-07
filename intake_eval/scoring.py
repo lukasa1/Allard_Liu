@@ -456,6 +456,28 @@ def _source(case: CaseFile, name: str) -> str:
     return "; ".join(case.answers[i].source for i in ids)
 
 
+def _filing_claims(persona: Persona) -> set[str]:
+    """The conditions an end-to-end case's filing key claims (its primaries and secondaries), as
+    intake names them: the key's label and VA's names for its codes. Intake's key holds only the
+    conditions with a VA history; a new one the veteran asks for at intake, and the filings claim,
+    is right there too. Empty for a persona with no case."""
+    if not getattr(persona, "investigation_case", None):
+        return set()
+    from agent.investigation.cases import load_case
+
+    ic = load_case(persona.investigation_case)
+    names = {d["id"]: d["name"] for d in ic.va.get("disabilities", []) if isinstance(d, dict)}
+    specs = [(lb, sp) for lb, sp in ic.key.get("primaries", {}).items()]
+    specs += [(sl, ss) for sp in ic.key.get("primaries", {}).values() for sl, ss in (sp.get("secondaries") or {}).items()]
+    out = set()
+    for label, spec in specs:
+        if spec.get("action") == "NONE":
+            continue
+        out.add(normalize_condition(label.replace("_", " ")))
+        out |= {normalize_condition(names[c]) for c in spec.get("codes", []) if c in names}
+    return out
+
+
 def score_fields(persona: Persona, case: CaseFile, condition: str | None = None, final: bool = False) -> list[FieldResult]:
     # Without the C-file (ask, ask_no_probes) the key is what the veteran can tell: their own memory.
     truth = persona.truth if (condition or case.eval_condition) == "cfile" else persona.believed_truth
@@ -482,8 +504,11 @@ def score_fields(persona: Persona, case: CaseFile, condition: str | None = None,
         out.append(FieldResult(name, expected, actual, status, _source(case, name)))
     for name in SET_FIELDS:
         exp, act = _as_set(getattr(truth, name), name), _as_set(getattr(got, name), name)
-        if name == "other_conditions":  # an already-rated condition, named again, is not a wrong "other" one
-            act -= {normalize_condition(c.name) for c in truth.sc_conditions} - exp  # (a claimed one still is)
+        if name == "other_conditions":  # an already-rated or a claimed condition, named again, is not a wrong "other" one
+            act -= ({normalize_condition(c.name) for c in truth.sc_conditions}
+                    | _as_set(truth.claim_conditions, "claim_conditions")) - exp
+        if name == "claim_conditions":  # one the veteran asks for that the filings claim too: not wrong
+            act -= _filing_claims(persona) - exp
         same = _items_match(name, exp, act) if name in ("mos", "exposures") else exp == act
         # never asked is not "none": an empty key ("no other conditions") needs the answer on record
         asked = any(q.id in case.answers for q in checklist.BANK.structured if q.field == name)

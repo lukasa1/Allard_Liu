@@ -822,3 +822,13 @@ def test_spouse_name_first_name_alone_when_the_surname_is_the_veterans_and_never
     assert _spouse_status("Maria De La Cruz", "Maria", "De La Cruz", "wrong") == "correct"
     assert _spouse_status("Inés Ortega", "Ines", "Ortega", "wrong") == "correct"
     assert _spouse_status("Amy Chen", "Amy", "Reyes", "wrong") == "wrong"
+
+
+def test_a_new_condition_the_filings_claim_is_right_on_intakes_claim_list():
+    """Intake's key holds the conditions with a VA history; one the veteran asks for at intake that
+    the case's filings claim (asthma here) is right there too. A persona with no case: none."""
+    from agent.investigation.personas import persona_id
+    from intake_eval.scoring import _filing_claims
+
+    assert "asthma" in _filing_claims(get_persona(persona_id("dd214_discharge_differs")))
+    assert _filing_claims(get_persona("baseline_clean")) == set()

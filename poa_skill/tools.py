@@ -93,7 +93,7 @@ TOOLS: list[dict] = [
                 "document_id": {"type": "string"},
                 "changes": {
                     "type": "object",
-                    "description": 'e.g. {"address.city": "Waukesha", "authorize_address_change": true}',
+                    "description": 'e.g. {"address.city": "Fairmont", "authorize_address_change": true}',
                 },
             },
             "required": ["document_id", "changes"],

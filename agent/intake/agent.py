@@ -195,7 +195,7 @@ class SecureArgs(BaseModel):
 
 class DraftArgs(BaseModel):
     form: FormKey
-    changes: dict[str, Any] = Field(description='e.g. {"address.city": "Waukesha"}; ID numbers only by secure form')
+    changes: dict[str, Any] = Field(description='e.g. {"address.city": "Fairmont"}; ID numbers only by secure form')
 
 
 class FormArgs(BaseModel):

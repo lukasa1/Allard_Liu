@@ -350,7 +350,7 @@ Branch = Literal[tuple(BRANCHES)]  # VA's names; a Reserve or Guard period goes 
 
 class Period(BaseModel):
     serviceBranch: Branch = Field(description="VA's branch name; a Reserve or Guard period is its component's "
-                                  "(a DD-214 showing NAVY/USNR: 'Navy Reserve'; ARNG: 'Army National Guard')")
+                                  "(a reserve component: '<service> Reserve'; a Guard: 'Army National Guard' or 'Air National Guard')")
     activeDutyBeginDate: str = Field(description="YYYY-MM-DD")
     activeDutyEndDate: str = Field(description="YYYY-MM-DD")
 

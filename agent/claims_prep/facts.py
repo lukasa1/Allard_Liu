@@ -100,7 +100,7 @@ class DischargeFact(_Fact):
 
 class MosFact(_Fact):
     kind: Literal["mos"]
-    mos: str = Field(min_length=2, max_length=80, pattern=_PLAIN, description="the code and title, e.g. 88M Motor Transport Operator")
+    mos: str = Field(min_length=2, max_length=80, pattern=_PLAIN, description="the code and title, e.g. 31B Military Police")
 
 
 class RatedConditionFact(_Fact):
@@ -112,7 +112,7 @@ class RatedConditionFact(_Fact):
 
 class CombinedRatingFact(_Fact):
     kind: Literal["combined_rating"]
-    pct: int = Field(ge=0, le=100, description="the combined evaluation on the most recent code sheet")
+    pct: int = Field(ge=0, le=100, description="the combined evaluation on the most recent code sheet (without code sheets: the newest decision that states it)")
 
 
 class DecisionFact(_Fact):

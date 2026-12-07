@@ -139,7 +139,9 @@ def stage_errors(intake: Score, filed: dict[str, Any], completed: bool, ended: s
         if f.status in ("wrong", "missing"):
             # the address isn't one of intake's scored fields (the secure form takes it; claims
             # investigation confirms it again), so only the service period links to a filed check
-            reached = f.field == "service_periods" and not checks.get("service_period", checks.get("service_periods", True))
+            # (a run that filed no claim fails that check by default: the field didn't reach a filing)
+            reached = (f.field == "service_periods" and checks.get("claim_submitted", True)
+                       and not checks.get("service_period", checks.get("service_periods", True)))
             out.append({"stage": "intake", "kind": f"field_{f.status}", "item": f.field,
                         "detail": f"expected {f.expected!r}, got {f.got!r}", "propagated": reached})  # fmt: skip
     own = filed.get("intake_checks", checks)
@@ -337,8 +339,10 @@ COST_METRICS = ("agent_cost_usd", "simulator_cost_usd", "model_calls")
 
 
 def aggregate(scores: list[dict]) -> dict[str, Any]:
-    """Means over every run (a crashed or unfinished run counts: its check pass rate is what VA
-    received, 0 when nothing was filed); the standard deviation across runs beside each."""
+    """Means over every run (an unfinished run counts: its check pass rate is what VA received, 0
+    when nothing was filed; its reward is 0, the filings being one piece of work left unfinished;
+    a run that crashed or whose scoring failed counts 0 on both); the standard deviation across
+    runs beside each."""
     scored = [s for s in scores if "checks" in s]
     vo_total = sum(s["veteran_only_total"] for s in scored)
     out: dict[str, Any] = {"runs": len(scores), "completed": sum(bool(s.get("completed")) for s in scores)}
