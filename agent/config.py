@@ -9,6 +9,7 @@
   QA_MODEL          OpenRouter model for kb_search (default anthropic/claude-haiku-5.5)
   QA_SEARCH_DOMAINS comma-separated domains web search is restricted to
   POA_DATA_DIR      where cases, traces, the vault and PDFs are kept (default .data)
+  LM_MAX_TOKENS     output cap per model call, hidden reasoning included (default 12000)
   LM_TIMEOUT_S      per model call, in seconds (default 120): a hung call can't hold a turn
                     past its limit for long (the turn's own limit is checked at each tool call)
 """
@@ -64,9 +65,15 @@ def make_lm(role: str = "agent"):
         kwargs["reasoning_effort"] = effort
     # temperature stays unset: reasoning models on OpenRouter reject sampling parameters.
     timeout = float(os.environ.get("LM_TIMEOUT_S", "120"))
-    # A ReAct step is a few hundred tokens; the cap stops a runaway output (one call can
-    # otherwise run to 16,000 tokens and close to a minute).
-    return dspy.LM(model, max_tokens=4000, cache=cache, timeout=timeout, **kwargs)
+    # The cap counts a reasoning model's hidden reasoning too: a hard step can reason past 4,000
+    # tokens and leave no room for the answer (an empty reply, and the turn retried from scratch).
+    # A ReAct step's answer is a few hundred tokens. No stop sequence: a reasoning model may apply
+    # it to its hidden reasoning too, and a stop there leaves an empty answer.
+    return dspy.LM(model, max_tokens=max_tokens(), cache=cache, timeout=timeout, **kwargs)
+
+
+def max_tokens() -> int:
+    return int(os.environ.get("LM_MAX_TOKENS", "12000"))
 
 
 def model_for(role: str = "agent") -> str:
@@ -92,7 +99,7 @@ def run_settings() -> dict:
     return {"agent_model": agent, "simulator_model": sim, "qa_model": qa,
             "prices_usd_per_mtok": {m: PRICES.get(m) for m in dict.fromkeys((agent, sim, qa))},
             "reasoning_effort": reasoning_effort(), "cache": os.environ.get("DSPY_CACHE", "1") != "0",
-            "lm_timeout_s": float(os.environ.get("LM_TIMEOUT_S", "120")),
+            "lm_timeout_s": float(os.environ.get("LM_TIMEOUT_S", "120")), "lm_max_tokens": max_tokens(),
             "commit": git("rev-parse", "--short", "HEAD"), "uncommitted_changes": bool(git("status", "--porcelain"))}  # fmt: skip
 
 

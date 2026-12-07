@@ -254,3 +254,13 @@ def test_a_failed_model_call_records_no_usage(tmp_path):
     ok, err = log.read()
     assert ok["context_tokens"] == 900 and ok["cost"] > 0
     assert (err["context_tokens"], err["output_tokens"], err["cost"]) == (0, 0, 0) and "rate limited" in err["error"]
+
+
+def test_the_live_model_leaves_room_to_reason(monkeypatch):
+    from agent import config
+
+    monkeypatch.delenv("LM_MAX_TOKENS", raising=False)
+    lm = config.make_lm()
+    assert lm.kwargs["max_tokens"] >= 12000 and "stop" not in lm.kwargs
+    monkeypatch.setenv("LM_MAX_TOKENS", "8000")
+    assert config.make_lm().kwargs["max_tokens"] == 8000
