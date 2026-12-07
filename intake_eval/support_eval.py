@@ -339,7 +339,10 @@ def failed_score(m: dict[str, Any], exc: BaseException) -> SupportScore:
 def write_results(out: Path, scores: list[SupportScore]) -> None:
     """summary.json (the numbers and every message's score) and misses.txt under `out`."""
     out.mkdir(parents=True, exist_ok=True)
-    data = {"summary": summarize(scores), "scores": [dataclasses.asdict(s) for s in scores]}
+    from agent import config
+
+    data = {"settings": config.run_settings(), "summary": summarize(scores),
+            "scores": [dataclasses.asdict(s) for s in scores]}  # fmt: skip
     (out / "summary.json").write_text(json.dumps(data, indent=2, default=str))
     (out / "misses.txt").write_text("\n".join(misses(scores)) + "\n")
 

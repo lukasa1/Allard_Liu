@@ -368,9 +368,10 @@ def _pct(x: float | None) -> str:
 
 def _write(out: Path, run_name: str, scores: list[dict], trials: int, max_cost: float | None, stopped: bool,
            label: str) -> None:  # fmt: skip
-    import os
+    from agent import config
 
-    summary = {"name": run_name, "label": label, "model": os.environ.get("DSPY_MODEL") or "default",
+    settings = config.run_settings()
+    summary = {"name": run_name, "label": label, "model": settings["agent_model"], "settings": settings,
                "trials": trials, "max_cost": max_cost, "stopped_at_cost": stopped,
                "aggregate": aggregate(scores) if any("checks" in s for s in scores) else {}, "scores": scores}  # fmt: skip
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str))

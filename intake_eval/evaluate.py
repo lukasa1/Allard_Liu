@@ -135,7 +135,10 @@ def run_eval(personas: list[Persona], conditions: list[str], make_rt: Callable[[
 
 def _write(out: Path, run_name: str, conditions: list[str], scores: list[Score], trials: int,
            max_cost: float | None, stopped: bool) -> None:  # fmt: skip
-    summary = {"conditions": conditions, "trials": trials, "max_cost": max_cost, "stopped_at_cost": stopped,
+    from agent import config
+
+    summary = {"settings": config.run_settings(), "conditions": conditions, "trials": trials,
+               "max_cost": max_cost, "stopped_at_cost": stopped,
                "by_condition": {c: aggregate([s for s in scores if s.condition == c]) for c in conditions},
                "by_split": {f"{c}/{sp}": aggregate(sub) for c in conditions for sp in SPLITS
                             if (sub := [s for s in scores if s.condition == c and s.split == sp])},

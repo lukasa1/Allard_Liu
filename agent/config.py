@@ -57,10 +57,7 @@ def reasoning_effort() -> str | None:
 def make_lm(role: str = "agent"):
     import dspy
 
-    model = None
-    if role == "simulator":
-        model = os.environ.get("DSPY_SIM_MODEL")
-    model = model or os.environ.get("DSPY_MODEL") or DEFAULT_DSPY_MODEL
+    model = model_for(role)
     cache = os.environ.get("DSPY_CACHE", "1") != "0"
     kwargs = {}
     if effort := reasoning_effort():
@@ -70,6 +67,33 @@ def make_lm(role: str = "agent"):
     # A ReAct step is a few hundred tokens; the cap stops a runaway output (one call can
     # otherwise run to 16,000 tokens and close to a minute).
     return dspy.LM(model, max_tokens=4000, cache=cache, timeout=timeout, **kwargs)
+
+
+def model_for(role: str = "agent") -> str:
+    """The model slug `make_lm(role)` uses."""
+    sim = os.environ.get("DSPY_SIM_MODEL") if role == "simulator" else None
+    return sim or os.environ.get("DSPY_MODEL") or DEFAULT_DSPY_MODEL
+
+
+def run_settings() -> dict:
+    """What a run's numbers depend on besides the code's behaviour, for its summary.json: the
+    models, their prices as charged here, reasoning effort, cache, call timeout, and the commit."""
+    import subprocess
+
+    def git(*args: str) -> str:
+        try:
+            return subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True,
+                                  timeout=10).stdout.strip()  # fmt: skip
+        except (OSError, subprocess.SubprocessError):
+            return ""
+
+    agent, sim = model_for(), model_for("simulator")
+    qa = os.environ.get("QA_MODEL", "anthropic/claude-haiku-5.5")
+    return {"agent_model": agent, "simulator_model": sim, "qa_model": qa,
+            "prices_usd_per_mtok": {m: PRICES.get(m) for m in dict.fromkeys((agent, sim, qa))},
+            "reasoning_effort": reasoning_effort(), "cache": os.environ.get("DSPY_CACHE", "1") != "0",
+            "lm_timeout_s": float(os.environ.get("LM_TIMEOUT_S", "120")),
+            "commit": git("rev-parse", "--short", "HEAD"), "uncommitted_changes": bool(git("status", "--porcelain"))}  # fmt: skip
 
 
 def data_dir() -> Path:

@@ -380,3 +380,17 @@ def test_claims_prep_lists_a_long_scanned_file_by_its_typed_and_read_documents()
     text = prep_agent.context(SimpleNamespace(case=case))
     assert other.doc_id in text and f"(+{sum(d.type == 'other' for d in docs) - 1} more" in text
     assert len(text) < 20_000  # not one line per scanned page (~2,250 of them)
+
+
+def test_aggregate_tallies_each_failed_verifier_check_and_the_summary_names_the_settings(monkeypatch):
+    run = {"case": "a", "checks": {"x": True, "y": False}, "critical_errors": [], "poa_itf_right": True,
+           "veteran_only_right": 0, "veteran_only_total": 0, "by_agent": {}}  # fmt: skip
+    a = e2e_eval.aggregate([run, {**run, "case": "b", "checks": {"x": False}}])
+    assert a["failed_checks"] == {"x": [1, 2], "y": [1, 1]}
+    from agent import config
+
+    monkeypatch.setenv("DSPY_MODEL", "openrouter/deepseek/deepseek-v4.1-flash-1017")
+    monkeypatch.delenv("DSPY_SIM_MODEL", raising=False)
+    s = config.run_settings()
+    assert s["simulator_model"] == s["agent_model"] and s["prices_usd_per_mtok"][s["agent_model"]] == (0.02, 0.20)
+    assert s["commit"] and isinstance(s["cache"], bool) and s["reasoning_effort"]

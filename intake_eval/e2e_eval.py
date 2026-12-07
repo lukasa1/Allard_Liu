@@ -42,7 +42,6 @@ traces (runs/<case>/).
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
 import traceback
@@ -52,6 +51,7 @@ from pathlib import Path
 from statistics import mean, stdev
 from typing import Any
 
+from agent import config
 from agent.investigation.cases import InvestigationCase
 from agent.investigation.personas import persona_id
 from agent.personas import Persona, get_persona
@@ -362,6 +362,11 @@ def aggregate(scores: list[dict]) -> dict[str, Any]:
         row["count"] += 1
         row["propagated"] += bool(e["propagated"])
     out["errors_by_stage_and_kind"] = dict(sorted(by.items(), key=lambda kv: -kv[1]["count"]))
+    # the verifier's own verdicts: each check, how many runs failed it out of the runs it was made on
+    names = sorted({k for s in scored for k in s["checks"]})
+    failed = {k: [sum(not s["checks"][k] for s in scored if k in s["checks"]), sum(k in s["checks"] for s in scored)]
+              for k in names}  # fmt: skip
+    out["failed_checks"] = dict(sorted(((k, v) for k, v in failed.items() if v[0]), key=lambda kv: -kv[1][0]))
     return out
 
 
@@ -432,8 +437,9 @@ def _write(out: Path, run_name: str, scores: list[dict], trials: int, max_cost: 
            label: str, not_run: list[str] | None = None) -> None:  # fmt: skip
     filing = [s for s in scores if s.get("role", "file") == "file"]  # the main table's cases
     splits = sorted({s.get("split", "heldout") for s in filing})
-    summary = {"name": run_name, "label": label, "model": os.environ.get("DSPY_MODEL") or "default",
-               "simulator_model": os.environ.get("DSPY_SIM_MODEL") or os.environ.get("DSPY_MODEL") or "default",
+    settings = config.run_settings()
+    summary = {"name": run_name, "label": label, "model": settings["agent_model"],
+               "simulator_model": settings["simulator_model"], "settings": settings,
                "trials": trials, "max_cost": max_cost, "stopped_at_cost": stopped,
                "aggregate": aggregate(filing),
                "by_split": {sp: aggregate([s for s in filing if s.get("split", "heldout") == sp]) for sp in splits},
@@ -492,6 +498,10 @@ def render_report(run_name: str, summary: dict) -> str:
               "file VA already holds."), "",
               "## Failures by stage", "", "| Stage: kind | Count | Reached the filings |", "|---|---|---|",
               *[f"| {k} | {v['count']} | {v['propagated']} |" for k, v in a["errors_by_stage_and_kind"].items()], "",
+              "## Failed verifier checks", "", "The verifier's verdicts on what VA received (the check pass rate's "
+              "own terms; the stage table above is the scorers' diagnosis).", "",
+              "| Check | Runs failed | Runs checked |", "|---|---|---|",
+              *([f"| {k} | {f} | {n} |" for k, (f, n) in a["failed_checks"].items()] or ["| none | 0 | - |"]), "",
               *_stop_section(summary),
               "## Cost by agent (mean per case, USD)", "", "| Agent | Cost |", "|---|---|",
               *[f"| {k} | {v:.4f} |" for k, v in a["cost_by_agent_usd"].items()], "",
