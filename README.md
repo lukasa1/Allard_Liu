@@ -69,7 +69,7 @@ guards, documents, PDFs, the face-note verifier) is the real code.
 
 The eval runs **synthetic veterans** ("personas", in `agent/data/personas/`) through whole cases on
 the live system. An LLM plays each veteran from a hidden answer key, the app clicks its cards, and
-the final case file is scored against the key. A second eval sends 84 labelled messages to the
+the final case file is scored against the key. A second eval sends 82 labelled messages to the
 customer-support agent.
 
 The midpoint run's results are in the repo. They come from an earlier version of the system,
@@ -222,7 +222,7 @@ uv run intake support-eval --name support-rerun --max-cost 1.5
 | Command | What it does | Cost / time |
 |---|---|---|
 | `intake eval …` | All 20 personas, condition `cfile` (the full system: verification questions, plus answers prefilled from the C-file) | about $3–4, 1.5–2 h |
-| `intake support-eval …` | 84 labelled messages to the customer-support agent (`--core`: the 50-message core set) | about $0.5–1, 10 min |
+| `intake support-eval …` | 82 labelled messages to the customer-support agent (`--core`: the 48-message core set) | about $0.5–1, 10 min |
 
 `--max-cost` stops the run if the traced spend passes that many US dollars. The results go where
 [section 2](#2-the-eval-results) describes; a run with the same `--name` overwrites the recorded ones.

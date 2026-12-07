@@ -202,7 +202,7 @@ def test_a_correct_run_goes_from_the_first_message_to_the_filed_claims_and_score
     assert s["checks"]["poa_filed_for_firm"] and s["checks"]["intent_to_file_before_claim"] and s["poa_itf_right"]
     assert s["field_accuracy"] == 1.0 and s["critical_errors"] == []
     assert (s["facenote_line_accuracy"], s["citation_precision"], s["verify_passed"]) == (1.0, 1.0, True)
-    assert (s["condition_recall"], s["condition_precision"], s["lane_accuracy"]) == (1.0, 1.0, 1.0)
+    assert (s["condition_recall"], s["condition_precision"], s["lane_recall"]) == (1.0, 1.0, 1.0)
     assert s["veteran_only_right"] == s["veteran_only_total"] > 0 and s["errors"] == []
     assert {"intake", "claims_prep", "investigation", "orchestrator"} <= set(s["by_agent"]) and s["approvals"] == 1
     report = (out / "report.md").read_text()

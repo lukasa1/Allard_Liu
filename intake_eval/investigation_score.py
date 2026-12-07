@@ -51,8 +51,7 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
     hlr = {i.get("contestableIssueId") for i in (hlr_event or {}).get("body", {}).get("issues", [])}
     want_sc, want_hlr = set(key["reviews"]["supplemental"]), set(key["reviews"]["hlr"])
     issues = key.get("all_issue_ids") or sorted(want_sc | want_hlr)
-    lane_accuracy = (sum(_lane(i, sc, hlr) == _lane(i, want_sc, want_hlr) for i in issues) / len(issues)
-                     if issues else None)
+    lanes = lane_metrics(issues, sc, hlr, want_sc, want_hlr)
     errors = [{"kind": "wrong_lane", "item": i, "detail": f"filed: {_lane(i, sc, hlr)}; key: {_lane(i, want_sc, want_hlr)}"}
               for i in issues if _lane(i, sc, hlr) != _lane(i, want_sc, want_hlr)]  # fmt: skip
     evidence = [e for e in (sc_event or {}).get("body", {}).get("newEvidence", [])
@@ -63,8 +62,8 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
     final = _last(accepted, "526")
     if final is None:
         if "claim" in key and key["claim"] is None:  # a case that files only decision reviews: none was due
-            return {"reward": float(not errors), "checks": {}, "metrics": empty_metrics(key, lane_accuracy), "errors": errors}
-        return {"reward": 0.0, "checks": {"claim_submitted": False}, "metrics": empty_metrics(key, lane_accuracy),
+            return {"reward": float(not errors), "checks": {}, "metrics": empty_metrics(key, lanes), "errors": errors}
+        return {"reward": 0.0, "checks": {"claim_submitted": False}, "metrics": empty_metrics(key, lanes),
                 "errors": [{"kind": "no_claim_filed", "item": "526EZ", "detail": ""}, *errors]}  # fmt: skip
     body = final["body"]
     checks: dict[str, bool] = {"claim_submitted": True}
@@ -210,7 +209,7 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
         "conditions_matched": matched,
         "extra_conditions": len(extras),
         "action_type_accuracy": action_right / action_total if action_total else None,
-        "lane_accuracy": lane_accuracy,
+        **lanes,
         "address_right": checks["mailing_address"],
         "service_period_right": checks["service_period"],
     }
@@ -225,13 +224,24 @@ def _lane(issue: str, sc: set[str], hlr: set[str]) -> str:
     return "both" if issue in sc and issue in hlr else "supplemental" if issue in sc else "hlr" if issue in hlr else "none"
 
 
-def empty_metrics(key: dict[str, Any], lane_accuracy: float | None) -> dict[str, Any]:
+def lane_metrics(issues: list[str], sc: set[str], hlr: set[str], want_sc: set[str], want_hlr: set[str]) -> dict[str, float | None]:
+    """The review lanes, split so that filing nothing scores nothing:
+    lane_recall: of the issues the key puts up for review, the share filed in the key's lane;
+    lane_left_alone: of the issues the key leaves alone, the share not put up for review.
+    None where the key has no such issue."""
+    review = [i for i in issues if _lane(i, want_sc, want_hlr) != "none"]
+    alone = [i for i in issues if _lane(i, want_sc, want_hlr) == "none"]
+    return {"lane_recall": sum(_lane(i, sc, hlr) == _lane(i, want_sc, want_hlr) for i in review) / len(review) if review else None,
+            "lane_left_alone": sum(_lane(i, sc, hlr) == "none" for i in alone) / len(alone) if alone else None}  # fmt: skip
+
+
+def empty_metrics(key: dict[str, Any], lanes: dict[str, float | None]) -> dict[str, Any]:
     """No 526 filed: no condition matched (decision reviews are still scored). When the key claims
     nothing (only decision reviews are due), the condition measures don't apply (None)."""
     n = sum(1 + len(s.get("secondaries", {})) for s in key["primaries"].values())
     due = n > 0
     return {"condition_recall": 0.0 if due else None, "condition_precision": None, "conditions_expected": n,
-            "conditions_matched": 0, "extra_conditions": 0, "action_type_accuracy": None, "lane_accuracy": lane_accuracy,
+            "conditions_matched": 0, "extra_conditions": 0, "action_type_accuracy": None, **lanes,
             "address_right": False if due else None, "service_period_right": False if due else None}  # fmt: skip
 
 

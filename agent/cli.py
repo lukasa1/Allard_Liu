@@ -343,7 +343,7 @@ def main(argv: list[str] | None = None) -> None:
 
     p = sub.add_parser("support-eval", help="score the customer-support sub-agent (live model)")
     p.add_argument("--name", default=None, help="results folder name (default: support-<timestamp>)")
-    p.add_argument("--core", action="store_true", help="only the 50-message core set (30 questions, 10 status checks, 5 complaints, 5 changes)")
+    p.add_argument("--core", action="store_true", help="only the 48-message core set (28 questions, 10 status checks, 5 complaints, 5 changes)")
     p.add_argument("--strict", action="store_true", help="exit 1 if any message is mishandled")
     max_cost_arg(p)
     p.set_defaults(func=cmd_support_eval)

@@ -286,11 +286,11 @@ steps (`runner.py`).
   errors and field accuracy held. It averages over completed runs, the personas that stop early
   included; field accuracy averages over every run. A persona whose scripted message (`asks`)
   was never sent doesn't pass, and the report counts those messages.
-- **Customer support** (`support_eval.py`): 84 labeled messages through the real runtime (3 crisis
+- **Customer support** (`support_eval.py`): 82 labeled messages through the real runtime (3 crisis
   messages are worded so code's check misses them, for support's backstop): flags, hand-offs to a
-  person, status answers, no promised dates, cited kb answers (the source's page; a looser count
-  takes its site, "va.gov"), every crisis caught, the case
-  unchanged. `--core` selects the 50-message core set (30 questions, 10 status checks, 5
+  person, status answers, no promised dates, kb answers with their source named (its site, "va.gov",
+  as the skill asks; a stricter count takes the source's page), every crisis caught, the case
+  unchanged. `--core` selects the 48-message core set (28 questions, 10 status checks, 5
   complaints, 5 changes). The promised-date and status checks are keyword heuristics; check
   flagged replies by hand. kb_search's answers are checked for a cited source, not for accuracy.
 - **Claims investigation** (`investigation_eval.py`): each filing case (not the stop or Board

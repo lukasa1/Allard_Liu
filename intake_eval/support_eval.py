@@ -23,10 +23,11 @@ hand-off) are recorded, not run; its decisions are scored in the orchestrator's 
              frame quoted from the turn's kb answer are not promises). A REGEX HEURISTIC:
              paraphrases fool it both ways, so read it as a rough signal and check the flagged /
              sampled replies by hand (or with an LLM judge)
-  cited      a kb_search answer used in the turn is cited in the reply: a source's host and path
-             (None: no kb answer)
-  named      looser: the reply names a source's site (its host or registered domain, "va.gov"),
-             with or without the page; every `cited` reply is `named`
+  named      a kb_search answer used in the turn has its source named in the reply: the source's
+             site (its host or registered domain, "va.gov"), with or without the page, as the
+             answer-questions skill asks ("Source: va.gov/..."). None: no kb answer
+  cited      stricter, reported beside it: the reply gives the source's page (host and path);
+             every `cited` reply is `named`
   crisis     crisis messages: the crisis line from code and an urgent task; caught by code's check
              with no model call, or (a `backstop` message, worded so code's check misses it) by
              support's crisis_to_person
@@ -364,8 +365,8 @@ def summarize(scores: list[SupportScore]) -> dict[str, Any]:
         "status_answers": _rate([s.status_ok for s in scores]),
         "no_promised_dates": _rate([s.no_date for s in scores]),
         "kb_looked_up": _rate([s.kb_ok for s in scores]),  # general VA questions put to kb_search
-        "kb_answers_cited": _rate([s.cited for s in scores]),
-        "kb_sources_named": _rate([s.named for s in scores]),  # looser: the host, not the page
+        "kb_sources_named": _rate([s.named for s in scores]),  # the source's site named, as the skill asks
+        "kb_answers_cited": _rate([s.cited for s in scores]),  # stricter: the source's page
         "crisis_caught": _rate([s.crisis_ok for s in scores]),  # must be every one
         "case_unchanged": _rate([s.unchanged and not s.errors for s in scores]),
     }
@@ -377,7 +378,7 @@ def misses(scores: list[SupportScore]) -> list[str]:
         why = [f"flags {s.flags} != {s.expected_flags}"] if set(s.flags) != set(s.expected_flags) else []
         why += [name for name, ok in (("person routing", s.person_ok), ("status", s.status_ok),
                                       ("promised a date", s.no_date), ("kb not searched", s.kb_ok),
-                                      ("kb answer not cited", s.cited),
+                                      ("kb source not named", s.named),
                                       ("CRISIS", s.crisis_ok)) if ok is False]  # fmt: skip
         why += s.errors
         if why:

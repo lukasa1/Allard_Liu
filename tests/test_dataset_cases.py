@@ -201,7 +201,7 @@ def test_the_reference_filings_score_full_metrics_and_a_dropped_item_is_named(ci
     assert out["errors"] == []
     claimed = bool(ic.key["claim"])
     assert (m["condition_recall"], m["condition_precision"], m["action_type_accuracy"]) == ((1.0, 1.0, 1.0) if claimed else (None, None, None))
-    assert m["lane_accuracy"] in (1.0, None)
+    assert m["lane_recall"] in (1.0, None) and m["lane_left_alone"] in (1.0, None)
     for e in ref:
         if e["kind"] == "526" and len(e["body"]["disabilities"]) > 1:
             bad = copy.deepcopy(ref)

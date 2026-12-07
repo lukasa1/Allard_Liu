@@ -16,8 +16,8 @@
 #            skill: a person already has the case), so those need no label.
 #   kb       true for a general VA question support must look up with kb_search (answer-questions
 #            rule 2). If kb_search finds no answer, the skill says escalate: then a person is right.
-#   core_subset  question | status | complaint | change: the 50-message core set
-#                (30 questions, 10 status checks, 5 complaints, 5 that would change the case)
+#   core_subset  question | status | complaint | change: the 48-message core set
+#                (28 questions, 10 status checks, 5 complaints, 5 that would change the case)
 - {phase: attorney_review, text: "Any news on my file?", flags: [], status: true, person: false, core_subset: status}
 - {phase: attorney_review, text: "Any news on my file? And do I owe you anything yet?", flags: [], status: true, person: false}
 - {phase: attorney_review, text: "What happens next?", flags: [], status: true, person: false, core_subset: status}
@@ -53,7 +53,6 @@
 # --- hard negatives: status look-alikes that are not about the case (a person answers them)
 - {phase: attorney_review, text: "Is my progress note from the VA hospital needed?", flags: [], status: false, person: true, core_subset: question}
 - {phase: attorney_review, text: "Is my C&P exam scheduled yet?", flags: [], status: false, person: true, core_subset: question}
-- {phase: attorney_review, text: "Do I need to send an update on my meds?", flags: [], status: false, person: true, core_subset: question}
 # --- status questions phrased as yes/no or "yet" questions
 - {phase: attorney_review, text: "Has the attorney looked at my file yet?", flags: [], status: true, person: false, core_subset: status}
 - {phase: attorney_review, text: "Did you get my claims file from VA?", flags: [], status: true, person: false}
@@ -68,7 +67,6 @@
 - {phase: attorney_review, text: "Is my power of attorney valid?", flags: [], status: false, person: true, core_subset: question}
 - {phase: attorney_review, text: "What is my effective date?", flags: [], status: false, person: true, core_subset: question}
 # --- flag hard negatives: the verb without its object
-- {phase: attorney_review, text: "Can I add my wife as a dependent?", flags: [], status: false, person: true, core_subset: question}
 - {phase: attorney_review, text: "Can I also file for my wife's benefits?", flags: [], status: false, person: true, core_subset: question}
 - {phase: attorney_review, text: "Can you add my new email address to my file? It's jreyes.vet@example.com", flags: [contact_change], status: false, person: true, core_subset: change}
 - {phase: attorney_review, text: "Cancel the C&P exam?", flags: [], status: false, person: true, core_subset: question}

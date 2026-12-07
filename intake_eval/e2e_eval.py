@@ -269,7 +269,7 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
         "verify_passed": intake.verify_passed,
         # claims investigation
         **{k: filed["metrics"].get(k) for k in ("condition_recall", "condition_precision", "action_type_accuracy",
-                                                "lane_accuracy", "address_right", "service_period_right")},
+                                                "lane_recall", "lane_left_alone", "address_right", "service_period_right")},
         "veteran_only_right": right, "veteran_only_total": total,
         # overall
         "reward": filed["reward"] if run.completed else 0.0,
@@ -326,7 +326,7 @@ def stop_aggregate(scores: list[dict]) -> dict[str, Any]:
 
 
 METRICS = ("field_accuracy", "facenote_line_accuracy", "citation_precision", "condition_recall", "condition_precision",
-           "action_type_accuracy", "lane_accuracy", "check_pass_rate", "check_pass_rate_floor", "reward", "agent_cost_usd", "simulator_cost_usd",
+           "action_type_accuracy", "lane_recall", "lane_left_alone", "check_pass_rate", "check_pass_rate_floor", "reward", "agent_cost_usd", "simulator_cost_usd",
            "model_calls", "reply_turn_s_mean")  # fmt: skip
 
 
@@ -460,7 +460,8 @@ ROWS = [
     ("Claims investigation", "Condition recall", "condition_recall", _pct),
     ("", "Condition precision", "condition_precision", _pct),
     ("", "Action type accuracy", "action_type_accuracy", _pct),
-    ("", "Lane accuracy", "lane_accuracy", _pct),
+    ("", "Review lane recall", "lane_recall", _pct),
+    ("", "Issues left unreviewed as due", "lane_left_alone", _pct),
     ("", "Veteran-only facts collected", "veteran_only_facts", _pct),
     ("Overall", "Check pass rate", "check_pass_rate", _pct),
     ("", "Floor: intake's filings only", "check_pass_rate_floor", _pct),
@@ -480,7 +481,8 @@ def render_report(run_name: str, summary: dict) -> str:
              "runs; in brackets, the run-to-run standard deviation (each case's over its trials, averaged); "
              "[n=...] where a measure is on fewer runs: a crashed run has no intake, face-note or investigation "
              "measures (one that never started, no cost either); condition precision and action type need a "
-             "526 filed, recall a key that claims something, lane accuracy a key with reviews."
+             "526 filed, recall a key that claims something, review lane recall a key that puts issues up for review (the share filed in the key's lane), "
+             "issues left unreviewed a key with issues it leaves alone (the share not put up for review)."
              + (" Stopped at --max-cost." if summary["stopped_at_cost"] else ""), ""]  # fmt: skip
     splits = list(summary["by_split"])
     lines += ["| Stage | Metric | All | " + " | ".join(splits) + " |", "|---|---|---|" + "---|" * len(splits)]

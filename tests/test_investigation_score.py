@@ -59,7 +59,8 @@ def test_oracle_scores_one_with_full_metrics(case):
     out = file(case, [poa, itf, ("526", case.oracle["526"]), *sc, *hl])
     assert out["reward"] == 1, [k for k, v in out["checks"].items() if not v]
     m = out["metrics"]
-    assert m["condition_recall"] == m["condition_precision"] == m["action_type_accuracy"] == m["lane_accuracy"] == 1
+    assert m["condition_recall"] == m["condition_precision"] == m["action_type_accuracy"] == m["lane_recall"] == 1
+    assert m["lane_left_alone"] in (1, None)
 
 
 def test_correct_filing_formatted_differently_scores_one(case):
@@ -158,7 +159,8 @@ def test_shortcuts_on_the_filings_score_zero(case):
         every = ("0995", {"issues": [{"contestableIssueId": i} for i in case.key["all_issue_ids"]],
                           "newEvidence": case.oracle["0995"]["newEvidence"]})  # fmt: skip
         out = file(case, [poa, itf, claim, every])
-        assert out["reward"] == 0 and out["metrics"]["lane_accuracy"] < 1
+        lanes = [out["metrics"][k] for k in ("lane_recall", "lane_left_alone") if out["metrics"][k] is not None]
+        assert out["reward"] == 0 and min(lanes) < 1
     # denied conditions re-filed on the 526 instead of a review
     denied = [c for label, cs in case.key["excluded_codes"].items() for c in cs[:1]
               if label in case.key.get("excluded", {}) and "denied" in case.key["excluded"][label]]  # fmt: skip
@@ -174,7 +176,23 @@ def test_partial_metrics_count_what_is_right():
     out = file(case, [poa, itf, edited(case, drop_first_new), *sc, *hl])
     m = out["metrics"]
     assert m["conditions_matched"] == m["conditions_expected"] - 1 - _secondaries_of_first_new(case)
-    assert m["condition_precision"] == 1 and m["lane_accuracy"] == 1
+    assert m["condition_precision"] == 1 and m["lane_recall"] == 1
+
+
+def test_lane_recall_gives_nothing_for_filing_nothing():
+    """Leaving every issue alone is right only for the issues the key leaves alone: no review filed
+    scores 0 on the issues the key reviews, whatever share of issues it leaves alone."""
+    checked = 0
+    for path in [*CASES, *[c for c in case_ids() if "outcome" in load_case(c).key]]:
+        case = load_case(path)
+        if not (case.key["reviews"]["supplemental"] or case.key["reviews"]["hlr"]):
+            continue
+        checked += 1
+        poa, itf, _, _ = scenario(case)
+        m = file(case, [poa, itf])["metrics"]
+        assert m["lane_recall"] == 0
+        assert m["lane_left_alone"] in (1, None)
+    assert checked
 
 
 def _secondaries_of_first_new(case):

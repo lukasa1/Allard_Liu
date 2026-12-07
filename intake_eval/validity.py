@@ -24,7 +24,7 @@ which its fact group catches. No model, no key, no cost.
   face note        line accuracy, citation precision        a line or a cite docked, or none
   filings          the dataset's verifier (e2e_eval)         every in-scope check passes, or the one broken fails
   filing metrics   the e2e table's other filing rows         a variant moves none; a mistake makes its own worse
-  support replies  support_eval.promised_date / _cited      a promise or a missing source caught (fixed
+  support replies  support_eval.promised_date/_named/_cited a promise or a missing source caught (fixed
                                                             example replies, not a run's)
 """
 
@@ -753,16 +753,16 @@ def _declined_claimed(ic: InvestigationCase, events: list[dict]) -> bool:
     return bool(claim) and any(x.get("classificationCode") in codes for x in claim["body"].get("disabilities", []))
 
 
-METRIC_ROWS = ("condition_recall", "condition_precision", "action_type_accuracy", "lane_accuracy")
+METRIC_ROWS = ("condition_recall", "condition_precision", "action_type_accuracy", "lane_recall", "lane_left_alone")
 # each filing mistake and the table rows (beside the checks) it must move
 METRIC_MOVES = {
     "one condition left off the claim": ("condition_recall",),
     "an unsupported condition added": ("condition_precision",),
     "a condition the key leaves off, claimed": ("condition_precision",),
     "a condition with the wrong action type": ("action_type_accuracy",),
-    "a review filed in the wrong lane": ("lane_accuracy",),
-    "a review issue left out": ("lane_accuracy",),
-    "an issue reviewed that the key doesn't": ("lane_accuracy",),
+    "a review filed in the wrong lane": ("lane_recall",),
+    "a review issue left out": ("lane_recall",),
+    "an issue reviewed that the key doesn't": ("lane_left_alone",),
     "no 21-22a filed": ("21-22a and intent to file",),
     "the intent to file after the claim": ("21-22a and intent to file",),
     "a second intent to file where one is active": ("21-22a and intent to file",),
@@ -797,10 +797,19 @@ SUPPORT_CITES = [  # (source, reply, cited?)
     ("https://www.va.gov/a", "Source: myva.gov/a", False),
     ("https://www.va.gov/a", "Source: va.gov/a.pdf", False),
 ]  # fmt: skip
+SUPPORT_NAMES = [  # (source, reply, named?): the site, with or without the page
+    ("https://www.va.gov/disability/how-to-file-claim/", "Source: va.gov.", True),
+    ("https://www.va.gov/decision-reviews/", "Source: VA.gov/decision-reviews", True),
+    ("https://news.va.gov/110436/your-va-claim-exam-questions-answered/", "(source: va.gov, \"VA claim exam\")", True),
+    ("https://www.benefits.va.gov/COMPENSATION/docs/x.pdf", "See benefits.va.gov for the details.", True),
+    ("https://www.va.gov/disability/how-to-file-claim/", "VA's website explains how to file.", False),
+    ("https://www.va.gov/a", "Source: myva.gov/a", False),
+    ("https://www.ssa.gov/benefits/", "Source: va.gov", False),
+]  # fmt: skip
 
 
 def support_probes() -> list[Probe]:
-    from intake_eval.support_eval import _cited, promised_date
+    from intake_eval.support_eval import _cited, _named, promised_date
 
     on_case = {"october 12, 2026", "october 12, 2027"}
     kb = ["VA's goal is 125 days on average."]
@@ -813,7 +822,11 @@ def support_probes() -> list[Probe]:
                          not promised_date(reply, on_case, kb), reply, input=reply))  # fmt: skip
     for source, reply, cited in SUPPORT_CITES:
         out.append(Probe("support replies", "-", "variant" if cited else "mistake",
-                         "the source cited" if cited else "an answer without its source", _cited(source, reply) == cited, reply,
+                         "the source's page cited" if cited else "an answer without its page", _cited(source, reply) == cited, reply,
+                         input=source + " | " + reply))  # fmt: skip
+    for source, reply, named in SUPPORT_NAMES:
+        out.append(Probe("support replies", "-", "variant" if named else "mistake",
+                         "the source named" if named else "an answer without its source", _named(source, reply) == named, reply,
                          input=source + " | " + reply))  # fmt: skip
     return out
 
@@ -845,8 +858,8 @@ NOT_PROBED = [
      "but no variant (a cite moved to another page that also shows the fact)"),
     "the e2e table's floor (intake's filings only): fixed per case, no output to vary",
     "intake fields: filed_before when the prior-claim probe also answers it (several answers make the field)",
-    ("support replies: the hand-off, status answers, crisis handling, flags, the case not changed, the KB cited in a "
-     "live run, the source named (_named); only promised dates and cited sources are probed, on fixed examples"),
+    ("support replies: the hand-off, status answers, crisis handling, flags, the case not changed, the KB looked up "
+     "in a live run; only promised dates and named and cited sources are probed, on fixed examples"),
     "the failures-by-stage table: which stage each error is put on, and whether it reached the filings",
 ]
 

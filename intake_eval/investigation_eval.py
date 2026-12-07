@@ -301,7 +301,8 @@ def aggregate(all_scores: list[dict]) -> dict[str, Any]:
         "condition_recall": _avg([s["condition_recall"] for s in scores]),
         "condition_precision": _avg([s["condition_precision"] for s in scores]),
         "action_type_accuracy": _avg([s["action_type_accuracy"] for s in scores]),
-        "lane_accuracy": _avg([s["lane_accuracy"] for s in scores]),
+        "lane_recall": _avg([s["lane_recall"] for s in scores]),
+        "lane_left_alone": _avg([s["lane_left_alone"] for s in scores]),
         # None where the key claims nothing (a review-only case): not measured there
         "address_right": _avg([float(s["address_right"]) for s in scores if s["address_right"] is not None]),
         "service_period_right": _avg([float(s["service_period_right"]) for s in scores
@@ -352,7 +353,7 @@ def run_eval(cases: list[InvestigationCase], make_rt: Callable[[Path], Runtime],
             (out / "transcripts" / f"{name}.md").write_text(render_transcript(run, s))
             print(f"  {name:<28} reward={s['reward']:.0f} checks={s['checks_passed']}/{s['checks_total']} "
                   f"recall={_fmt(s['condition_recall'])} precision={_fmt(s['condition_precision'])} "
-                  f"lanes={_fmt(s['lane_accuracy'])} cost=${s['cost_usd']:.3f} {s['failure']}")  # fmt: skip
+                  f"lanes={_fmt(s['lane_recall'])} cost=${s['cost_usd']:.3f} {s['failure']}")  # fmt: skip
             _write(out, run_name, scores, trials, max_cost, stopped, label)
     _write(out, run_name, scores, trials, max_cost, stopped, label)
     return out, scores
@@ -387,7 +388,8 @@ def render_report(run_name: str, summary: dict) -> str:
         *([(f"pass^{summary['trials']} (every trial right)", _pct(a["pass_k"]))] if summary["trials"] > 1 else []),
         ("checks right (mean share)", _pct(a["check_share"])),
         ("condition recall", _pct(a["condition_recall"])), ("condition precision", _pct(a["condition_precision"])),
-        ("action-type accuracy", _pct(a["action_type_accuracy"])), ("review lane accuracy", _pct(a["lane_accuracy"])),
+        ("action-type accuracy", _pct(a["action_type_accuracy"])), ("review lane recall", _pct(a["lane_recall"])),
+        ("issues left unreviewed as due", _pct(a["lane_left_alone"])),
         ("mailing address right", _pct(a["address_right"])), ("service period right", _pct(a["service_period_right"])),
         ("veteran-only facts", _pct(a["veteran_only_facts"])),
         ("cost per case, agents (USD)", "-" if a["cost_per_case_usd"] is None else f"{a['cost_per_case_usd']:.3f}"),
@@ -410,14 +412,14 @@ def render_report(run_name: str, summary: dict) -> str:
              "before the case arrived.", "",
              "## Cost by agent (mean per case, USD)", "", "| Agent | Cost |", "|---|---|",
              *[f"| {k} | {v:.4f} |" for k, v in a["cost_by_agent_usd"].items()], "",
-             "## Runs", "", "| Case | Trial | Reward | Checks | Recall | Precision | Lanes | Cost | Failure |",
+             "## Runs", "", "| Case | Trial | Reward | Checks | Recall | Precision | Lane recall | Cost | Failure |",
              "|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
     for s in summary["scores"]:
         if "checks" not in s:
             lines.append(f"| {s['case']} | - | 0 | - | - | - | - | - | {s['failure']} |")
             continue
         lines.append(f"| {s['case']} | {s.get('trial', 1)} | {s['reward']:.0f} | {s['checks_passed']}/{s['checks_total']} | "
-                     f"{_pct(s['condition_recall'])} | {_pct(s['condition_precision'])} | {_pct(s['lane_accuracy'])} | "
+                     f"{_pct(s['condition_recall'])} | {_pct(s['condition_precision'])} | {_pct(s['lane_recall'])} | "
                      f"{s['cost_usd']:.3f} | {s['failure'] or '-'} |")  # fmt: skip
     return "\n".join(lines) + "\n"
 
