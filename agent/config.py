@@ -63,6 +63,8 @@ def make_lm(role: str = "agent"):
     kwargs = {}
     if effort := reasoning_effort():
         kwargs["reasoning_effort"] = effort
+    if model.startswith("openrouter/"):
+        kwargs["extra_body"] = {"provider": PROVIDER}
     # temperature stays unset: reasoning models on OpenRouter reject sampling parameters.
     timeout = float(os.environ.get("LM_TIMEOUT_S", "120"))
     # The cap counts a reasoning model's hidden reasoning too: a hard step can reason past 4,000
@@ -70,6 +72,11 @@ def make_lm(role: str = "agent"):
     # A ReAct step's answer is a few hundred tokens. No stop sequence: a reasoning model may apply
     # it to its hidden reasoning too, and a stop there leaves an empty answer.
     return dspy.LM(model, max_tokens=max_tokens(), cache=cache, timeout=timeout, **kwargs)
+
+
+# OpenRouter routes a model to one of several providers, some dearer than the list price: the
+# cheapest first, so a run's cost and the provider behind it don't change from call to call.
+PROVIDER = {"sort": "price"}
 
 
 def max_tokens() -> int:
@@ -99,7 +106,7 @@ def run_settings() -> dict:
     return {"agent_model": agent, "simulator_model": sim, "qa_model": qa,
             "prices_usd_per_mtok": {m: PRICES.get(m) for m in dict.fromkeys((agent, sim, qa))},
             "reasoning_effort": reasoning_effort(), "cache": os.environ.get("DSPY_CACHE", "1") != "0",
-            "lm_timeout_s": float(os.environ.get("LM_TIMEOUT_S", "120")), "lm_max_tokens": max_tokens(),
+            "lm_timeout_s": float(os.environ.get("LM_TIMEOUT_S", "120")), "lm_max_tokens": max_tokens(), "provider_routing": PROVIDER,
             "commit": git("rev-parse", "--short", "HEAD"), "uncommitted_changes": bool(git("status", "--porcelain"))}  # fmt: skip
 
 

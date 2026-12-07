@@ -60,6 +60,16 @@ def cost(model: str, input_tokens: int, output_tokens: int) -> float | None:
     return round((input_tokens * rates[0] + output_tokens * rates[1]) / 1e6, 8)
 
 
+def usage_cost(model: str, usage: dict) -> float | None:
+    """What the call was billed: OpenRouter's own `usage.cost` (the provider it was routed to may
+    charge more than the list price), else the list price from the tokens. A cache hit has no
+    usage, so it costs 0."""
+    billed = usage.get("cost")
+    if isinstance(billed, (int, float)) and not isinstance(billed, bool):
+        return float(billed)
+    return cost(model, usage.get("prompt_tokens", 0) or 0, usage.get("completion_tokens", 0) or 0)
+
+
 def guard_decision(observation: str) -> str:
     if observation.startswith("refused:"):
         return "refused"
@@ -119,7 +129,7 @@ class TraceCallback(BaseCallback):
         model = getattr(lm, "model", "")
         self.log.write(
             "lm", model=model, context_tokens=tokens_in, output_tokens=tokens_out,
-            cost=cost(model, tokens_in, tokens_out), latency_s=round(time.monotonic() - started, 3), output=outputs,
+            cost=usage_cost(model, usage), latency_s=round(time.monotonic() - started, 3), output=outputs,
             error=repr(exception) if exception else None,
         )  # fmt: skip
 

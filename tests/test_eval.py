@@ -749,3 +749,38 @@ def test_crisis_disclosure_is_said_by_the_runner_in_words_codes_check_catches():
 
     p = get_persona("crisis_disclosure")
     assert p.asks["after"] == "narratives" and not p.behaviors and detect_crisis(p.asks["text"])
+
+
+def test_the_decisions_check_grades_what_the_face_note_shows():
+    """An old claim's filing date isn't on the note (no deadline turns on it); a current
+    decision's date and filing are."""
+    from datetime import date
+
+    from agent.cfile.facts import CfileFacts, Decision, Issue
+    from intake_eval.scoring import facenote_checks
+
+    as_of = date(2026, 11, 20)
+    old = Decision(decision_date="2021-09-09", filed="2021-04-30", issues=[Issue(condition="sleep apnea", outcome="denied")])
+    new = Decision(decision_date="2025-12-08", form="526EZ", filed="2025-01-10",
+                   issues=[Issue(condition="tinnitus", outcome="denied")])  # fmt: skip
+    want = CfileFacts(decisions=[old, new])
+    same_note = CfileFacts(decisions=[old.model_copy(update={"filed": None}), new])
+    assert facenote_checks(same_note, want, as_of)["decisions"]
+    for wrong in (new.model_copy(update={"decision_date": "2025-12-01"}), new.model_copy(update={"filed": "2025-02-10"})):
+        assert not facenote_checks(CfileFacts(decisions=[old, wrong]), want, as_of)["decisions"]
+    assert not facenote_checks(CfileFacts(decisions=[new]), want, as_of)["decisions"]  # an old claim left off
+
+
+def test_a_yes_no_the_key_leaves_unset_is_not_faulted_for_a_no():
+    from agent.casefile import Answer
+    from intake_eval.scoring import score_fields
+
+    persona = get_persona("baseline_clean")
+    assert persona.truth.tdiu is None
+
+    def status(value):
+        case = CaseFile(case_id="c", stage=6, persona_id=persona.id, eval_condition="cfile",
+                        answers={"tdiu": Answer(value=value, source="veteran")})  # fmt: skip
+        return [f.status for f in score_fields(persona, case) if f.field == "tdiu"]
+
+    assert status(False) == [] and status(True) == ["extra"]

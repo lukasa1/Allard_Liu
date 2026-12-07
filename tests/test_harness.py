@@ -264,3 +264,18 @@ def test_the_live_model_leaves_room_to_reason(monkeypatch):
     assert lm.kwargs["max_tokens"] >= 12000 and "stop" not in lm.kwargs
     monkeypatch.setenv("LM_MAX_TOKENS", "8000")
     assert config.make_lm().kwargs["max_tokens"] == 8000
+
+
+def test_a_call_costs_what_openrouter_billed_and_a_cache_hit_nothing():
+    from agent.traces import usage_cost
+
+    model = "openrouter/deepseek/deepseek-v4.1-flash-1017"
+    assert usage_cost(model, {"prompt_tokens": 42, "completion_tokens": 390, "cost": 0.000196512}) == 0.000196512
+    assert usage_cost(model, {"prompt_tokens": 1_000_000, "completion_tokens": 0}) == pytest.approx(0.02)  # list price
+    assert usage_cost(model, {}) == 0
+
+
+def test_openrouter_calls_go_to_the_cheapest_provider():
+    from agent import config
+
+    assert config.make_lm().kwargs["extra_body"] == {"provider": {"sort": "price"}}

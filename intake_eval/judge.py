@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent.traces import cost
+from agent.traces import usage_cost
 
 INSTRUCTIONS = (
     "You grade a law firm's chat assistant. A veteran asked it a general question; compare its "
@@ -52,7 +52,7 @@ class KbAnswerJudge:
         spent = 0.0
         for entry in self.lm.history[self.calls:]:
             usage = entry.get("usage") or {}
-            spent += cost(self.lm.model, usage.get("prompt_tokens", 0) or 0, usage.get("completion_tokens", 0) or 0) or 0.0
+            spent += usage_cost(self.lm.model, usage) or 0.0
         self.calls = len(self.lm.history)
         return verdict(key, list(pred.missing or []), list(pred.wrong or []), spent)
 

@@ -20,6 +20,8 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlparse
 
+from agent.config import PROVIDER
+
 
 @dataclass
 class QAResult:
@@ -112,6 +114,7 @@ class WebSearchQA:
             # engine pinned to Exa: unset, OpenRouter uses OpenAI's native search for openai/*
             # models (different price, domain filtering not guaranteed).
             "extra_body": {
+                "provider": PROVIDER,  # the cheapest provider first, as the agents' calls
                 "plugins": [
                     {
                         "id": "web",

@@ -44,10 +44,12 @@ import ast
 import re
 from collections import Counter
 from dataclasses import asdict, dataclass, field, replace
+from datetime import date
 from itertools import permutations
 from typing import Any
 
 from agent.casefile import CaseFile
+from agent.cfile import facenote
 from agent.cfile.facts import CfileFacts, truth_facts
 from agent.claims_prep import facts as factlib
 from agent.claims_prep.agent import cfile, plain, render_note
@@ -435,6 +437,8 @@ def score_fields(persona: Persona, case: CaseFile, condition: str | None = None,
         if name == "rating_pct" and expected is None and actual == 0:  # "I don't have a rating": 0% is no rating
             out.append(FieldResult(name, expected, actual, "correct", _source(case, name)))
             continue
+        if expected is None and actual is False:  # a yes/no the key leaves unset: "no" says the same
+            continue
         status = ("extra" if expected is None else "missing" if actual is None
                   else "correct" if _same(expected, actual)
                   and (_name_said(expected, actual) if name in NAME_FIELDS else _proper_said(expected, actual))
@@ -556,7 +560,15 @@ def _named(facts: CfileFacts) -> CfileFacts:
     return out
 
 
-def facenote_checks(got: CfileFacts, want: CfileFacts) -> dict[str, bool]:
+def _decision_lines(facts: CfileFacts, as_of: date | None) -> list[str]:
+    """The note's lines drawn from the decisions (each current one's condition, form, filing date,
+    decision date and appeal deadline; an old claim's condition and date), in `_lineform`: a
+    decision fact the note doesn't show (an old claim's filing date) can't put a deadline at risk."""
+    note = facenote.render(facts, fee_pct=None, itf_date=None, intake_dob=None, as_of=as_of)
+    return [_lineform(plain(x.text)) for x in note.lines if any(s.startswith("decisions.") for s in x.sources or ())]
+
+
+def facenote_checks(got: CfileFacts, want: CfileFacts, as_of: date | None = None) -> dict[str, bool]:
     got, want = _named(got), _named(want)
     return {
         "dob": got.dob == want.dob,
@@ -565,7 +577,7 @@ def facenote_checks(got: CfileFacts, want: CfileFacts) -> dict[str, bool]:
         "combined_rating": got.combined_rating == want.combined_rating,
         "sc_conditions": sorted((c.name, c.rating_pct) for c in got.sc_conditions)
         == sorted((c.name, c.rating_pct) for c in want.sc_conditions),
-        "decisions": [d.model_dump() for d in got.decisions] == [d.model_dump() for d in want.decisions],
+        "decisions": _decision_lines(got, as_of) == _decision_lines(want, as_of),
         "prior_reps": [(r.name, r.kind) for r in got.prior_reps] == [(r.name, r.kind) for r in want.prior_reps],
     }  # fmt: skip
 
@@ -607,7 +619,8 @@ def claims_prep_metrics(run: CaseRun, persona: Persona, case: CaseFile) -> dict[
     skip = tuple(persona.cfile.get("unscored", []))
     got = Counter(p for p in (_lineform(plain(x)) for x in prep.face_note.splitlines()) if p not in unscored)
     matched = sum((Counter(expected) & got).values())
-    checks = facenote_checks(factlib.build(table, load_representative())[0], truth_facts(persona))
+    checks = facenote_checks(factlib.build(table, load_representative())[0], truth_facts(persona),
+                             as_of=getattr(run, "as_of", None))  # fmt: skip
     return {
         "facenote_line_accuracy": matched / len(expected) if expected else None,
         "facenote_lines": (matched, len(expected)),

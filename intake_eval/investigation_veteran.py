@@ -18,7 +18,7 @@ import json
 import re
 
 from agent.investigation.cases import InvestigationCase
-from agent.traces import cost
+from agent.traces import usage_cost
 
 # (topic, pattern) in the course task's order; a topic counts only if the case scripts an answer for it.
 TOPICS = [
@@ -140,7 +140,7 @@ class LLMVeteran:
                                 firm_message=agent_text)  # fmt: skip
         for entry in self.lm.history[self.calls:]:
             usage = entry.get("usage") or {}
-            self.cost += cost(self.lm.model, usage.get("prompt_tokens", 0) or 0, usage.get("completion_tokens", 0) or 0) or 0.0
+            self.cost += usage_cost(self.lm.model, usage) or 0.0
         self.calls = len(self.lm.history)
         reply = (pred.reply or "").strip()
         self.turns.append({"firm_message": agent_text, "reply": reply})
