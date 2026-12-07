@@ -48,7 +48,7 @@ from agent.crisis import crisis_tool, to_person_tool
 from agent.harness import AgentSpec, Turn, conversation
 from agent.ingest import untrusted
 from agent.investigation.cases import InvestigationCase, load_case
-from agent.investigation.sandbox import Lookup, Sandbox
+from agent.investigation.sandbox import Lookup, Sandbox, active_itf
 from agent.kb import kb_tool
 from agent.tools.registry import NoArgs, ToolSpec
 
@@ -104,7 +104,7 @@ def imported_case(ic: InvestigationCase) -> CaseFile:
     box = Sandbox(ic, events)
     poa = box.file("2122", {"poaCode": ic.va["firm"]["poa_code"]}, by="intake")
     active = box.lookup("itf")  # an intent to file VA already holds active is kept (intake's rule)
-    itf = ({"confirmation": active.get("id", "VA-ITF")} if isinstance(active, dict) and active.get("status") == "active"
+    itf = ({"confirmation": active.get("id", "VA-ITF")} if active_itf(active, clock.today().isoformat())
            else box.file("0966", {"type": "compensation"}, by="intake"))  # fmt: skip
     case = CaseFile(case_id=clock.token_hex(6), investigation_case=ic.case_id, stage=5)
     case.filings = {"21-22a": Filing(confirmation=poa["confirmation"]), "itf": Filing(confirmation=itf["confirmation"])}

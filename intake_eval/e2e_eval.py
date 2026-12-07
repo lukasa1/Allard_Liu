@@ -27,7 +27,8 @@ Each failure is listed with the stage it started in and whether it reached the f
 service period, no 21-22a) propagated; one they don't show stayed in its stage. The link is a
 heuristic by field. A run that stopped short is faulted where it stopped (the orchestrator's, when
 it never made the next handoff). Every run is scored on the key's full check list (a run that
-filed no claim fails the claim's checks and keeps intake's filings), and a run with no face note
+filed no claim fails the claim's checks, the intent to file's among them, as the verifier grades it; the
+21-22a and intent to file row grades intake's filings apart), and a run with no face note
 scores 0 on it.
 The clock is pinned to the case's own date, the date its VA records and its key are as of.
 
@@ -136,8 +137,9 @@ def stage_errors(intake: Score, filed: dict[str, Any], completed: bool, ended: s
             reached = f.field == "service_periods" and not checks.get("service_period", checks.get("service_periods", True))
             out.append({"stage": "intake", "kind": f"field_{f.status}", "item": f.field,
                         "detail": f"expected {f.expected!r}, got {f.got!r}", "propagated": reached})  # fmt: skip
+    own = filed.get("intake_checks", checks)
     for name in INTAKE_CHECKS:
-        if name in checks and not checks[name]:
+        if name in own and not own[name]:
             out.append({"stage": "intake", "kind": name, "item": name, "detail": "not in VA's log as the verifier "
                         "needs it", "propagated": True})  # fmt: skip
     for e in intake.critical_errors:
@@ -206,7 +208,9 @@ def filings_score(ic: InvestigationCase, events: list[dict[str, Any]], floor: bo
         filed = {**filed, "reward": float(all(checks.values())) if checks else 0.0, "out_of_scope": graded["out_of_scope"]}
     else:
         checks = {k: filed["checks"].get(k, False) for k in check_names(ic.key)}
-    checks.update(intake_filings(events, ic.key, [n for n in INTAKE_CHECKS if n in checks]))
+    # intake's own filings, graded whether or not a claim followed: for the stage table only (the
+    # check rate keeps the verifier's values, which fail the intent to file when no claim came)
+    filed = {**filed, "intake_checks": intake_filings(events, ic.key, [n for n in INTAKE_CHECKS if n in checks])}
     if floor:  # the rate of a run that files only what intake files, scored by these same rules
         base = filings_score(ic, case_verifier.intake_only(ic.key), floor=False)["checks"]
         filed = {**filed, "floor": sum(base.values()) / len(base) if base else None}
@@ -243,7 +247,7 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
     intake = score_run(persona, run)
     case = run.case
     # one denominator per case: every check the key calls for (a run that filed no claim fails the
-    # claim's checks, and keeps intake's own filings)
+    # claim's checks, the intent to file's among them)
     filed = filings_score(ic, case.investigation.va_events)
     checks = filed["checks"]
     if intake.facenote_line_accuracy is None:  # no face note: claims prep never finished one
@@ -262,7 +266,7 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
         "critical_errors": [e for e in intake.critical_errors if not run_level(e)],  # intake's (and claims prep's) own
         "run_errors": [e for e in intake.critical_errors if run_level(e)],
         "ended_in": ended_stage(case),
-        "poa_itf_right": all(checks[k] for k in INTAKE_CHECKS if k in checks),
+        "poa_itf_right": all(filed["intake_checks"].values()),
         # claims prep
         "facenote_line_accuracy": intake.facenote_line_accuracy,
         "facenote_lines": list(intake.facenote_lines),
@@ -458,7 +462,9 @@ def render_report(run_name: str, summary: dict) -> str:
     lines += ["", ("A dev case informed the system's development (the case, or the intake persona its veteran plays; "
               "its numbers are optimistic); held-out cases did not. The C-file reader's scan-noise rules were "
               "developed against every case's scanned file, held-out ones included, so the face-note and "
-              "citation numbers are optimistic for all cases."), "",
+              "citation numbers are optimistic for all cases. Two general behaviours were added for this dataset "
+              "and are exercised by held-out cases: a review filed with no new claim, and keeping an intent to "
+              "file VA already holds."), "",
               "## Failures by stage", "", "| Stage: kind | Count | Reached the filings |", "|---|---|---|",
               *[f"| {k} | {v['count']} | {v['propagated']} |" for k, v in a["errors_by_stage_and_kind"].items()], "",
               *_stop_section(summary),

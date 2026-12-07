@@ -26,6 +26,12 @@ Lookup = Literal["disability_rating", "service_history", "claims", "contestable_
 FORM_KINDS = ("2122", "0966", "526", "0995", "0996")
 
 
+def active_itf(itf: Any, today: str) -> bool:
+    """VA's intent to file for compensation is active on `today` (ISO): VA keeps one at a time."""
+    return isinstance(itf, dict) and itf.get("status") == "active" and itf.get("type", "compensation") == "compensation" \
+        and (itf.get("expirationDate") or "9999") > today
+
+
 def _is_date(value: Any) -> bool:
     try:
         date.fromisoformat(value)

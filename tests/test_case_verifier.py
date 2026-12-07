@@ -12,7 +12,7 @@ import pytest
 
 from agent.investigation.cases import case_ids, load_case
 from intake_eval import case_verifier
-from intake_eval.e2e_eval import role
+from intake_eval.e2e_eval import INTAKE_CHECKS, filings_score, role
 
 DATASET = [c for c in case_ids() if "outcome" in load_case(c).key]
 REFERENCE = __import__("pathlib").Path(__file__).parent / "data" / "va_claim_verifier.py"
@@ -84,3 +84,19 @@ def test_out_of_scope_checks_are_the_work_the_system_does_not_do():
                  "service_periods", "tinnitus_new", "no_other_conditions_on_claim", "supplemental_claim_issues",
                  "higher_level_review_issues", "no_526_filed", "no_duplicate_intent_to_file"):  # fmt: skip
         assert case_verifier.in_scope(name), name
+
+
+@pytest.mark.parametrize("cid", DATASET)
+def test_the_eval_s_check_rate_is_the_verifier_s_and_intake_s_filings_are_graded_apart(cid):
+    case = load_case(cid)
+    if role(case) != "file":
+        pytest.skip("a stop case or one out of scope: scored on where it ended")
+    intake = case_verifier.intake_only(case.key)
+    for events in ([], intake, case_verifier.oracle_events(case.oracle)):
+        scored = filings_score(case, events)
+        assert scored["checks"] == case_verifier.score(events, case.key, case.oracle)["checks"]
+    # intake's filings alone: right as intake's (the stage table), whatever the claim's checks say
+    scored = filings_score(case, intake)
+    assert scored["intake_checks"] and all(scored["intake_checks"].values())
+    assert set(scored["intake_checks"]) <= set(INTAKE_CHECKS) & set(scored["checks"])
+    assert scored["floor"] == sum(scored["checks"].values()) / len(scored["checks"])

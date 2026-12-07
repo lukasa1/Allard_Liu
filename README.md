@@ -123,7 +123,9 @@ case's records (`agent/investigation/personas.py`).
 Every output is scored: the intake record (field accuracy, critical errors), the face note (line
 accuracy, citation precision), the filings (condition recall and precision, action types, review
 lanes), and the share of the dataset verifier's checks that pass on what VA received, the 21-22a
-and the intent to file (filed by intake) included (`intake_eval/case_verifier.py`). The verifier
+and the intent to file (filed by intake) included (`intake_eval/case_verifier.py`; as in the
+verifier, the intent-to-file checks fail when no claim was filed, so the 21-22a and intent to file
+row grades intake's filings apart). The verifier
 also checks work this system doesn't do (a case memo, an update of VA's contact record, a Board
 appeal, an escalation endpoint): those checks are listed in the report and left out of the rate.
 A case whose correct result needs a Board appeal is not run. A stop case (a crisis, a withdrawal,

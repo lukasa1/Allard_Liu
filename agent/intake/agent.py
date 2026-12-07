@@ -323,13 +323,10 @@ def _active_itf(case: CaseFile) -> dict | None:
     if not case.investigation_case:
         return None
     from agent.investigation.cases import load_case
-    from agent.investigation.sandbox import Sandbox
+    from agent.investigation.sandbox import Sandbox, active_itf
 
     itf = Sandbox(load_case(case.investigation_case), case.investigation.va_events).lookup("itf")
-    if isinstance(itf, dict) and itf.get("status") == "active" and itf.get("type", "compensation") == "compensation" \
-            and (itf.get("expirationDate") or "9999") > clock.today().isoformat():
-        return itf
-    return None
+    return itf if active_itf(itf, clock.today().isoformat()) else None
 
 
 def submit_va(turn: Turn, args: SubmitArgs) -> dict:

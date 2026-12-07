@@ -287,9 +287,12 @@ def _in_cfile(ic: InvestigationCase, items: list[dict[str, Any]], doc_type: str,
     for item in items:
         shows = [t for t in texts if (ocr_fold(item["name"]) in ocr_fold(t) if "name" in item else _has_date(t, item["filed"]))]
         if shows and "kind" in item:
-            # the form that appointed him says what he was: an organization's (a 21-22) or a person's
-            org = any(ocr_fold("organization") in ocr_fold(t) for t in shows)
-            item = {**item, "kind": "vso" if org else item["kind"] if item["kind"] != "vso" else "attorney"}
+            # the form that appointed him says what he was, by its title: an organization's (a 21-22)
+            # or a person's (a 21-22a); a form with neither title leaves VA's record as it is
+            org = any(ocr_fold("service organization as claimant") in ocr_fold(t) for t in shows)
+            person = any(ocr_fold("appointment of individual") in ocr_fold(t) for t in shows)
+            if org or person:
+                item = {**item, "kind": "vso" if org else item["kind"] if item["kind"] != "vso" else "attorney"}
         if shows:
             out.append(item)
         else:

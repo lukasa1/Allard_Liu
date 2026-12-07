@@ -80,8 +80,13 @@ _MISREAD_WORD = re.compile(r"(?<![a-z0-9])(?![0158]{2})(?![0158]+percent)(?=[a-z
 
 
 # A scan splits a word ("SEPAR ATION", "CHARAC TER"): two neighbouring words that make one of
-# the label words (up to OCR look-alikes), six letters or more, are read as it.
+# the label words, six letters or more, are read as it. The pair must spell it but for a digit read
+# for its letter or an l for an i ("SEPAR AT1ON", "SERV lCE"): OCR look-alikes are too loose here
+# ("or write" folds to "letter").
 _SPLIT_WORDS = {ocr_fold(w): w for p in LABEL_PHRASES for w in p.split() if len(w) >= 6}
+
+
+_NEAR_EXACT = str.maketrans({"0": "o", "1": "i", "l": "i", "5": "s", "8": "b"})  # a digit for its letter, l for i
 
 
 def _rejoin(page: str) -> str:
@@ -89,7 +94,9 @@ def _rejoin(page: str) -> str:
     out, pos, i = [], 0, 0
     while i < len(tokens) - 1:
         a, b = tokens[i], tokens[i + 1]
-        word = _SPLIT_WORDS.get(ocr_fold(a.group() + b.group())) if page[a.end():b.start()] == " " else None
+        joined = a.group() + b.group()
+        word = _SPLIT_WORDS.get(ocr_fold(joined)) if page[a.end():b.start()] == " " else None
+        word = word if word and joined.translate(_NEAR_EXACT) == word.translate(_NEAR_EXACT) else None
         if word:
             out += [page[pos:a.start()], word]
             pos, i = b.end(), i + 2
