@@ -68,22 +68,28 @@ def test_a_correct_face_note_of_every_case_passes_verify(cid):
         assert [str(f) for f in check(note, cites, table, the_cfile(pid), {"fee_agreement": True, "itf": True})] == []
 
 
-def test_a_page_that_starts_mid_sentence_continues_the_record_before_it():
-    assert continues("is denied.\n\nYour combined evaluation is 30 percent.", "rating_decision")
-    assert continues("If you disagree with this decision you have one year", "rating_decision")
-    assert continues("April 17, 2026 found: Examination and X-rays are normal.", "rating_decision")
-    assert not continues("If you disagree with this decision", "other")  # a sentence after a note is a new record
-    assert not continues("Naomi Sorensen, MD Inland Pulmonary & Sleep Medicine", "rating_decision")  # a letterhead
-    assert not continues("DEPARTMENT OF VETERANS AFFAIRS   Houston Regional Office", "rating_decision")
-    assert not continues("IMMUNIZATlON RECORD   REYES, JORDAN D.", "dd214")  # an OCR'd title stays a title
+def test_a_page_continues_a_va_decision_only_when_it_runs_on_to_it():
+    from agent.cfile.vbms import Document
+
+    def doc(kind, last_page):
+        return Document("D1", kind, "", None, 1, (last_page,))
+
+    broke = doc("rating_decision", "3. Service connection for a made-up condition is denied. Because the record")
+    whole = doc("rating_decision", "Your combined evaluation is 20 percent.")
+    assert continues("shows no current disability, service connection is denied.", broke)
+    assert continues("If you disagree with this decision you have one year to ask for a review (VA Form 20-0996)", whole)
+    assert not continues("Patient seen today for a follow-up visit.", whole)  # the decision had ended
+    assert not continues("Department of Veterans Affairs\nRATING DECISION   May 1, 2024", broke)  # a titled record
+    assert not continues("Dana Example, MD   Example Clinic, Springfield", whole)  # a letterhead
+    assert not continues("shows no current disability.", doc("other", "a clinic note that runs"))  # notes stand alone
     assert not continues("is denied.", None)
 
 
 def test_a_rating_decision_s_continuation_page_is_part_of_it():
     for cid in FILING:
         for d in case_docs(load_case(cid)):
-            if d.type in ("rating_decision", "notification_letter"):
-                assert all(continues(p, d.type) for p in d.pages[1:])
+            if len(d.pages) > 1:
+                assert d.type in ("rating_decision", "notification_letter")  # only VA's prose runs on
     multi = [d for c in FILING for d in case_docs(load_case(c)) if d.type == "rating_decision" and len(d.pages) > 1]
     assert multi, "the dataset has decisions that run on to a second page"
 
@@ -95,8 +101,11 @@ def test_verify_reads_a_scan_s_misread_split_and_joined_words():
     assert discharges("24. CHARACTER OF SERVICE HONOR ABLE") == {"honorable"}
     assert discharges("UNDER OTHER THAN HONORABLE CONDITIONS") == {"oth"}
     assert __import__("re").search(_label("date of birth") + "19840912", "5. date ofbirth 19840912")
-    assert __import__("re").fullmatch(ocr_literal("11b1p infantryman"), "11b1p infantr yman")
-    assert not __import__("re").fullmatch(ocr_literal("11b infantryman"), "11b1p infantryman")
+    assert __import__("re").fullmatch(ocr_literal("99z sample operator"), "99z sample opera tor")
+    assert __import__("re").fullmatch(ocr_literal("99z sample operator"), "99z 5ample 0perator")
+    assert not __import__("re").fullmatch(ocr_literal("99z sample operator"), "99h sample operator")  # 2 letters differ
+    assert not __import__("re").fullmatch(ocr_literal("allen smith"), "ellen smith")
+    assert not __import__("re").fullmatch(ocr_literal("99z sample operator"), "99z1x sample operator")
     page = "2. department, component andbranch arm y/ra 4a. grade sgt a. date entered ad this period 2001 01 23"
     assert _period_gaps(page, "army", "active", "2001-01", None, corrected=True) == []
     assert _period_gaps("2. department, component and branch uscg/uscg a. date entered ad this period 1999 05 18",

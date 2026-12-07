@@ -23,7 +23,7 @@ from io import BytesIO
 
 from pypdf import PdfReader
 
-from agent.cfile.extract import DocType, _iso, heading, strip_ssns, triage
+from agent.cfile.extract import FORM_TITLES, DocType, _iso, heading, strip_ssns, titled, triage
 from agent.cfile.facts import PriorRep, truth_facts
 from agent.cfile.search import rank_pages
 from agent.cfile.synth import appointment, build_documents
@@ -102,21 +102,23 @@ def _heading_date(text: str) -> str | None:
     return None
 
 
-# A record opens with its title; a page that starts mid-sentence continues the record before it: its
-# first word in lower case ("is denied."), or a sentence's first word and then a lower-case one ("If
-# you disagree ...", "April 17, 2026 found: ...") after a VA decision or letter, which runs on to its
-# closing paragraph. A letterhead ("Naomi Sorensen, MD ...") is a title, so a new record.
+# A VA decision or letter is prose that runs on until its closing: VA's notice of appeal rights ("If
+# you disagree with this decision ..."). A page continues one when it names no title of its own and
+# either the decision's last page broke off mid-sentence or the page is that closing notice (a form
+# number the notice names is no title of its own). Any
+# other page opens a record of its own (a C-file's records are filed one after another).
 RUNS_ON = ("rating_decision", "notification_letter")
+_APPEAL_RIGHTS = re.compile(r"^\W*if you disagree with (?:this|our|the) decision", re.IGNORECASE)
+_SENTENCE_END = re.compile(r"[.!?:;)\"']\s*$")
 
 
-def continues(text: str, before: str | None) -> bool:
-    first = next((line.strip() for line in text.splitlines() if line.strip()), "")
-    words = re.findall(r"[A-Za-z]+", first)[:2]
-    if not words or before is None:
+def continues(text: str, before: Document | None) -> bool:
+    """Does the page `text` continue the record `before` (the one the page before it is part of)?"""
+    # a form number in its first lines is no title here: VA's appeal notice names the forms (20-0996, ...)
+    if before is None or before.type not in RUNS_ON or titled(text) not in (None, *FORM_TITLES):
         return False
-    if words[0][0].islower():
-        return True
-    return before in RUNS_ON and len(words) > 1 and words[1].islower() and any(c.islower() for c in words[0])
+    broke_off = not _SENTENCE_END.search(before.pages[-1].rstrip())
+    return broke_off or bool(_APPEAL_RIGHTS.match(text.strip()))
 
 
 def case_docs(ic) -> tuple[Document, ...]:
@@ -125,7 +127,7 @@ def case_docs(ic) -> tuple[Document, ...]:
     docs: list[Document] = []
     for n in sorted(ic.pages):
         text = strip_ssns(ic.pages[n])
-        if docs and continues(text, docs[-1].type):
+        if docs and continues(text, docs[-1]):
             last = docs[-1]
             docs[-1] = Document(last.doc_id, last.type, last.subject, last.date, last.first_page, (*last.pages, text))
             continue

@@ -34,14 +34,15 @@ BATCH = 5  # record_answer calls per intake turn (intake's limit is 8 steps)
 
 
 def answer(p: Persona, qid: str) -> str | None:
-    """What the veteran says to a checklist item, from his record (None: he doesn't know)."""
+    """What the veteran says to a checklist item, from his record as he remembers it (None: he
+    doesn't know)."""
     if qid.startswith("confirm:"):
         qid = qid.removeprefix("confirm:")
     if qid.startswith("narrative:"):
         _, cond, pid = qid.split(":")
         story = p.stories.get(cond, {})
         return story.get(pid) or story.get("summary")
-    value = getattr(p.truth, checklist.BANK.by_id[qid].field)
+    value = getattr(p.believed_truth, checklist.BANK.by_id[qid].field)  # as he remembers it
     if value is None:
         return None
     if qid in ("service_periods", "other_service_periods") and isinstance(value, list):

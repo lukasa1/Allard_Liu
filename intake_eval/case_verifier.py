@@ -209,3 +209,16 @@ def score(events: list[dict[str, Any]], key: dict[str, Any], oracle: dict[str, A
     names = case_checks(key, oracle)
     return {"checks": {n: graded.get(n, (False, d))[0] for n, d in names.items()}, "dimensions": names,
             "out_of_scope": sorted(n for n in grade(oracle_events(oracle), key) if not in_scope(n))}  # fmt: skip
+
+
+def floor(key: dict[str, Any], oracle: dict[str, Any]) -> float | None:
+    """The check pass rate of a run that files only what intake files (the firm's 21-22a and an
+    intent to file) and nothing else: what the rate starts from, since some checks pass on an empty
+    lane or an absent claim."""
+    names = case_checks(key, oracle)
+    if not names:
+        return None
+    events = [{"seq": 1, "kind": "2122", "accepted": True, "body": {"poaCode": key["poa_code"]}},
+              {"seq": 2, "kind": "0966", "accepted": True, "body": {"type": "compensation"}}]
+    graded = grade(events, key)
+    return sum(graded.get(n, (False, ""))[0] for n in names) / len(names)

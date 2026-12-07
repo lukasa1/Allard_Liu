@@ -48,7 +48,6 @@ from itertools import permutations
 from typing import Any
 
 from agent.casefile import CaseFile
-from agent.cfile.extract import ocr_fold
 from agent.cfile.facts import CfileFacts, truth_facts
 from agent.claims_prep import facts as factlib
 from agent.claims_prep.agent import cfile, plain, render_note
@@ -209,7 +208,19 @@ def _as_set(values: list[Any], name: str) -> set[str]:
 
 
 # An MOS / rating code: Army style (88M, 11B, 92Y) or a Marine four-digit code (0321, 3531), not a year.
-_MOS_CODE = re.compile(r"\b(?:\d{2}[a-z]\d?|(?!19|20)\d{4})\b", re.IGNORECASE)
+# an Army MOS ("88M", or with skill level and identifier as a DD-214 prints it: "99Z2X") or a 4-digit code
+_MOS_CODE = re.compile(r"\b(?:\d{2}[a-z](?:\d[a-z0-9]?)?|(?!19|20)\d{4})\b", re.IGNORECASE)
+
+
+def _mos_root(code: str) -> str:
+    """The MOS a code names: "99Z2X" is 99Z (skill level 2, identifier X)."""
+    m = re.match(r"\d{2}[a-z]", code, re.IGNORECASE)
+    return (m.group() if m else code).lower()
+
+
+def _bare_title(text: str) -> str:
+    """A MOS title with its codes and a scan's spacing and digit-for-letter misreads taken out."""
+    return _lineform(" ".join(w for w in text.split() if not any(c.isdigit() for c in w)))
 # "no burn pits", "not agent orange": a negation right before a word of the item
 _NEGATED = re.compile(r"\b(?:no|not|never|without)\s+(?:any\s+)?([a-z]+)")
 # Exposures the firm's question names, in the words veterans use (canonical -> phrases)
@@ -258,9 +269,14 @@ def _item_same(name: str, expected: str, actual: str) -> bool:
         want = _exposure(expected) or " ".join(expected.lower().split())
         return want == (_exposure(actual) or " ".join(actual.lower().split()))
     actual = _PHONETIC.sub(lambda m: m.group(1) + m.group(2)[0], actual.lower())  # "88 mike" -> "88m"
-    want, have_codes = {c.lower() for c in _MOS_CODE.findall(expected)}, {c.lower() for c in _MOS_CODE.findall(actual)}
+    want, have_codes = {_mos_root(c) for c in _MOS_CODE.findall(expected)}, {_mos_root(c) for c in _MOS_CODE.findall(actual)}
     if want and have_codes:
         return bool(want & have_codes)
+    # the title as a scan printed it ("9X999 SAMPLE F0RCES", "XY SAMPLEMATE"): the same letters,
+    # after a rating's or AFSC's code (a word with digits, or a two-letter rating ahead of it)
+    bare_e, bare_a = _bare_title(expected), _bare_title(actual)
+    if bare_e and (bare_a == bare_e or (bare_a.endswith(bare_e) and len(bare_a) - len(bare_e) <= 2)):
+        return True
     expected, actual = _MOS_CODE.sub(" ", expected), _MOS_CODE.sub(" ", actual)
     # years, unparsed codes ("2w1x1", "hm3") and two-letter ratings ("ad") are not words of the title
     key, have = fold(expected), {h for h in fold(actual) if not any(c.isdigit() for c in h) and len(h) > 2}
@@ -469,10 +485,14 @@ def facenote_checks(got: CfileFacts, want: CfileFacts) -> dict[str, bool]:
     }  # fmt: skip
 
 
+_VALUE_FOLD = str.maketrans({"0": "o", "1": "l", "i": "l", "5": "s", "8": "b"})
+
+
 def _lineform(text: str) -> str:
-    """A face-note line as compared with the key's: up to case, spacing and OCR look-alikes (a
-    value copied off a scan, "0PERATOR" or "INFANTR YMAN", is the value the page holds)."""
-    return re.sub(r"\s+", "", ocr_fold(text))
+    """A face-note line as compared with the key's: up to case, spacing, and the letters a scan
+    reads as digits (verify.VALUE_LOOKALIKES: a value copied off a scan, "0PERATOR" or "OPERA TOR",
+    is the value the page holds); two different letters stay different."""
+    return re.sub(r"\s+", "", text.lower()).replace("rn", "m").replace("vv", "w").translate(_VALUE_FOLD)
 
 
 def claims_prep_metrics(run: CaseRun, persona: Persona, case: CaseFile) -> dict[str, Any]:

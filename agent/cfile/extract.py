@@ -133,15 +133,20 @@ def heading(text: str, n: int = HEADING_LINES) -> str:
     return "\n".join(lines)
 
 
-def triage(text: str) -> DocType:
-    """The document's type: the heading phrase that comes first (a title precedes what the document
-    goes on to mention), else the body's patterns."""
+def titled(text: str) -> DocType | None:
+    """The type a document's heading names: the heading phrase that comes first (a title precedes
+    what the document goes on to mention); None when the heading names none."""
     heads = {n: ocr_fold(heading(text, n)) for n in {TITLE_LINES, HEADING_LINES}}
     found = [(m.start(), i, doc_type) for i, (doc_type, phrases) in enumerate(_FOLDED) for p in phrases
              if (m := re.search(rf"(?<![a-z0-9]){re.escape(p)}(?![a-z0-9])",
                                 heads[TITLE_LINES if doc_type in FORM_TITLES else HEADING_LINES]))]
-    if found:
-        return min(found)[2]  # type: ignore[return-value]
+    return min(found)[2] if found else None  # type: ignore[return-value]
+
+
+def triage(text: str) -> DocType:
+    """The document's type: what its heading names (`titled`), else the body's patterns."""
+    if named := titled(text):
+        return named
     body = text[:1500]
     for doc_type, pattern in _BODY:
         if pattern.search(body):

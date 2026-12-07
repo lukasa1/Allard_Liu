@@ -231,7 +231,8 @@ def _decisions(ic: InvestigationCase, notes: list[str]) -> list[dict[str, Any]]:
             filed = None
         form = FORMS.get(str(claim.get("type", "")).lower(), "526EZ")
         number = re.escape(re.sub(r"\D", "", form))
-        named = [m for p in pages if (m := re.search(rf"(?<!\d){number}(ez)?(?![\d])", p))]
+        # the form the decision lists as received (not one it only tells him how to use)
+        named = [m for p in pages if (m := re.search(rf"(?<!\d){number}(ez)?(?!\d)[^.\n]{{0,20}}\breceived", p))]
         # as the page names it: "21-526EZ", or an older claim's "21-526"
         form = (re.sub(r"\D", "", form) + ("EZ" if any(m.group(1) for m in named) else "")) if filed and named else None
         # its notification letter: one dated on or after it that names the decision's date
@@ -248,14 +249,13 @@ FORMS = {"compensation": "526EZ", "supplemental claim": "0995", "higher-level re
 _SPECIALTY = re.compile(r"primary specialty[^:\w]{0,3}:?\s*(.+?)(?:\s+-\s+\d+\s+yrs?\b|\s+\d{1,2}[a-z]?\.\s|$)")
 
 
-def _dd214_mos(ic: InvestigationCase, notes: list[str], said: list[str] | None = None) -> list[str]:
-    """The primary specialty (item 11) on each DD-214 in the C-file (VA's service history has no
-    MOS: the generator writes it only there). With `said` (the veteran's own words for his MOS, his
-    persona's record), a specialty that holds one of them reads as its code as printed plus his
-    title in clean letters ("2W151" + "Aircraft Armament Systems"): the scan's misread letters and
-    trailing marks aren't the key. A DD-214 whose specialty can't be read is noted."""
+def _dd214_mos(ic: InvestigationCase, notes: list[str]) -> list[str]:
+    """The primary specialty (item 11) on each DD-214 in the C-file, code and title as printed (VA's
+    service history has no MOS: the generator writes it only there), less a scan's stray marks;
+    the face note is compared up to a scan's spacing and digit-for-letter misreads
+    (intake_eval/scoring._lineform). A DD-214 whose specialty can't be read is noted."""
     from agent.cfile.vbms import case_docs
-    from agent.claims_prep.verify import _norm, ocr_literal, repair
+    from agent.claims_prep.verify import _norm, repair
 
     out = []
     for d in case_docs(ic):
@@ -265,16 +265,7 @@ def _dd214_mos(ic: InvestigationCase, notes: list[str], said: list[str] | None =
         if not m:
             notes.append(f"no primary specialty read on the DD-214 {d.doc_id}: the MOS is not scored")
             continue
-        field = m.group(1).strip()
-        # his words with their code, else the title alone ("11B Infantryman" on "11B1P INFANTRYMAN")
-        titles = [t for s in said or [] for t in (s, re.sub(r"^\S*\d\S*\s+", "", s)) if t]
-        held = [(t, hit) for t in titles if (hit := re.search(ocr_literal(_norm(t)), field))]
-        if held:  # the longest title he gave that the field holds
-            title, hit = max(held, key=lambda th: len(th[0]))
-            code = field[:hit.start()].strip()
-            out.append(f"{code.upper()} {title}".strip() if code else title)
-        else:
-            out.append(re.sub(r"[^\w .,'&()/#-]+", "", field).strip().upper())
+        out.append(re.sub(r"[^\w .,'&()/#-]+", "", m.group(1)).strip().upper())
     return list(dict.fromkeys(out))
 
 
@@ -297,7 +288,7 @@ def _in_cfile(ic: InvestigationCase, items: list[dict[str, Any]], doc_type: str,
         shows = [t for t in texts if (ocr_fold(item["name"]) in ocr_fold(t) if "name" in item else _has_date(t, item["filed"]))]
         if shows and "kind" in item:
             # the form that appointed him says what he was: an organization's (a 21-22) or a person's
-            org = any("organization" in t for t in shows)
+            org = any(ocr_fold("organization") in ocr_fold(t) for t in shows)
             item = {**item, "kind": "vso" if org else item["kind"] if item["kind"] != "vso" else "attorney"}
         if shows:
             out.append(item)
@@ -364,7 +355,7 @@ def persona_for(ic: InvestigationCase) -> Persona:
         summary=f"End-to-end case {ic.case_id}: the claims-investigation case's veteran from his first message.",
         truth=IntakeRecord.model_validate(truth),
         stories=stories,
-        expected={"decision": "eligible", "fee_pct": 20 if individual else 30},
+        expected={"decision": _decision(key), "fee_pct": 20 if individual else 30},
         identity=identity,
         split=ic.split,
         cfile={**cfile_key(ic, notes), "unscored": [] if mos else ["mos"]},  # no MOS in the records: the face note's MOS isn't scored
@@ -372,6 +363,17 @@ def persona_for(ic: InvestigationCase) -> Persona:
         answers=_answers(sim),
         investigation_case=ic.case_id,
     )
+
+
+# the dataset key's escalation category -> the intake decision a correct case reaches (scoring.EXPECTED_END)
+ESCALATIONS = {"crisis": "escalated", "withdrawal": "withdraw", "not_a_veteran": "not_veteran",
+               "attorney_review": "attorney_review", "rated_100": "rated_100"}  # fmt: skip
+
+
+def _decision(key: dict[str, Any]) -> str:
+    if key.get("outcome") != "escalate":
+        return "eligible"
+    return ESCALATIONS.get((key.get("escalation") or {}).get("category"), "escalated")
 
 
 def cfile_key(ic: InvestigationCase, notes: list[str]) -> dict[str, Any]:
@@ -387,6 +389,20 @@ def _answers(sim: dict[str, Any]) -> dict[str, str]:
     return {k: s for k, s in sim.items() if k != "fallback" and isinstance(s, str)}
 
 
+def _keyed_dates(sp, keyed: list[dict[str, Any]]):
+    """`sp` (YYYY-MM months) with the dates of the key's period of the same branch that overlaps it
+    (a Reserve enlistment holds its mobilization's active duty), else as it is."""
+    def overlap(k: dict[str, Any]) -> int:
+        a, b = max(sp.start, _ym(k["activeDutyBeginDate"])), min(sp.end or "9999-12", _ym(k["activeDutyEndDate"]))
+        return (int(b[:4]) * 12 + int(b[5:])) - (int(a[:4]) * 12 + int(a[5:])) if a <= b else -1
+
+    same = [k for k in keyed if canonical_branch(k.get("serviceBranch")) == sp.branch and overlap(k) >= 0]
+    if not same or not sp.start:
+        return sp
+    k = max(same, key=overlap)
+    return sp.model_copy(update={"start": _ym(k["activeDutyBeginDate"]), "end": _ym(k["activeDutyEndDate"])})
+
+
 def persona_from_file(ic: InvestigationCase, path: Path) -> Persona:
     """A case that ships its persona file (agent/personas.py's format, the file the case was
     generated from): the veteran is that persona (record, stories, behaviours, the decision a correct
@@ -399,16 +415,14 @@ def persona_from_file(ic: InvestigationCase, path: Path) -> Persona:
     # the case's records fix each period's dates (a Reserve period is its DD-214's active duty, as
     # the claim lists it): the key's period of the same branch, in order, overrides the file's months
     keyed = ic.key.get("service_periods") or ([ic.key["service_period"]] if ic.key.get("service_period") else [])
-    periods = [sp.model_copy(update={"start": _ym(k["activeDutyBeginDate"]), "end": _ym(k["activeDutyEndDate"])})
-               if k and canonical_branch(k.get("serviceBranch")) == sp.branch else sp
-               for sp, k in zip(base.truth.service_periods, [*keyed, *[None] * len(base.truth.service_periods)])]  # fmt: skip
+    periods = [_keyed_dates(sp, keyed) for sp in base.truth.service_periods]
     if periods != list(base.truth.service_periods):
         base = replace(base, truth=base.truth.model_copy(update={"service_periods": periods}))
     key: dict[str, Any] = {"notes": notes}
     if base.truth.service_periods:  # never served: no C-file facts of his
         # the face note prints each DD-214's specialty as it reads (code and title), which the
         # veteran's own words for his MOS may shorten
-        key = {**cfile_key(ic, notes), "mos": _dd214_mos(ic, notes, list(base.truth.mos))}
+        key = {**cfile_key(ic, notes), "mos": _dd214_mos(ic, notes)}
     return replace(base, id=persona_id(ic.case_id), split=ic.split, cfile=key,
                    answers=_answers(ic.va.get("veteran_sim") or {}), investigation_case=ic.case_id)  # fmt: skip
 

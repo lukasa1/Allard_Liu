@@ -110,7 +110,7 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
             used.add(found)
             # a key that accepts more than one entry (a bilateral condition, one entry per side) takes them too
             more = [i for i, it in enumerate(items) if i not in used and _matches(spec, it)
-                    and it.get("disabilityActionType") == item.get("disabilityActionType")]  # fmt: skip
+                    and it.get("disabilityActionType") == spec["action"]]  # fmt: skip
             used.update(more[: spec.get("max_entries", 1) - 1])
         ok = item is not None and item.get("disabilityActionType") == spec["action"]
         if ok and spec.get("special"):

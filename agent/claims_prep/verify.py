@@ -73,9 +73,10 @@ _LABEL_WORDS = [tuple(p.split()) for p in LABEL_PHRASES]
 
 # A scan reads a letter as the digit it looks like ("0PERATOR", "PERI0D", "8ADGE", "5TREET"). In a
 # word of letters and such digits only, with at least three letters (so a code like "88M", "A1Q" or
-# "E04" stays as it is), each digit is read back as its letter ("THI5" is "THIS").
+# "E04" stays as it is, and a number run into a word, "10percent", too), each digit is read back as
+# its letter ("THI5" is "THIS").
 _DIGIT_LETTER = str.maketrans({"0": "o", "1": "l", "5": "s", "8": "b"})
-_MISREAD_WORD = re.compile(r"(?<![a-z0-9])(?=[a-z0158]*[0158])(?=(?:[0158]*[a-z]){3})[a-z0158]+(?![a-z0-9])")
+_MISREAD_WORD = re.compile(r"(?<![a-z0-9])(?![0158]{2})(?=[a-z0158]*[0158])(?=(?:[0158]*[a-z]){3})[a-z0158]+(?![a-z0-9])")
 
 
 # A scan splits a word ("PRIMARY SPE CIALTY", "HONOR ABLE"): two neighbouring words that make one of
@@ -175,19 +176,21 @@ _DECIDED = re.compile(rf"service connection for (.+?) is {_OUTCOME.pattern}")
 _NEXT = r"(?=\s+\d{1,2}[a-z]?\.\s|\s+(?:type of|date|revocation|veteran)\b|\s*$)"
 
 
-# OCR look-alikes (agent/cfile/extract.ocr_fold's classes): a value read off a scan may show any of its class
-_LOOKALIKE = [set("aoec0"), set("tfli1j|"), set("bh8"), set("5s"), set("vu")]
+# What a scan confuses in a value: a letter and the digit it looks like (O/0, l/I/1, S/5, B/8), "rn"
+# and "m", "vv" and "w". Two letters are not confused (a value's 11B is not 11H, Allen is not Ellen),
+# unlike the label words verify repairs against a known vocabulary (`repair`).
+VALUE_LOOKALIKES = [set("o0"), set("li1"), set("s5"), set("b8")]
 
 
 def ocr_literal(value: str) -> str:
-    """A regex for `value` (normalized) as a scan may show it: each letter or digit as any of its
-    OCR look-alikes ("0perator" for "operator", "rn" for "m"), with a space optional (a scan runs
-    words together: "andbranch") and one between letters allowed (it splits one: "infantr yman")."""
+    """A regex for `value` (normalized) as a scan may show it: a letter as the digit it looks like
+    and back ("0perator" for "operator", "rn" for "m"), with a space optional (a scan runs words
+    together: "andbranch") and one between letters allowed (it splits one: "opera tor")."""
     out = []
     for i, ch in enumerate(value):
-        cls = next((c for c in _LOOKALIKE if ch in c), None)
+        cls = next((c for c in VALUE_LOOKALIKES if ch in c), None)
         if i and ch != " " and value[i - 1] != " ":
-            out.append(r"\s?")  # or splits one ("INFANTR YMAN")
+            out.append(r"\s?")  # or splits one ("OPERA TOR")
         if ch == " ":
             out.append(r"\s*")
         elif ch == "m":
@@ -358,7 +361,7 @@ def missing(f: Fact, page_text: str) -> list[str]:
         need(_has_month(page, f.period_start, _START), f"the period starting {f.period_start}")
     elif f.kind == "mos":
         labeled = "specialty" in page
-        need(_field_is(page, "specialty", _norm(f.mos)) if labeled else bool(re.search(ocr_literal(_norm(f.mos)), page)),
+        need(_field_is(page, "specialty", _norm(f.mos)) if labeled else bool(re.search(rf"(?<![a-z0-9]){ocr_literal(_norm(f.mos))}(?![a-z0-9])", page)),
              f"{f.mos} as the whole MOS (code and title)")  # fmt: skip
     elif f.kind == "rated_condition":
         need(_rated(page, f.condition, f.pct), f"{f.condition} {f.pct}%")
@@ -380,8 +383,9 @@ def missing(f: Fact, page_text: str) -> list[str]:
             if issue.outcome == "granted" and issue.pct is not None:
                 need(_rated(page, issue.condition, issue.pct), f"{issue.condition} {issue.pct}%")
     elif f.kind == "notification_letter":
-        # labeled, or the date a letter carries at its head (the heading's first date, above the salutation)
-        dated = _has_date(page, f.date, _LETTER_DATE) or _heading_date(page_text) == f.date
+        # labeled, or the date a letter (one with a salutation) carries at its head: the heading's first date
+        letter = re.search(r"^\s*(?:dear|to whom)\b", page_text, re.IGNORECASE | re.MULTILINE) is not None
+        dated = _has_date(page, f.date, _LETTER_DATE) or (letter and _heading_date(page_text) == f.date)
         need(dated, f"{f.date} as the letter's date")
         need(_has_date(page, f.decision_date, _DECISION_DATE), f"{f.decision_date} as the decision's date")
     elif f.kind == "prior_representative":
@@ -438,8 +442,9 @@ def _corrects_separation(d) -> bool:
     return bool(re.search(r"\b12b\b|separation date.{0,80}\b(?:error|correct)|correct.{0,80}separation date", text))
 
 
-# "Your combined evaluation is 30 percent", "COMBINED RATING: 40%" (not an exam's "combined range of motion")
-_COMBINED = re.compile(r"\bcombined\s+(?:evaluation|rating|disability|degree)\b[^.%]{0,40}?\d{1,3}\s*(?:%|percent)")
+# "Your combined evaluation is 30 percent", "COMBINED RATING: 40%", "COMBINED: 30%" (not an exam's
+# "combined range of motion"): "combined" with a percentage in the same sentence
+_COMBINED = re.compile(r"\bcombined\b(?!\s+range)[^.%]{0,80}?\d{1,3}\s*(?:%|percent)")
 
 
 def states_combined(text: str) -> bool:

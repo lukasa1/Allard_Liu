@@ -112,18 +112,27 @@ scorer, so it checks the pipeline end to end and scores 1. The report is in
 uv run intake eval-e2e --scripted --name e2e-scripted
 ```
 
-The end-to-end eval runs each claims-investigation case's veteran through the **whole** system:
-from his first chat message, through screening, the secure form, the signed 21-22a and fee
-agreement, claims prep's face note from the case's scanned C-file and intake's pass 2, to claims
-investigation's filed claims. One simulated veteran plays him the whole way; his intake record is
-derived from the case's records (`agent/investigation/personas.py`). Every output is scored: the
-intake record (field accuracy, critical errors), the face note (line accuracy, citation
-precision), the filings (condition recall and precision, action types, review lanes), and the
-share of the verifier's checks that pass on what VA received, the 21-22a and the intent to file
-(filed by intake) included. Each failure is tagged with the stage it started in and whether it
-reached the filings.
+The end-to-end eval runs each case's veteran through the **whole** system: from his first chat
+message, through screening, the secure form, the signed 21-22a and fee agreement, claims prep's
+face note from the case's scanned C-file and intake's pass 2, to claims investigation's filed
+claims. One simulated veteran plays him the whole way. The cases (`agent/data/investigation_cases/`)
+are a generated dataset, one task per case in the course task's layout, each with its veteran's
+persona file: the veteran plays that persona, and the face note's answer key is read from the
+case's records (`agent/investigation/personas.py`).
 
-`--scripted` replays a correct run with no model and scores 100% on every row. The report is in
+Every output is scored: the intake record (field accuracy, critical errors), the face note (line
+accuracy, citation precision), the filings (condition recall and precision, action types, review
+lanes), and the share of the dataset verifier's checks that pass on what VA received, the 21-22a
+and the intent to file (filed by intake) included (`intake_eval/case_verifier.py`). The verifier
+also checks work this system doesn't do (a case memo, an update of VA's contact record, a Board
+appeal, an escalation endpoint): those checks are listed in the report and left out of the rate.
+A case whose correct result needs a Board appeal is not run. A stop case (a crisis, a withdrawal,
+not a veteran, a non-honorable discharge, rated 100 percent) is scored on where it ended and on
+anything filed that shouldn't have been. Each failure is tagged with the stage it started in and
+whether it reached the filings.
+
+`--scripted` replays a correct run of every case with no model: each filing case scores 100% on
+every row, and each stop case ends where it should with nothing filed. The report is in
 `results/e2e-scripted/report.md`.
 
 # Part 2: live runs (needs an OpenRouter key)
@@ -197,12 +206,14 @@ figures command writes `figures/cost-breakdown.pdf` and `figures/accuracy-cost.p
 counts each kind of error (a condition missed, the wrong action type, a secondary under the wrong
 primary, an extra condition and why it should be left off, an issue in the wrong lane) per model. A new case
 generated in the course task's layout is added with
-`uv run python -m intake_eval.import_case <task dir> <case id>`.
+`uv run python -m intake_eval.import_case <task dir> <case id>`, or a whole dataset (a `tasks/` folder
+with one task per case, and a `personas/` folder beside it) with
+`uv run python -m intake_eval.import_case --all <dataset dir>`.
 
 **The whole system, end to end:**
 
 ```bash
-uv run intake eval-e2e --cases delgado --name e2e-try --max-cost 3                   # one case first
+uv run intake eval-e2e --cases baseline_clean --name e2e-try --max-cost 3            # one case first
 uv run intake eval-e2e --trials 3 --name e2e --label "<model>" --max-cost 60          # every case, 3 trials
 DSPY_MODEL=openrouter/<provider>/<model> uv run intake eval-e2e --trials 3 \
     --name e2e-<model> --label "<model>" --max-cost 60                                 # another model

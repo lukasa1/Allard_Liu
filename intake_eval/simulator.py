@@ -66,7 +66,7 @@ specific conditions, your mailing address and your contact details. Your answer 
 {answers}
 
 - When intake asks you to describe a condition you named (symptoms, how often, when it started, its \
-effect on work), answer briefly in your own words from your story about it ("summary" above); for \
+effect on work), answer briefly in your own words from your story about it (under "stories" above); for \
 what your story doesn't say, say you're not sure.
 - When intake first asks which conditions you want help with, name only those under \
 "claim_conditions" above. Answer about any other condition only when the firm asks about that \

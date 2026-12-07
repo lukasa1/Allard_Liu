@@ -588,6 +588,8 @@ def guard(turn: Turn, name: str, args: BaseModel) -> str | None:
             return "list_diagnoses first: check every diagnosis in the C-file against the policy before drafting"
         if left := _unreviewed_lines(unreviewed(turn.case)):
             return "the file review isn't complete; record a finding (or mark_routine) for each of these first: " + "; ".join(left)
+    if name in ("draft_review", "request_approval") and not inv.diagnoses_listed:
+        return "list_diagnoses first: check every diagnosis in the C-file against the policy before drafting"
     if name == "request_approval":
         if not inv.drafts:
             return "draft the 526EZ (or, when nothing new is claimed, the decision reviews) first"

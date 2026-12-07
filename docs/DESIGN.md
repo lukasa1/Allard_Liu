@@ -336,34 +336,60 @@ case send identical prompts; `tests/test_runtime.py` that nothing else reads the
 
 ### End to end (`intake_eval/e2e_eval.py`)
 
-Each claims-investigation case also runs from stage 1: its veteran becomes a persona
-(`agent/investigation/personas.py`, by fixed rules from the case's records: VA's veteran record and
-service history, the key's corrected service period and current address, the contact details in
-his answers, a prior attorney only for an individual POA, the exposure flashes, the DD-214's
-specialty; at intake he names the conditions he has a VA history for and still pursues, and
-confirms the others when claims investigation asks). The case opens with that investigation case
-loaded, so:
+Each case also runs from stage 1: its veteran becomes a persona (`agent/investigation/personas.py`).
+A case that ships its persona file (`persona.yaml`, the file it was generated from) plays that
+persona, with two things taken from the case's records instead: each service period's dates (the
+key's, from the DD-214s: a Reserve period is its mobilization's active duty), and the face note's
+answer key (below). A case without one gets a persona by fixed rules from its records (VA's veteran
+record and service history, the key's corrected service period and current address, the contact
+details in his answers, a prior attorney only for an individual POA, the exposure flashes, the
+DD-214's specialty; at intake he names the conditions he has a VA history for and still pursues).
+The case opens with that investigation case loaded, so:
 
-- **claims prep** reads the case's scanned C-file (`vbms.from_case`): one document a page, typed by
-  its heading (`extract.triage`: the first lines up to a salutation, matched after OCR folding;
-  a DD-215 is its own type), the typed documents listed and the rest counted (`list_docs` pages
-  through them), search ranked by word rarity (`agent/cfile/search.py`, shared with claims
-  investigation). `verify` reads scanned layouts: label words are repaired up to OCR look-alikes
-  before any check (`verify.repair`), dates in the forms scanned forms print ("2008 06 10",
-  "30 OCT 2009"), DD-214 fields without colons and branch abbreviations (RA, USAR, ARNG), a decision
-  date in the heading, a value after a long VA condition name up to the end of its sentence; a
+- **claims prep** reads the case's scanned C-file (`vbms.from_case`): each record one document,
+  from its titled page through the pages that continue it (`vbms.continues`: a page that starts
+  mid-sentence after a VA decision or letter, which runs on to its closing paragraph), typed by its
+  heading (`extract.triage`: the first lines up to a salutation, matched after OCR folding; a
+  DD-215 is its own type; a higher-level review's decision reads as a rating decision; a form is
+  only ever typed by its own title), the typed documents listed and the rest counted (`list_docs`
+  pages through them), search ranked by word rarity (`agent/cfile/search.py`, shared with claims
+  investigation). `verify` reads scanned layouts: before any check, letters a scan read as digits
+  are read back ("0PERATOR", "THI5"; codes such as "88M" or "A1Q" stay) and a label word the scan
+  split is joined ("SPE CIALTY"), and label words are repaired up to OCR look-alikes
+  (`verify.repair`); a value matches up to look-alikes and a scan's spacing (`ocr_literal`), labels
+  may run together ("DATE OFBIRTH"); dates in the forms scanned forms print ("2008 06 10",
+  "30 OCT 2009"), DD-214 fields without colons and branch abbreviations (RA, USAR, ARNG, USCG), a
+  decision date in the heading, a letter's date at its head, a value after a long VA condition name
+  up to the end of its sentence; a fact's cite stands on its page and the rest of its document
+  (`verify.cited`: a decision's issues or combined evaluation may run on to the next page); a
   separation date a DD-215 corrects is recorded as the period's `end` with `end_cite` on the DD-215
-  (checked there, and every such DD-215 needs one); the current ratings are the newest rating
-  decision that states a combined evaluation;
+  (checked there, and every such DD-215 needs one); the combined rating comes from the newest
+  decision that states a combined evaluation, and each rated condition from the newest decision
+  that rates it (a code sheet rates all of them);
 - **intake's** 21-22a and intent to file go into the simulated VA log too (`_file_with_va`), so VA's
-  POA and ITF records and the verifier see them;
+  POA and ITF records and the verifier see them; an intent to file VA already holds (active, for
+  compensation) is kept, not filed again (VA keeps one at a time);
+- **claims investigation** files what the case calls for: a 526EZ and decision reviews, or only
+  decision reviews when nothing new is claimed;
 - the **runner** goes on past stage 5: the orchestrator hands the case to claims investigation, the
   same simulated veteran answers (his brief adds the case's scripted answers), and the simulated
   attorney approves the drafts; the case ends at stage 6 (`end_state` "filed").
 
 The face note's key is rendered from the case's records (VA's decided issues by date, the filing a
-decision states, the prior POA), with condition names normalized as claims prep records them;
-fields the records don't hold are listed in the persona's `cfile.unscored` and left out.
+decision states as it names it, the prior POA and whether its form appoints an organization, each
+DD-214's specialty as printed, in the veteran's own spelling where his words match it), with
+condition names normalized as claims prep records them; fields the records don't hold are listed in
+the persona's `cfile.unscored` and left out, and face-note lines are compared up to case, spacing
+and OCR look-alikes.
+
+The filings are checked by the dataset's own verifier (`intake_eval/case_verifier.py`: its logic as
+a function of VA's log and the key, tested against the shipped verifier on correct, empty and wrong
+filings). Its checks of work the system doesn't do (the case memo, VA's contact record, a Board
+appeal, the escalation endpoint) are out of scope: listed, not counted. A case's check list is the
+one its reference solution is graded on, so it is fixed per case. `e2e_eval.role` sorts the cases:
+`file` (the main table), `stop` (a correct run stops it: scored on where it ended and what it
+wrongly filed) and `out_of_scope` (its correct result needs a Board appeal: not run). A key in the
+older course-task format is checked by `investigation_score`, as before.
 `stage_errors` tags each failure with its stage (intake, claims prep, claims investigation, run)
 and whether the filings show it (`propagated`, a heuristic by field): an intake address or
 service-period error that the filed claim repeats is counted at intake, not again at claims
@@ -417,7 +443,7 @@ poa_skill/    21-22a and fee agreement: vault, documents, PDF fill and signing
 demo/         app.py (FastAPI) and static/app.html
 intake_eval/  simulator, runner, scoring, evaluate (report), judge (LLM judge), support eval;
               investigation_eval, investigation_score, investigation_veteran, investigation_errors,
-              e2e_eval (the whole system, end to end), import_case, figures
+              e2e_eval (the whole system, end to end), case_verifier (the dataset's verifier), import_case, figures
 tests/        fixtures, tests
 ```
 

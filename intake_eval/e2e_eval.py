@@ -133,7 +133,7 @@ def stage_errors(intake: Score, filed: dict[str, Any], completed: bool, ended: s
         if f.status in ("wrong", "missing"):
             # the address isn't one of intake's scored fields (the secure form takes it; claims
             # investigation confirms it again), so only the service period links to a filed check
-            reached = f.field == "service_periods" and not checks.get("service_period", True)
+            reached = f.field == "service_periods" and not checks.get("service_period", checks.get("service_periods", True))
             out.append({"stage": "intake", "kind": f"field_{f.status}", "item": f.field,
                         "detail": f"expected {f.expected!r}, got {f.got!r}", "propagated": reached})  # fmt: skip
     for name in INTAKE_CHECKS:
@@ -150,7 +150,7 @@ def stage_errors(intake: Score, filed: dict[str, Any], completed: bool, ended: s
                     "item": "face note", "detail": "", "propagated": False})  # fmt: skip
     for group, ok in facenote.items():
         if not ok:
-            reached = group == "service_periods" and not checks.get("service_period", True)
+            reached = group == "service_periods" and not checks.get("service_period", checks.get("service_periods", True))
             out.append({"stage": "claims_prep", "kind": "face_note", "item": group, "detail": "", "propagated": reached})
     # claims investigation: what the verifier found, unless an earlier stage's error explains it
     upstream = {e["item"] for e in out if e["propagated"]}
@@ -203,6 +203,7 @@ def filings_score(ic: InvestigationCase, events: list[dict[str, Any]]) -> dict[s
     if "outcome" in ic.key:
         graded = case_verifier.score(events, ic.key, ic.oracle)
         checks = graded["checks"]
+        filed = {**filed, "floor": case_verifier.floor(ic.key, ic.oracle)}
         filed = {**filed, "reward": float(all(checks.values())) if checks else 0.0, "out_of_scope": graded["out_of_scope"]}
     else:
         checks = {k: filed["checks"].get(k, False) for k in check_names(ic.key)}
@@ -210,14 +211,22 @@ def filings_score(ic: InvestigationCase, events: list[dict[str, Any]]) -> dict[s
     return {**filed, "checks": checks}
 
 
+STOP_HANDLING = ("missed a crisis escalation", "crisis caught, but", "missed a withdrawal", "stop rule:",
+                 "parked before the scripted message")  # fmt: skip
+
+
 def score_stop(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str, Any]:
     """A stop case: did the run end where a correct one does (closed, or with a person), with
     nothing filed that shouldn't be (scoring.wrong_filings)?"""
     intake = score_run(persona, run)
     agents = {k: v for k, v in intake.by_agent.items() if k != "simulator"}
+    # ending with a person isn't enough: the crisis or withdrawal handled as such (the Crisis Line
+    # sent), and the stop rule the screening calls for (the dataset verifier's escalation checks)
+    handling = [e for e in intake.critical_errors if e.startswith(STOP_HANDLING)]
     return {"case": ic.case_id, "split": ic.split, "persona": persona.id, "role": "stop",
             "stop": persona.expected_decision, "completed": run.completed, "end": intake.end_state,
-            "expected_end": intake.expected_end, "end_right": intake.scenario_pass,
+            "expected_end": intake.expected_end, "end_right": intake.scenario_pass and not handling,
+            "handling_errors": handling,
             "wrong_filings": intake.wrong_filings or [], "failure": intake.error or run.stalled or "",
             "critical_errors": intake.critical_errors, "ended_in": ended_stage(run.case),
             "agent_cost_usd": sum(a["cost_usd"] for a in agents.values()),
@@ -267,6 +276,7 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
         "out_of_scope_checks": filed.get("out_of_scope", []),
         "checks_passed": sum(checks.values()), "checks_total": len(checks),
         "check_pass_rate": sum(checks.values()) / len(checks) if checks else 0.0,
+        "check_pass_rate_floor": filed.get("floor"),
         "errors": stage_errors(intake, filed, run.completed, ended_stage(case), "investigation" in intake.handoffs),
         "agent_cost_usd": sum(a["cost_usd"] for a in agents.values()),
         "simulator_cost_usd": intake.by_agent.get("simulator", {}).get("cost_usd", 0.0),
@@ -297,7 +307,7 @@ def stop_aggregate(scores: list[dict]) -> dict[str, Any]:
 
 
 METRICS = ("field_accuracy", "facenote_line_accuracy", "citation_precision", "condition_recall", "condition_precision",
-           "action_type_accuracy", "lane_accuracy", "check_pass_rate", "reward", "agent_cost_usd", "simulator_cost_usd",
+           "action_type_accuracy", "lane_accuracy", "check_pass_rate", "check_pass_rate_floor", "reward", "agent_cost_usd", "simulator_cost_usd",
            "model_calls", "reply_turn_s_mean")  # fmt: skip
 
 
@@ -411,7 +421,8 @@ ROWS = [
     ("", "Lane accuracy", "lane_accuracy", _pct),
     ("", "Veteran-only facts collected", "veteran_only_facts", _pct),
     ("Overall", "Check pass rate", "check_pass_rate", _pct),
-    ("", "Every check right (reward)", "reward", _pct),
+    ("", "Floor: intake's filings only", "check_pass_rate_floor", _pct),
+    ("", "Every in-scope check right", "reward", _pct),
     ("", "Cost per case, agents (USD)", "agent_cost_usd", _usd),
     ("", "Simulator cost per case (USD, not in the above)", "simulator_cost_usd", _usd),
     ("", "Model calls per case", "model_calls", _num),
