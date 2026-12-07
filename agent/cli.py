@@ -211,6 +211,28 @@ def cmd_investigation_eval(args: argparse.Namespace) -> None:
     print(f"Report: {out / 'report.md'}")
 
 
+def cmd_validity(args: argparse.Namespace) -> None:
+    import json
+
+    from agent.investigation.cases import load_cases
+    from intake_eval.evaluate import RESULTS_DIR
+    from intake_eval.validity import render, run_validity, summarize
+
+    cases = load_cases(args.cases)
+    if not cases:
+        raise SystemExit("no investigation cases (agent/data/investigation_cases/)")
+    summary = summarize(run_validity(cases, print))
+    out = RESULTS_DIR / args.name
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
+    (out / "report.md").write_text(render(summary))
+    for scorer, v in summary["scorers"].items():
+        print(f"{scorer:<16} variants {v['variants_right']}/{v['variants']}  mistakes {v['mistakes_caught']}/{v['mistakes']}")
+    print(f"Report: {out / 'report.md'}")
+    if summary["wrong"]:
+        raise SystemExit(f"{len(summary['wrong'])} probes scored wrong")
+
+
 def cmd_e2e_eval(args: argparse.Namespace) -> None:
     from agent.investigation.cases import load_cases
     from intake_eval.e2e_eval import role, run_e2e
@@ -327,6 +349,11 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--scripted", action="store_true", help="replay a correct run with no model: no key, no cost")
     max_cost_arg(p)
     p.set_defaults(func=cmd_e2e_eval)
+
+    p = sub.add_parser("eval-validity", help="check each scorer on correct outputs restated and made wrong (no model, no cost)")
+    p.add_argument("--cases", default="all", help="comma-separated case ids (agent/data/investigation_cases), or 'all'")
+    p.add_argument("--name", default="validity", help="results folder name")
+    p.set_defaults(func=cmd_validity)
 
     p = sub.add_parser("personas", help="list the synthetic veterans")
     p.set_defaults(func=cmd_personas)

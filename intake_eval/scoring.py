@@ -495,6 +495,19 @@ def _lineform(text: str) -> str:
     return re.sub(r"\s+", "", text.lower()).replace("rn", "m").replace("vv", "w").translate(_VALUE_FOLD)
 
 
+def facenote_key(run: CaseRun, persona: Persona, case: CaseFile) -> tuple[list[str], set[str]]:
+    """The face note's answer key: the lines (in `_lineform`) the note rendered from the
+    ground-truth facts holds, and the lines it holds but doesn't score."""
+    # as of the date the case ran on (its pinned clock), not the day it is scored
+    want = render_note(run.rt, case, _named(truth_facts(persona)), as_of=getattr(run, "as_of", None))
+    # what the persona's records don't hold (`cfile.unscored`, e.g. a MOS) is left out of the score
+    skip = tuple(persona.cfile.get("unscored", []))
+    kept = [line for line in want.lines if line.sources is not None  # separators skipped
+            and not any(src.split(".")[0] in skip or src.endswith(tuple(f":{k}" for k in skip)) for src in line.sources)]
+    expected = [_lineform(line.text) for line in kept]
+    return expected, {_lineform(line.text) for line in want.lines if line.sources is not None} - set(expected)
+
+
 def claims_prep_metrics(run: CaseRun, persona: Persona, case: CaseFile) -> dict[str, Any]:
     prep = case.prep
     if not prep.face_note:
@@ -505,14 +518,8 @@ def claims_prep_metrics(run: CaseRun, persona: Persona, case: CaseFile) -> dict[
     # a DD-215's corrected separation date is a citation too
     holds += [not corrected_end(f, pages.owner(f.end_cite.page).page(f.end_cite.page))
               for f in table if getattr(f, "end_cite", None)]
-    # as of the date the case ran on (its pinned clock), not the day it is scored
-    want = render_note(run.rt, case, _named(truth_facts(persona)), as_of=getattr(run, "as_of", None))
-    # what the persona's records don't hold (`cfile.unscored`, e.g. a MOS) is left out of the score
+    expected, unscored = facenote_key(run, persona, case)
     skip = tuple(persona.cfile.get("unscored", []))
-    kept = [line for line in want.lines if line.sources is not None  # separators skipped
-            and not any(src.split(".")[0] in skip or src.endswith(tuple(f":{k}" for k in skip)) for src in line.sources)]
-    expected = [_lineform(line.text) for line in kept]
-    unscored = {_lineform(line.text) for line in want.lines if line.sources is not None} - set(expected)
     got = Counter(p for p in (_lineform(plain(x)) for x in prep.face_note.splitlines()) if p not in unscored)
     matched = sum((Counter(expected) & got).values())
     checks = facenote_checks(factlib.build(table, load_representative())[0], truth_facts(persona))

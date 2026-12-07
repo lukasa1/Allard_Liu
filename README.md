@@ -140,6 +140,27 @@ in mid-intake, an address corrected at the preview or a condition raised while c
 those cases show the critical error a run that skips them would get. The report is in
 `results/e2e-scripted/report.md`.
 
+## 3c. Are the scorers right? (evaluation validity, no model)
+
+```bash
+uv run intake eval-validity
+```
+
+This takes each case's correct scripted run and changes its outputs in two ways. Each scorer must
+handle both:
+
+- a **variant** restates a right answer in another form, and must still score right: a phone
+  number formatted differently, an MOS code without its title, a line as a scan prints it, the
+  conditions in another order, a wrong claim followed by the right one;
+- a **mistake** makes one thing wrong, and must be caught: a flipped answer, a period left out, a
+  face-note value changed, a fact cited to a page that doesn't show it, a condition left off the
+  claim, a review in the wrong lane, a crisis not handed to a person.
+
+The rules are general: each is applied to every case it fits. The command covers the intake
+record, the critical errors, the face note, the filings and the support replies. The report
+(`results/validity/report.md`) counts the variants and mistakes per scorer and per rule, and lists
+any probe a scorer got wrong. The command exits 1 if there is one.
+
 # Part 2: live runs (needs an OpenRouter key)
 
 ## 4. Set the API key
