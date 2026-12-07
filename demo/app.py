@@ -169,7 +169,7 @@ def new_case(body: NewCase, rt: Live):
     if body.investigation_case is not None:
         if scripted():
             raise HTTPException(409, "The scripted demo plays the intake case only.")
-        if body.investigation_case not in case_ids():
+        if body.investigation_case not in demo_cases():  # a case that files: the ones the page lists
             raise HTTPException(404, f"no investigation case {body.investigation_case!r}")
         case = inv_agent.imported_case(load_case(body.investigation_case))
         return {"case_id": rt.import_case(case, "subagent_result", inv_agent.INTAKE_DONE, actor="intake").case_id}

@@ -307,7 +307,11 @@ def crashed(ic: InvestigationCase, trial: int, failure: str) -> dict[str, Any]:
     out = {"case": ic.case_id, "split": split, "trial": trial, "role": role(ic), "completed": False, "failure": failure}
     if role(ic) == "stop":
         return {**out, "end": "crashed", "end_right": False, "wrong_filings": []}
-    return {**out, "reward": 0.0, "check_pass_rate": 0.0, "check_pass_rate_floor": filings_score(ic, [])["floor"],
+    try:
+        floor = filings_score(ic, [])["floor"]
+    except Exception:  # noqa: BLE001 - the scoring itself failed: the run's other numbers still count
+        floor = None
+    return {**out, "reward": 0.0, "check_pass_rate": 0.0, "check_pass_rate_floor": floor,
             "errors": [{"stage": "run", "kind": "crashed", "item": "run",
             "detail": failure, "propagated": True}]}  # fmt: skip
 

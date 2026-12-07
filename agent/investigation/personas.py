@@ -275,6 +275,17 @@ def _pending(va: dict[str, Any]) -> list[dict[str, Any]]:
             for c in va.get("claims", []) if not c.get("closeDate") and c.get("claimDate")]  # fmt: skip
 
 
+def _form_title(text: str) -> str | None:
+    """Which appointment form `text` (a page) is, by the title that comes first on it."""
+    from agent.cfile.extract import ocr_fold
+
+    folded = ocr_fold(text)
+    at = {kind: folded.find(ocr_fold(title)) for kind, title in
+          (("organization", "service organization as claimant"), ("individual", "appointment of individual"))}  # fmt: skip
+    found = {k: i for k, i in at.items() if i >= 0}
+    return min(found, key=found.get) if found else None
+
+
 def _in_cfile(ic: InvestigationCase, items: list[dict[str, Any]], doc_type: str, notes: list[str]) -> list[dict[str, Any]]:
     """The items (prior representatives by name, pending claims by filing date) a document of
     `doc_type` in the C-file shows: the face note can only show those; the rest are noted."""
@@ -288,9 +299,10 @@ def _in_cfile(ic: InvestigationCase, items: list[dict[str, Any]], doc_type: str,
         shows = [t for t in texts if (ocr_fold(item["name"]) in ocr_fold(t) if "name" in item else _has_date(t, item["filed"]))]
         if shows and "kind" in item:
             # the form that appointed him says what he was, by its title: an organization's (a 21-22)
-            # or a person's (a 21-22a); a form with neither title leaves VA's record as it is
-            org = any(ocr_fold("service organization as claimant") in ocr_fold(t) for t in shows)
-            person = any(ocr_fold("appointment of individual") in ocr_fold(t) for t in shows)
+            # or a person's (a 21-22a). A form's own title heads it (its instructions may name the
+            # other form's), so the first title on the page wins; neither leaves VA's record as it is
+            titles = [_form_title(t) for t in shows]
+            org, person = "organization" in titles, "individual" in titles
             if org or person:
                 item = {**item, "kind": "vso" if org else item["kind"] if item["kind"] != "vso" else "attorney"}
         if shows:

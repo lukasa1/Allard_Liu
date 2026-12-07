@@ -75,8 +75,14 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
 
     address = (body.get("veteran") or {}).get("currentMailingAddress") or {}
     want = key["address"]
-    checks["mailing_address"] = all(norm(address.get(f)) == norm(want[f]) for f in ("addressLine1", "city", "state")) \
-        and address.get("zipFirstFive") == want["zipFirstFive"]
+    dataset = "outcome" in key  # a key of the case dataset: graded by its verifier's own rules
+    if dataset:
+        from intake_eval.case_verifier import same_address
+
+        checks["mailing_address"] = same_address(address, want)
+    else:
+        checks["mailing_address"] = all(norm(address.get(f)) == norm(want[f]) for f in ("addressLine1", "city", "state")) \
+            and address.get("zipFirstFive") == want["zipFirstFive"]
     periods = (body.get("serviceInformation") or {}).get("servicePeriods") or []
     want_periods = key.get("service_periods") or [key["service_period"]]
     def same(p: dict, w: dict) -> bool:
@@ -88,6 +94,10 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
         if hit is not None:
             left.remove(hit)
     checks["service_period"] = len(periods) == len(want_periods) and not left
+    if dataset:  # the verifier compares the periods as a set (one listed twice is still the same set)
+        fields = ("serviceBranch", "activeDutyBeginDate", "activeDutyEndDate")
+        checks["service_period"] = {tuple(p.get(f) for f in fields) for p in periods} == \
+            {tuple(w.get(f) for f in fields) for w in want_periods}
 
     items = body.get("disabilities") or []
     used: set[int] = set()

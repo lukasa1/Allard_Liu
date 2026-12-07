@@ -138,3 +138,20 @@ def test_an_older_key_grades_the_21_22a_whether_or_not_a_claim_followed():
         checks = filings_score(case, intake)["checks"]
         if "poa_filed_for_firm" in checks:
             assert checks["poa_filed_for_firm"] and not checks.get("claim_submitted", False)
+
+
+@pytest.mark.parametrize("cid", [c for c in DATASET if load_case(c).key.get("claim")])
+def test_a_claim_the_verifier_passes_on_address_and_periods_is_not_blamed_for_them(cid):
+    case = load_case(cid)
+    if role(case) != "file":
+        pytest.skip("a stop case or one out of scope")
+    events = copy.deepcopy(case_verifier.oracle_events(case.oracle))
+    claim = next(e for e in events if e["kind"] == "526")["body"]
+    address = claim["veteran"]["currentMailingAddress"]
+    for word, short in (("North", "N"), ("South", "S"), ("East", "E"), ("West", "W"), ("Lane", "Ln"), ("Court", "Ct")):
+        address["addressLine1"] = address["addressLine1"].replace(word, short)
+    periods = claim["serviceInformation"]["servicePeriods"]
+    periods.append(dict(periods[0]))  # one period listed twice: the same set
+    scored = filings_score(case, events)
+    assert scored["checks"]["mailing_address"] and scored["checks"]["service_periods"]
+    assert not any(e["kind"] in ("mailing_address", "service_period") for e in scored["errors"])
