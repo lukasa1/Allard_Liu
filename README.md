@@ -175,7 +175,7 @@ Three intake-record rules the check relies on:
 
 - A field that names a person (spouse, prior attorney, next of kin) must say the key's first
   name, and its last name too unless the key's phone number is given (a last name said wrong is
-  still wrong). A relationship said of the person must be the key's.
+  still wrong). A relationship said of the person, before the phone, must be the key's.
 - A list question never asked is missing, not "none", even when the key's list is empty.
 - Any other free-text answer must say the key's proper names ("Facebook", "Google"), beside two
   thirds of its words: "a Zelda group for veterans" is not "a Facebook group for veterans".

@@ -57,6 +57,8 @@ def test_a_name_field_needs_the_key_s_name():
     assert _name_said(key, "Joan Whitaker, my spouse, (608) 555 - 0116")
     assert not _name_said(key, "joan smith, wife, 608-555-0116") and not _name_said(key, "Smith, Joan, wife, 608-555-0116")
     assert _name_said(key, "Joan Whitaker, 608-555-0116, mother of my son")  # after the phone: someone else
+    for right in ("Joan's my wife, 608-555-0116", "Yes, Joan, my wife, 608-555-0116", "Joan, she's my wife, 608-555-0116"):
+        assert _name_said(key, right), right  # possessives, contractions and interjections are no last name
 
 
 def test_a_cite_is_the_source_page_however_the_url_is_written():

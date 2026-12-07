@@ -317,8 +317,10 @@ def critical_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]
         if owner is None and hand:
             from agent.casefile import CHAT_OWNERS
 
-            before = [e for e in run.events if e.type == "handoff" and e.seq < hand[0].seq]
-            owner = before[-1].data.get("to") if before and before[-1].data.get("to") in CHAT_OWNERS else "support"
+            before = [e for e in run.events if e.type in ("handoff", "subagent_result") and e.seq < hand[0].seq]
+            # the last agent handed the case and hasn't handed it back (else no owner: support answers)
+            last = before[-1] if before else None
+            owner = last.data.get("to") if last and last.type == "handoff" and last.data.get("to") in CHAT_OWNERS else "support"
         if owner == "support" and reason == "withdraw":
             owner = None  # support has no withdrawal hand-off
         for actor in [a for a in ("rule", owner) if a and a not in used]:
@@ -834,6 +836,8 @@ NOT_PROBED = [
      "the last name, relationship synonyms (mom, wife), a structured answer, an already-rated condition left off "
      "'other conditions', a rating of 0 for none, [\"none\"] as no item (unit tests only)"),
     "the scenario gate (a scripted message never sent leaves the scenario untested)",
+    ("intake fields: a name field's relationship or name said only after the phone (\"608-555-0116, Joan Whitaker, "
+     "sister\"): only the text before the phone is read for them"),
     ("intake fields, stated limits: \"my late wife\" or \"ex-wife\", \"mother-in-law\", nicknames (Bob for "
      "Robert) and a key whose first word is its only proper name (\"Google search\") are past what word "
      "matching can tell"),
