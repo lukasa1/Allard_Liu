@@ -102,7 +102,7 @@ address and each item, drafts the forms and files them once a simulated attorney
 filings are scored against the key: the reward is 1 only if every check passes (address, service
 period, each condition with its action type and code, secondaries under the right primary,
 nothing extra, each earlier denial in the right review lane), with recall, precision and
-lane accuracy beside it.
+review lane recall beside it.
 
 `--scripted` replays a correct run with no model, through the real runtime, tools, guards and
 scorer, so it checks the pipeline end to end and scores 1. The report is in
@@ -123,8 +123,8 @@ persona file: the veteran plays that persona, and the face note's answer key is 
 case's records (`agent/investigation/personas.py`).
 
 Every output is scored: the intake record (field accuracy, critical errors), the face note (line
-accuracy, citation precision), the filings (condition recall and precision, action types, review
-lanes), and the share of the dataset verifier's checks that pass on what VA received, the 21-22a
+accuracy and precision, citation precision), the filings (condition recall and precision, action
+types, review lane recall), and the share of the dataset verifier's checks that pass on what VA received, the 21-22a
 and the intent to file (filed by intake) included (`intake_eval/case_verifier.py`; as in the
 verifier, the intent-to-file checks fail when no claim was filed, so the 21-22a and intent to file
 row grades intake's filings apart). The verifier
@@ -164,8 +164,10 @@ command covers the intake record, the critical errors, the stop cases' end and f
 note, the filings (starting from the system's own correct filings in VA's log) and the support
 replies. The report (`results/validity/report.md`) counts the variants and mistakes per scorer and
 per rule. It lists any probe a scorer got wrong, and the command exits 1 if there is one. A probe
-that shows a limit the scorer states would be listed apart as a known limit (there is none now). The face note's line accuracy counts the key's lines found; an extra line comes
-from an extra fact, and that fact's group check catches it. Counts are of distinct probes (the
+that shows a limit the scorer states would be listed apart as a known limit (there is none now).
+The face note's line accuracy counts the key's lines found; its line precision counts the note's
+own lines that are key lines, so an extra line (a claim called pending that VA decided) docks
+it, and the extra fact's group check catches it too. Counts are of distinct probes (the
 same edited input in two cases counts once, and is right only if right in each), with the raw
 count beside them. The correct run itself is a column of its own (no false alarm on it). Beside
 the checks, the filings' other table rows (condition recall and precision, action types, review

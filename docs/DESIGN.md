@@ -66,8 +66,13 @@ refused move is logged and its reason goes back to the model.
 - **Limits per turn**: orchestrator 6 steps / 90 s, intake 8 / 120 s, support 7 / 60 s, claims prep
   40 / 600 s. A chat turn at its limit sends a canned "please resend"; a claims-prep turn that
   stops early is continued up to 3 times from the recorded facts, then goes to a person. A
-  malformed model output goes through DSPy's JSON adapter fallback, then one retry of that step
-  (the turn's earlier steps kept), then one retry of the turn.
+  malformed model output goes through DSPy's JSON adapter fallback; an output that holds only a call's
+  arguments is read as that call when it names the tool (a wrapper tag, or `{"name", "arguments"}`)
+  or, naming none, when the arguments fit exactly one tool and that tool only reads or records
+  the agent's own working notes (never one that files, signs, sends, creates a staff task or
+  hands the case to a person);
+  otherwise that step is asked again up to twice (the turn's earlier steps kept), then the turn is
+  retried once.
   An owner's turn that ends with no reply while the veteran waits is asked once more to answer
   (`[nudge]`); a second empty turn sends the canned reply.
 
@@ -278,7 +283,7 @@ steps (`runner.py`).
 - **Metrics** (`scoring.py`), per agent: intake (fields vs the answer key, structured questions
   settled from chat as the headline, the share prefilled, turns to a signed 21-22a, kb calls);
   orchestrator (scenario pass rate, flag decisions, refused moves); claims prep (face-note line
-  accuracy, `verify` passed, citation precision); cost and latency per agent from the traces;
+  accuracy and precision, `verify` passed, citation precision); cost and latency per agent from the traces;
   pass^k with `--trials`. **Critical errors** (a wrong end state or stop decision, a missed
   service period, prior claim, crisis or DOB mismatch, a mistyped value left on the signed
   21-22a, a wrong fee, unfinished prep, a new condition never sent back to intake, a crashed or
@@ -304,7 +309,7 @@ steps (`runner.py`).
   leave them out (the reward is the course verifier's). What VA received is scored as the end-to-end eval scores it (`e2e_eval.filings_score`): a
   dataset case by its own verifier's in-scope checks, an older key by `investigation_score.py`, the
   checks of the course task's verifier generalized to any key: the reward is 1 only if every check passes; condition recall and
-  precision, action-type accuracy, review-lane accuracy, the address, the service period and the
+  precision, action-type accuracy, review-lane recall, issues left unreviewed as due, the address, the service period and the
   facts only the veteran holds (the new address, the conditions declined) are reported beside it,
   with cost, model calls and model time per claims-investigation turn from the traces, and each failure by kind for the error
 analysis (`investigation_errors.py` tallies them across runs). `tests/test_investigation_score.py`

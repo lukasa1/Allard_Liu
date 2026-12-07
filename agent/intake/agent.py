@@ -382,6 +382,9 @@ def guard(turn: Turn, name: str, args: BaseModel) -> str | None:
         try:
             checklist.question_type(key)
         except KeyError:
+            if key in CONSENT_KEYS:  # a 21-22a consent: the form's own field, not a checklist answer
+                return (f"{key} is a 21-22a field, not a checklist answer: pass it to "
+                        f"fill_pdf(form=\"21-22a\", fields={{...}}) with {', '.join(k for k in CONSENT_KEYS if k != key)}")
             return f"no checklist field {args.q!r}: use an id from your checklist"
         if key in checklist.SKIP:
             return f"{key} is not asked as a question"

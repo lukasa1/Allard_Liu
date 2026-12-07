@@ -124,8 +124,8 @@ def test_malformed_output_falls_back_to_json_then_retries_the_step(rt, lm):
     assert [t["args"]["text"] for t in traces if t["kind"] == "tool"] == ["a", "b"]  # step 1 kept, not redone
 
 
-def test_a_step_that_fails_twice_retries_the_turn(rt, lm):
-    lm.turn("support", *[bad()] * 4, call("echo", text="x"), final(reply="recovered"))
+def test_a_step_that_fails_three_times_retries_the_turn(rt, lm):
+    lm.turn("support", *[bad()] * 6, call("echo", text="x"), final(reply="recovered"))
     out = rt.harness.run(_spec(), _turn(rt))
     assert (out.status, out.reply) == ("ok", "recovered")
     assert len([t for t in rt.harness.traces.read("c1") if t["kind"] == "turn_error"]) == 1
@@ -136,16 +136,16 @@ def test_the_retry_bypasses_the_response_cache(rt, lm, monkeypatch):
     copies = []
     real = type(lm).copy
     monkeypatch.setattr(type(lm), "copy", lambda self, **kw: copies.append(kw) or real(self, **kw))
-    lm.turn("support", *[bad()] * 4, call("echo", text="x"), final(reply="recovered"))
+    lm.turn("support", *[bad()] * 6, call("echo", text="x"), final(reply="recovered"))
     rt.harness.run(_spec(), _turn(rt))
-    assert copies == [{}, {"rollout_id": "step-retry-1"}, {"rollout_id": 2}]
+    assert copies == [{}, {"rollout_id": "step-retry-1"}, {"rollout_id": "step-retry-2"}, {"rollout_id": 2}]
 
 
 def test_two_failed_attempts_end_the_turn_without_another_policy(rt, lm):
-    lm.turn("support", *[bad()] * 8)  # 2 turn attempts x 2 step tries x 2 adapters
+    lm.turn("support", *[bad()] * 12)  # 2 turn attempts x 3 step tries x 2 adapters
     out = rt.harness.run(_spec(), _turn(rt))
     assert (out.status, out.reply) == ("failed", CANNED_REPLY)
-    lm.turn("orchestrator", *[bad()] * 8)  # 2 turn attempts x 2 step tries x 2 adapters
+    lm.turn("orchestrator", *[bad()] * 12)  # 2 turn attempts x 3 step tries x 2 adapters
     out = rt.harness.run(_spec(name="orchestrator", on_limit="needs_human"), _turn(rt, "orchestrator"))
     assert (out.status, out.reply) == ("failed", "")
 
@@ -279,3 +279,82 @@ def test_openrouter_calls_go_to_the_cheapest_provider():
     from agent import config
 
     assert config.make_lm().kwargs["extra_body"] == {"provider": {"sort": "price"}}
+
+
+@pytest.mark.parametrize("raw", ['{"text": "z"}', '<echo>{"text": "z"}</echo>', '<invoke_args>\n{"text": "z"}\n</invoke_args>',
+                                 '<additionalProperties>\n<parameter name="text">z</parameter>\n</additionalProperties>'])
+def test_a_reply_with_only_one_tools_arguments_is_read_as_that_call(rt, lm, raw, monkeypatch):
+    # both adapters fail on it (no tool name, or only in a tag): the arguments fit only `echo`, a
+    # tool that only reads (RECOVERABLE), so the call is made
+    monkeypatch.setattr("agent.harness.RECOVERABLE", {"echo"})
+    lm.turn("support", bad(raw), bad(raw), final(reply="done"))
+    out = rt.harness.run(_spec(), _turn(rt))
+    assert (out.status, out.reply) == ("ok", "done")
+    traces = rt.harness.traces.read("c1")
+    assert [t["args"]["text"] for t in traces if t["kind"] == "tool"] == ["z"]
+    assert [t["tool"] for t in traces if t["kind"] == "step_recovered"] == ["echo"]
+    assert not [t for t in traces if t["kind"] in ("step_retry", "turn_error")]
+
+
+def test_arguments_that_fit_two_tools_are_asked_again(rt, lm, monkeypatch):
+    monkeypatch.setattr("agent.harness.RECOVERABLE", {"echo", "say"})
+    def tools(turn):
+        return [ToolSpec("echo", "Echo.", EchoArgs, lambda a: "e"), ToolSpec("say", "Say.", EchoArgs, lambda a: "s")]
+
+    lm.turn("support", bad('{"text": "z"}'), bad('{"text": "z"}'), call("say", text="y"), final(reply="done"))
+    out = rt.harness.run(_spec(tools=tools), _turn(rt))
+    assert out.status == "ok"
+    traces = rt.harness.traces.read("c1")
+    assert [t["kind"] for t in traces if t["kind"] in ("step_recovered", "step_retry")] == ["step_retry"]
+
+
+def test_recover_call_reads_only_a_bare_arguments_object_that_validates(monkeypatch):
+    import agent.harness as h
+
+    monkeypatch.setattr(h, "RECOVERABLE", {"echo", "num", "nested"})
+    models = {"echo": EchoArgs, "num": NumArgs, "nested": NestedArgs}
+    assert h.recover_call('{"text": "z"}', models) == ("echo", {"text": "z"})
+    assert h.recover_call('{"n": 3}', models) == ("num", {"n": 3})
+    assert h.recover_call('<parameter name="n">3</parameter>', models) == ("num", {"n": "3"})  # validates as 3
+    assert h.recover_call('{"name": "num", "arguments": {"n": 3}}', models) == ("num", {"n": 3})
+    assert h.recover_call('{"name": "num", "arguments": {"text": "z"}}', models) is None  # not num's arguments
+    # a value that looks like a tag is the value: only one outer wrapper is taken off
+    assert h.recover_call('<invoke_args>{"text": "<b>bold</b>"}</invoke_args>', models) == ("echo", {"text": "<b>bold</b>"})
+    for raw in ('{}', '{"n": "three"}', '{"text": "z", "other": 1}', 'I will call echo with {"text": "z"}',
+                '[[ ## next_thought ## ]] hm', '{"text": "a"} {"text": "b"}', ''):
+        assert h.recover_call(raw, models) is None, raw
+
+
+class ReasonArgs(BaseModel):
+    reason: str
+
+
+class PersonArgs(BaseModel):
+    kind: str
+    reason: str
+
+
+def test_recover_call_never_fires_a_tool_with_effects_from_arguments_alone():
+    """{"reason": ...} fits only crisis_to_person (to_person needs `kind`); unnamed, it is never read
+    as that call: the step is asked again. Named in its wrapper tag or as a function call, it is."""
+    from agent.harness import RECOVERABLE, recover_call
+
+    models = {"crisis_to_person": ReasonArgs, "to_person": PersonArgs, "echo": EchoArgs}
+    assert recover_call('{"reason": "wants a person"}', models) is None
+    assert recover_call('<invoke_args>{"reason": "wants a person"}</invoke_args>', models) is None
+    # the tag names a tool: that tool or nothing, never another the arguments happen to fit
+    assert recover_call('<to_person>{"reason": "wants a person"}</to_person>', models) is None
+    assert recover_call('<to_person>{"kind": "wants_human", "reason": "r"}</to_person>', models) == (
+        "to_person", {"kind": "wants_human", "reason": "r"})
+    assert recover_call('{"name": "crisis_to_person", "arguments": {"reason": "r"}}', models) == ("crisis_to_person", {"reason": "r"})
+    # and with the real agents' tools: filing, sending and hand-offs are never guessed
+    assert {"submit_va", "efax_ogc", "get_signature", "fill_pdf", "crisis_to_person", "to_person", "escalate",
+            "submit_filings", "draft_526", "draft_review", "request_approval", "move_stage"}.isdisjoint(
+        RECOVERABLE)
+
+
+@pytest.mark.parametrize("written, sent", [("[[ ## completed ##]]", ""), ("Thanks! [[ ## completed ## ]]", "Thanks!"),
+                                           ("Hi\n[[ ## result ## ]]\nnull", "Hi")])
+def test_a_dspy_field_marker_in_the_reply_is_never_sent(rt, lm, written, sent):
+    lm.turn("support", final(reply=written))
+    assert rt.harness.run(_spec(), _turn(rt)).reply == sent

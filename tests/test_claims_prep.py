@@ -28,7 +28,8 @@ def as_of(monkeypatch):
 
 
 def _start(rt, lm, cid):
-    """The orchestrator hands the stage-3 case to claims prep (staff event: nobody owns it)."""
+    """The orchestrator hands the stage-3 case to claims prep (staff event: nobody owns it).
+    Script claims prep's turn first: its turn starts in the background as soon as this returns."""
     lm.turn("orchestrator", call("run_prep", goal="Read the C-file, prefill, write the face note."), final())
     rt.event(cid, "case_imported", {}, actor="staff")
 
@@ -48,8 +49,8 @@ def test_prep_reads_records_prefills_renders_verifies_and_hands_back_for_pass_2(
                              "discharge": "general"}],
     }  # fmt: skip
     cid = case_at_stage_3(rt, "recent_decision", answers={k: Answer(value=v, source=VETERAN) for k, v in veteran.items()})
-    _start(rt, lm, cid)
     lm.turn("claims_prep", call("read_skill", name="face-note-format"), *prep_steps("recent_decision"), final(result=DONE))
+    _start(rt, lm, cid)
     lm.turn("orchestrator", call("run_intake", goal="Pass 2: the gaps and the C-file conflicts."), final())
     lm.turn("intake", final(reply="Thanks for waiting. We have your VA file now."))
     rt.wait_until_idle()
@@ -90,13 +91,13 @@ def test_a_failed_cite_goes_back_to_the_model_and_a_re_cite_passes(rt, lm):
     cid = case_at_stage_3(rt, "baseline_clean")
     dd214, firm_form = (d.doc_id for d in the_cfile("baseline_clean").docs[:2])
     wrong = _batch("baseline_clean", {0: {"cite": {"doc_id": firm_form, "page": 2}}})  # the DOB cited on the 21-22a
-    _start(rt, lm, cid)
     lm.turn("claims_prep", call("render"), call("pull_cfile"), call("verify"),
             call("record_facts", facts=truth_batch("baseline_clean")),  # nothing read yet
             *reads("baseline_clean"), call("record_facts", facts=wrong), call("prefill", questions=list(QUESTIONS)),
             call("render"), call("verify"),
             call("record_facts", facts=[{"id": "F1", "kind": "dob", "dob": wrong[0]["dob"], "cite": {"doc_id": dd214, "page": 1}}]),
             call("render"), call("verify"), call("prefill", questions=["service_periods", "mos"]), final(result=DONE))  # fmt: skip
+    _start(rt, lm, cid)
     lm.turn("orchestrator", final())
     rt.wait_until_idle()
 
@@ -116,11 +117,11 @@ def test_a_failed_cite_goes_back_to_the_model_and_a_re_cite_passes(rt, lm):
 def test_a_line_the_file_cant_settle_is_escalated_as_uncertain(rt, lm):
     cid = case_at_stage_3(rt, "baseline_clean")
     wrong_mos = _batch("baseline_clean", {3: {"mos": "11B Infantryman"}})
-    _start(rt, lm, cid)
     lm.turn("claims_prep", call("pull_cfile"), *reads("baseline_clean"), call("record_facts", facts=wrong_mos),
             call("render"), call("verify"), call("verify", uncertain=[{"line": 6, "reason": "the specialty is smudged"}]),
             call("prefill", questions=["service_periods"]),
             final(result={"finished": "face note done", "flags": ["one uncertain line"]}))  # fmt: skip
+    _start(rt, lm, cid)
     lm.turn("orchestrator", final())
     rt.wait_until_idle()
 
@@ -138,8 +139,8 @@ def test_a_line_the_file_cant_settle_is_escalated_as_uncertain(rt, lm):
 def test_a_turn_that_stops_early_continues_from_the_recorded_facts(rt, lm):
     rt.agents["claims_prep"] = dataclasses.replace(rt.agents["claims_prep"], max_iters=3)
     cid = case_at_stage_3(rt, "baseline_clean")
-    _start(rt, lm, cid)
     lm.turn("claims_prep", call("pull_cfile"), *reads("baseline_clean"), final())  # max_iters
+    _start(rt, lm, cid)
     lm.turn("claims_prep", call("record_facts", facts=truth_batch("baseline_clean")),
             call("render"), call("verify"), final())  # max_iters
     lm.turn("claims_prep", final())  # ends early, before the stop rule holds
@@ -161,8 +162,8 @@ def test_a_turn_that_stops_early_continues_from_the_recorded_facts(rt, lm):
 
 def test_a_case_without_a_c_file_goes_to_a_person(rt, lm):
     cid = case_at_stage_3(rt, None)
-    _start(rt, lm, cid)
     lm.turn("claims_prep", call("pull_cfile"), call("list_docs"), final())
+    _start(rt, lm, cid)
     lm.turn("orchestrator", final())
     rt.wait_until_idle()
     case = rt.store.get_case(cid)
@@ -201,6 +202,14 @@ def test_verify_normalizes_dates_percentages_conditions_and_discharges():
     rep = FACT.validate_python({"kind": "prior_representative", "name": "Alan Smith", "rep_type": "attorney", "cite": cite})
     form = "REPRESENTATIVE: Alan Smith\nTYPE OF REPRESENTATIVE: Attorney"
     assert missing(rep, form) == [] and missing(rep, form + "\nREVOCATION: revoked on 01/02/2021")[0].startswith("no revocation")
+    # an unlabeled VSO form: the name as the scan prints it, or written right, is on the page; another isn't
+    vso_page = ("APPOINTMENT OF VETERANS SERVICE ORGANIZATION AS CLAIMANT'S REPRESENTATIVE VA FORM 21-22\n"
+                "Name of service organization: TEXA5 VETERANS ALLIANCE (POA code 091)")
+    for name in ("TEXA5 VETERANS ALLIANCE", "Texas Veterans Alliance"):
+        vso = FACT.validate_python({"kind": "prior_representative", "name": name, "rep_type": "vso", "cite": cite})
+        assert missing(vso, vso_page) == [], name
+    other = FACT.validate_python({"kind": "prior_representative", "name": "Texas Veterans League", "rep_type": "vso", "cite": cite})
+    assert missing(other, vso_page) == ["Texas Veterans League as the whole representative name"]
     # Whole tokens only: 1/2/2004 is not in 11/2/2004, and the month 2004-06 is not in 12/06/2004.
     dob = FACT.validate_python({"kind": "dob", "dob": "2004-01-02", "cite": cite})
     assert missing(dob, "DOB: 11/2/2004") == ["2004-01-02 as the date of birth"]
@@ -222,9 +231,9 @@ def test_a_revoked_prior_rep_reads_no_prior_rep(rt, lm, monkeypatch):
         batch = truth_batch("prior_attorney")
         reps = [f for f in batch if f["kind"] == "prior_representative"]
         reps[0]["revoked"] = "2021-01-04"
-        _start(rt, lm, cid)
         lm.turn("claims_prep", *prep_steps("prior_attorney")[:-4], call("record_facts", facts=batch),
                 call("render"), call("verify"), call("prefill", questions=["prior_attorney"]), final(result=DONE))  # fmt: skip
+        _start(rt, lm, cid)
         lm.turn("orchestrator", final())
         rt.wait_until_idle()
     finally:
@@ -316,8 +325,8 @@ def test_a_dd214_discharge_after_filing_marks_the_period_through_prefill(rt, lm)
     veteran = {"is_veteran": True, "filed_before": False, "prior_attorney": False, "service_periods": periods,
                "other_service_periods": []}  # fmt: skip
     cid = case_at_stage_3(rt, "oth_one_of_two", answers={k: Answer(value=v, source=VETERAN) for k, v in veteran.items()})
-    _start(rt, lm, cid)
     lm.turn("claims_prep", *prep_steps("oth_one_of_two"), final(result=DONE))
+    _start(rt, lm, cid)
     lm.turn("orchestrator", final())
     rt.wait_until_idle()
     case = rt.store.get_case(cid)
@@ -458,11 +467,11 @@ def test_a_later_passing_verify_closes_the_uncertain_line_task(rt, lm):
     cid = case_at_stage_3(rt, "baseline_clean")
     wrong_mos = _batch("baseline_clean", {3: {"mos": "11B Infantryman"}})
     right = truth_batch("baseline_clean")[3]
-    _start(rt, lm, cid)
     lm.turn("claims_prep", call("pull_cfile"), *reads("baseline_clean"), call("record_facts", facts=wrong_mos),
             call("render"), call("verify", uncertain=[{"line": 6, "reason": "the specialty is smudged"}]),
             call("record_facts", facts=[{**right, "id": "F4"}]), call("render"), call("verify"),
             call("prefill", questions=["service_periods"]), final(result=DONE))  # fmt: skip
+    _start(rt, lm, cid)
     lm.turn("orchestrator", final())
     rt.wait_until_idle()
     case = rt.store.get_case(cid)

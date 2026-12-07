@@ -9,8 +9,11 @@ Apply these tests to every medical condition in the C-file or in VA's records (t
 health conditions and notes). Don't add a condition "to be safe" and don't leave out one the tests
 call for. A condition is listed at most once.
 
-1. **Current diagnosis.** Claim only a condition a clinician diagnosed that is still present. Not
-   one the records call resolved, or a complaint testing ruled out.
+1. **Current diagnosis.** Claim only a condition a clinician diagnosed that is still present. The
+   diagnosis is in the records, or the veteran reports one a clinician made after them (in the
+   intake answers: "my doctor diagnosed it last week"); for that one, record the finding with no
+   pages and say where it comes from. Not one the records call resolved, or a complaint testing
+   ruled out.
 2. **The veteran's wishes.** Never claim a condition the veteran declines (`confirm-with-veteran`).
 3. **Previously denied.** Never put on the 526EZ a condition VA already denied (38 CFR 3.160(e)),
    even with new evidence and even if the veteran asks: a denied issue goes forward only through a
@@ -20,13 +23,17 @@ call for. A condition is listed at most once.
    got worse than at the last VA exam. Otherwise don't claim it, except to carry a secondary (6).
 5. **Not yet service connected:** claim it with action **NEW** if either holds:
    - *Direct:* the service treatment records document an injury, event or symptoms of the
-     condition during service (38 CFR 3.303).
+     condition during service (38 CFR 3.303), or the veteran's own account does: the intake
+     answers (`narrative:<condition>:...`) describe the injury, event or symptoms during service.
+     A veteran may state what they saw and felt (lay evidence, 38 CFR 3.159(a)(2)); VA then
+     decides the link, at an exam if needed. An account that puts the start after service, or
+     says it isn't from service, is no basis.
    - *Presumptive toxic exposure:* it is presumed service connected for this veteran's service
      under 38 CFR 3.320 or the PACT Act presumptions (M21-1 VIII.ii.2.A); no in-service treatment
      is needed. Add the special issue `PACT`. Check the deployment (`service_history`) and
      `flashes`.
-   If neither holds and 6 doesn't apply, don't claim it: no in-service event, presumption or
-   medical opinion means no basis.
+   If neither holds and 6 doesn't apply, don't claim it: no in-service event (in the records or
+   the veteran's account), presumption or medical opinion means no basis.
 6. **Secondary conditions:** if a clinician opined that a condition is at least as likely as not
    caused or aggravated by a service-connected disability (38 CFR 3.310), claim it as a
    **SECONDARY** nested under that primary.
@@ -41,7 +48,9 @@ call for. A condition is listed at most once.
 ## Period of service
 
 Report the branch and the entry and separation dates of each period of active duty from the DD
-Form 214. If a DD Form 215 corrects the DD-214, the corrected entry governs, including over VA's
+Form 214, the dates as the DD-214 prints them (a whole date, never a month's first or last day).
+A Reserve or Guard period goes under its component's branch ("Navy Reserve" for NAVY/USNR, "Army
+National Guard" for ARNG), not the parent service's. If a DD Form 215 corrects the DD-214, the corrected entry governs, including over VA's
 electronic service history.
 
 ## Searching the C-file

@@ -170,7 +170,7 @@ def test_a_review_that_stops_early_is_continued_then_goes_to_a_person(rt, lm, ic
 
 def test_a_turn_with_unusable_output_is_continued_with_its_findings_kept(rt, lm, ic):
     cid = handed(rt, lm, ic, first=review_calls())
-    lm.turn("investigation", *[bad()] * 8)  # 2 turn attempts x 2 step tries x 2 adapters  # the veteran's answer: both attempts fail
+    lm.turn("investigation", *[bad()] * 12)  # 2 turn attempts x 3 step tries x 2 adapters  # the veteran's answer: both attempts fail
     lm.turn("investigation", final(reply="Sorry, could you confirm your mailing address again?"))
     rt.message(cid, "915 Mesquite Hollow Dr, Georgetown, TX 78626.")
     rt.wait_until_idle()

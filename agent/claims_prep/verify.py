@@ -404,7 +404,9 @@ def missing(f: Fact, page_text: str) -> list[str]:
         need(_has_date(page, f.decision_date, _DECISION_DATE), f"{f.decision_date} as the decision's date")
     elif f.kind == "prior_representative":
         labeled = "representative:" in page
-        need(_field_is(page, "representative", _norm(f.name)) if labeled else _found(page, _norm(f.name)),
+        # the name as the scan prints it ("TEXA5 VETERANS ALLIANCE") is on the page: look-alikes allowed
+        whole = re.search(rf"(?<![a-z0-9]){ocr_literal(_norm(f.name))}(?![a-z0-9])", page) is not None
+        need(_field_is(page, "representative", _norm(f.name)) if labeled else whole,
              f"{f.name} as the whole representative name")  # fmt: skip
         typed = {"vso": "organization" in page, "agent": "agent" in page,
                  "attorney": "attorney" in page and "organization" not in page}  # fmt: skip

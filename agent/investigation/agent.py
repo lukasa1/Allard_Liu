@@ -48,7 +48,7 @@ from agent.crisis import crisis_tool, to_person_tool
 from agent.harness import AgentSpec, Turn, conversation
 from agent.ingest import untrusted
 from agent.investigation.cases import InvestigationCase, load_case
-from agent.investigation.sandbox import Lookup, Sandbox, active_itf
+from agent.investigation.sandbox import BRANCHES, Lookup, Sandbox, active_itf
 from agent.kb import kb_tool
 from agent.tools.registry import NoArgs, ToolSpec
 
@@ -345,8 +345,12 @@ def _confirmed(case: CaseFile, cid: str | None, what: str, address: bool = False
 # ------------------------------------------------------------------------------ drafts
 
 
+Branch = Literal[tuple(BRANCHES)]  # VA's names; a Reserve or Guard period goes under its component
+
+
 class Period(BaseModel):
-    serviceBranch: str
+    serviceBranch: Branch = Field(description="VA's branch name; a Reserve or Guard period is its component's "
+                                  "(a DD-214 showing NAVY/USNR: 'Navy Reserve'; ARNG: 'Army National Guard')")
     activeDutyBeginDate: str = Field(description="YYYY-MM-DD")
     activeDutyEndDate: str = Field(description="YYYY-MM-DD")
 

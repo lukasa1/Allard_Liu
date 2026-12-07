@@ -137,7 +137,8 @@ def test_record_answer_parses_in_code_and_refuses_what_it_must(rt, lm):
             call("record_answer", q="favorite_color", a="blue"),
             call("record_answer", q="street", a="100 Main St"),
             call("record_answer", q="narrative:tinnitus:h02", a="ringing"),
-            call("fill_pdf", form="21-22a", fields={}), final(reply="Thanks."))  # fmt: skip
+            call("fill_pdf", form="21-22a", fields={}),
+            call("record_answer", q="authorize_7332_records", a="yes"), final(reply="Thanks."))  # fmt: skip
     say(rt, cid, "Yes I did. Not sure about a claim.")
     traj = lm.prompts("intake", "extract")[-1]
     assert "the veteran sounds unsure ('maybe')" in traj
@@ -148,6 +149,7 @@ def test_record_answer_parses_in_code_and_refuses_what_it_must(rt, lm):
     assert reasons[0].startswith("no checklist field 'favorite_color'")
     assert reasons[1] == "street is collected by the secure form: use request_secure_info"
     assert "not a claimed condition" in reasons[2] and reasons[3].startswith("screening isn't finished")
+    assert reasons[4].startswith("authorize_7332_records is a 21-22a field") and "fill_pdf" in reasons[4]
 
 
 def test_an_ssn_typed_in_chat_never_reaches_the_model_or_the_case_file(rt, lm):

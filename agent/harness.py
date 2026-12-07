@@ -11,13 +11,18 @@ Every turn's signature has the same outputs:
 
 Parse and route: a tool error, bad arguments or a guard refusal come back to the model as
 an observation. A malformed model output goes through DSPy's ChatAdapter -> JSONAdapter fallback;
-if that step still fails it is asked once more with the trajectory kept; if it fails again, the
-turn is retried once, then ends as `failed` (the caller sends the canned reply, continues the
-turn, or moves the case to needs_human). There is no fallback to another policy.
+if that step still fails and the output holds only a call's arguments, the call is read from
+them when the tool is named (a wrapper tag, {"name", "arguments"}) or, unnamed, when they fit
+exactly one tool and it only reads or records working notes (RECOVERABLE); otherwise the step
+is asked again, up to twice, with the trajectory kept; if it still fails, the turn is retried
+once, then ends as `failed` (the caller sends the canned reply, continues the turn, or moves the
+case to needs_human). There is no fallback to another policy.
 """
 
 from __future__ import annotations
 
+import json
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -25,7 +30,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import dspy
 from dspy.utils.exceptions import AdapterParseError
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from agent.casefile import CaseFile, SubagentResult
 from agent.ingest import untrusted
@@ -155,25 +160,113 @@ def _signature(spec: AgentSpec) -> type[dspy.Signature]:
     return dspy.Signature(fields, instructions)
 
 
-class _RetryStep(dspy.Module):
-    """A ReAct step whose output can't be parsed is asked again once, with the trajectory so far
-    kept; without this, DSPy ends the whole turn and the turn starts over from nothing. The retry
-    gets its own rollout_id, so a cache can't hand back the failed output."""
+STEP_RETRIES = 2
+_MARKER = re.compile(r"\[\[\s*##\s*\w+\s*##\s*\]\]")
+_PARAM = re.compile(r"<parameter\s+name=[\"']([\w.]+)[\"']\s*>(.*?)</parameter>", re.S)
+_WRAPPED = re.compile(r"\s*<([A-Za-z_][\w-]*)>(.*)</\1>\s*", re.S)
+# Tools a call may be read into from its arguments alone (no tool name written): ones that only
+# read or record the agent's own working notes. Never one that files, signs, sends, hands the case
+# to a person or moves it: an argument shape alone never fires those ({"reason": ...} also fits
+# crisis_to_person; {"form": "itf"} fits submit_va).
+RECOVERABLE = {"read_skill", "get_case", "kb_search", "list_docs", "read_pages", "search", "search_cfile",
+               "list_diagnoses", "va_lookup", "render", "record_answer", "record_facts",
+               "record_findings", "mark_routine", "log_event"}  # fmt: skip
 
-    def __init__(self, step, traces: TraceLog) -> None:
+
+def _arguments(text: str) -> tuple[str | None, dict[str, Any]] | None:
+    """(the wrapper tag's name, the arguments) a reply holds alone: bare JSON ({"query": ...}),
+    JSON inside one wrapper tag (<invoke_args>{...}</invoke_args>, <record_answer>{...}</...>), or
+    <parameter name="q">...</parameter> pairs (in a wrapper or not). None if it holds anything
+    else (prose, field markers, several objects)."""
+    text = (text or "").strip()
+    tag, body = None, text
+    if m := _WRAPPED.fullmatch(text):
+        tag, body = m.group(1), m.group(2).strip()
+    if body.startswith("{") and body.endswith("}"):
+        try:
+            out = json.loads(body)
+        except json.JSONDecodeError:
+            return None
+        return (tag, out) if isinstance(out, dict) and out else None  # {} fits every tool without arguments
+    pairs = _PARAM.findall(body)
+    if pairs and not _PARAM.sub("", body).strip():
+        out = {}
+        for k, v in pairs:
+            v = v.strip()
+            try:  # a JSON list or object stays one; anything else is the text as written
+                out[k] = json.loads(v) if v[:1] in "[{" else v
+            except json.JSONDecodeError:
+                out[k] = v
+        return tag, out
+    return None
+
+
+def recover_call(text: str, arg_models: dict[str, type[BaseModel]]) -> tuple[str, dict[str, Any]] | None:
+    """(tool, arguments) for a reply that holds a call's arguments without the call's format:
+    - the tool named, as a function call ({"name": tool, "arguments": {...}}) or as the wrapper
+      tag (<record_answer>{...}</record_answer>): that tool, if the arguments fit it;
+    - no tool named: the one tool of all the agent's tools the arguments fit, and only if it is
+      RECOVERABLE.
+    Fit: every key is one of the tool's fields, its required fields are there, and they validate.
+    Else None (the step is asked again)."""
+    found = _arguments(text)
+    if found is None:
+        return None
+    tag, args = found
+    named = None
+    if set(args) == {"name", "arguments"} and isinstance(args["arguments"], dict):
+        named, args = args["name"], args["arguments"]
+    elif tag in arg_models:
+        named = tag
+    if named is not None and named not in arg_models:
+        return None
+
+    def fits(model: type[BaseModel]) -> bool:
+        fields = model.model_fields
+        if not set(args) <= set(fields) or not {k for k, f in fields.items() if f.is_required()} <= set(args):
+            return False
+        try:
+            model.model_validate(args)
+        except ValidationError:
+            return False
+        return True
+
+    if named is not None:
+        return (named, args) if fits(arg_models[named]) else None
+    matches = [name for name, model in arg_models.items() if fits(model)]
+    return (matches[0], args) if len(matches) == 1 and matches[0] in RECOVERABLE else None
+
+
+class _RetryStep(dspy.Module):
+    """A ReAct step whose output can't be parsed: read the call from it when it holds only one
+    tool's arguments (recover_call), else ask again, up to STEP_RETRIES times, with the trajectory
+    so far kept; without this, DSPy ends the whole turn and the turn starts over from nothing.
+    Each retry gets its own rollout_id, so a cache can't hand back the failed output."""
+
+    def __init__(self, step, traces: TraceLog, arg_models: dict[str, type[BaseModel]] | None = None) -> None:
         super().__init__()
         self.step = step
         self.traces = traces
+        self.arg_models = arg_models or {}
         self.retries = 0
 
     def forward(self, **kwargs):
-        try:
-            return self.step(**kwargs)
-        except AdapterParseError as err:
-            self.retries += 1
-            self.traces.write("step_retry", error=f"{type(err).__name__}: {str(err)[:300]}")
-            with dspy.context(lm=dspy.settings.lm.copy(rollout_id=f"step-retry-{self.retries}")):
-                return self.step(**kwargs)
+        for attempt in range(STEP_RETRIES + 1):
+            try:
+                if attempt == 0:
+                    return self.step(**kwargs)
+                self.retries += 1
+                with dspy.context(lm=dspy.settings.lm.copy(rollout_id=f"step-retry-{self.retries}")):
+                    return self.step(**kwargs)
+            except AdapterParseError as err:
+                call = recover_call(err.lm_response, self.arg_models)
+                if call is not None:
+                    self.traces.write("step_recovered", tool=call[0], error=f"{type(err).__name__}: {str(err)[:300]}")
+                    return dspy.Prediction(next_thought="(the reply held only this tool's arguments)",
+                                           next_tool_name=call[0], next_tool_args=call[1])  # fmt: skip
+                if attempt == STEP_RETRIES:
+                    raise
+                self.traces.write("step_retry", error=f"{type(err).__name__}: {str(err)[:300]}")
 
 
 class Harness:
@@ -212,9 +305,10 @@ class Harness:
 
     def run(self, spec: AgentSpec, turn: Turn) -> TurnOutcome:
         turn.deadline = time.monotonic() + spec.timeout_s
-        react = dspy.ReAct(_signature(spec), tools=self.registry(spec, turn).dspy_tools(),
-                           max_iters=spec.max_iters)  # fmt: skip
-        react.react = _RetryStep(react.react, self.traces)  # one bad step doesn't throw the turn away
+        registry = self.registry(spec, turn)
+        react = dspy.ReAct(_signature(spec), tools=registry.dspy_tools(), max_iters=spec.max_iters)
+        # one bad step doesn't throw the turn away
+        react.react = _RetryStep(react.react, self.traces, {n: t.args for n, t in registry.tools.items()})
         token = CURRENT.set(TurnInfo(turn.case_id, spec.name, turn.number))
         try:
             return self._run(spec, turn, react)
@@ -236,7 +330,7 @@ class Harness:
             except Exception as err:  # noqa: BLE001 - a failed run is retried once
                 self.traces.write("turn_error", attempt=attempt, error=f"{type(err).__name__}: {err}")
         if pred is None:
-            self.traces.write("turn_failed", detail="model output unusable after one retry")
+            self.traces.write("turn_failed", detail="model output unusable after the step and turn retries")
             return TurnOutcome(reply=self._fallback_reply(spec), status="failed", detail="model output unusable")
         calls = [v for k, v in pred.trajectory.items() if k.startswith("tool_name_")]
         if len(calls) >= spec.max_iters and calls[-1] != "finish":
@@ -246,7 +340,9 @@ class Harness:
         result = getattr(pred, "result", None)
         if result is not None:
             result = result.model_copy(update={"agent": spec.name})
-        reply = (pred.reply or "").strip()
+        # a DSPy field marker the model wrote into its reply ("[[ ## completed ## ]]") ends the
+        # reply: it and what follows (another field's value, "null") are format, not text
+        reply = _MARKER.split(pred.reply or "", maxsplit=1)[0].strip()
         # Told to leave `reply` empty, a model may write the placeholder instead: never send that.
         word = reply.strip("()[]<>\"'`*. ").lower()
         bracketed = len(reply) > 2 and reply[0] in "([<" and reply.rstrip(".")[-1] in ")]>"
