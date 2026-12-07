@@ -11,7 +11,7 @@ from intake_eval import validity
 @pytest.mark.parametrize("cid", ["two_service_periods", "recent_decision", "delgado", "crisis_disclosure"])
 def test_every_scorer_scores_variants_right_and_catches_mistakes(cid):
     probes = validity.run_validity([load_case(cid)])
-    wrong = [p for p in probes if not p.ok]
+    wrong = [p for p in probes if not p.ok and not p.known]
     assert not wrong, wrong
     scorers = {p.scorer for p in probes if p.case == cid}
     assert "critical errors" in scorers
@@ -34,9 +34,26 @@ def test_a_scorer_that_passes_everything_or_nothing_is_caught(monkeypatch):
             return {**out, "checks": {k: verdict for k in out["checks"]}}
 
         monkeypatch.setattr(e2e_eval, "filings_score", broken)
-        probes = [p for p in validity.filing_probes(ic) if p.kind == kind]
+        base = validity.case_verifier.oracle_events(ic.oracle)
+        probes = [p for p in validity.filing_probes(ic, base) if p.kind == kind]
         assert probes and not any(p.ok for p in probes), kind
 
 
 def test_the_support_rules_hold():
     assert all(p.ok for p in validity.support_probes())
+
+
+def test_a_name_field_needs_the_key_s_name():
+    from intake_eval.scoring import _name_said
+
+    key = "Joan Whitaker, wife, 608-555-0116"
+    assert _name_said(key, "my wife Joan Whitaker, 608 555 0116")
+    assert not _name_said(key, "Zelda Whitaker, wife, 608-555-0116")
+    assert _name_said(key, {"name": "Joan Whitaker", "relationship": "wife", "phone": "6085550116"})
+
+
+def test_the_twists_the_script_skips_are_expected_only_where_the_persona_has_them():
+    from agent.personas import get_persona
+
+    assert validity.scripted_gaps(get_persona("e2e-baseline_clean")) == ()
+    assert validity.scripted_gaps(get_persona("e2e-corrects_after_preview")) == ("signed the 21-22a with the uncorrected",)

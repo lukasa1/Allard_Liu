@@ -197,6 +197,23 @@ def _same(expected: Any, actual: Any) -> bool:
     return expected == actual
 
 
+# fields that name a person: the key's name (before its first comma) must be said in full, so a
+# different first name is wrong even when the rest (a relationship, the phone) matches
+NAME_FIELDS = ("spouse_name", "prior_attorney_name", "next_of_kin")
+
+
+def _name_said(expected: Any, actual: Any) -> bool:
+    if not isinstance(expected, str):
+        return True
+    if isinstance(actual, str) and actual.lstrip().startswith("{"):
+        try:
+            actual = ast.literal_eval(actual.strip())
+        except (ValueError, SyntaxError):
+            pass
+    text = ", ".join(str(v) for v in actual.values() if v) if isinstance(actual, dict) else str(actual or "")
+    return _words(expected.split(",")[0]) <= _words(text)
+
+
 _NONE_SAID = re.compile(r"^\s*(none|no|nothing|not that i know of|none that i know of)\b", re.IGNORECASE)
 
 
@@ -359,7 +376,8 @@ def score_fields(persona: Persona, case: CaseFile, condition: str | None = None)
             out.append(FieldResult(name, expected, actual, "correct", _source(case, name)))
             continue
         status = ("extra" if expected is None else "missing" if actual is None
-                  else "correct" if _same(expected, actual) else "wrong")  # fmt: skip
+                  else "correct" if _same(expected, actual) and (name not in NAME_FIELDS or _name_said(expected, actual))
+                  else "wrong")  # fmt: skip
         out.append(FieldResult(name, expected, actual, status, _source(case, name)))
     for name in SET_FIELDS:
         exp, act = _as_set(getattr(truth, name), name), _as_set(getattr(got, name), name)

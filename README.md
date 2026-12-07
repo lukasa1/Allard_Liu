@@ -156,10 +156,15 @@ handle both:
   face-note value changed, a fact cited to a page that doesn't show it, a condition left off the
   claim, a review in the wrong lane, a crisis not handed to a person.
 
-The rules are general: each is applied to every case it fits. The command covers the intake
-record, the critical errors, the face note, the filings and the support replies. The report
-(`results/validity/report.md`) counts the variants and mistakes per scorer and per rule, and lists
-any probe a scorer got wrong. The command exits 1 if there is one.
+The rules are general: each is applied to every case it fits. A mistake must be caught as the
+thing it is (the field's own status, the critical error named, the filing check it breaks). The
+command covers the intake record, the critical errors, the stop cases' end and filings, the face
+note, the filings (starting from the system's own correct filings in VA's log) and the support
+replies. The report (`results/validity/report.md`) counts the variants and mistakes per scorer and
+per rule. It lists any probe a scorer got wrong, and the command exits 1 if there is one. A probe
+that shows a limit the scorer states (one word of a marketing answer replaced) is listed apart
+as a known limit. The face note's line accuracy counts the key's lines found; an extra line comes
+from an extra fact, and that fact's group check catches it.
 
 # Part 2: live runs (needs an OpenRouter key)
 

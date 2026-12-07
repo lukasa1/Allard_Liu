@@ -171,7 +171,7 @@ def _cited(source: str, reply: str) -> bool:
     """The reply names the source: its host and path, without a query, fragment or trailing slash
     (the page itself: a page under it is another page)."""
     url = re.split(r"[?#]", _bare(source.strip()))[0].rstrip("/")
-    return bool(url) and re.search(re.escape(url) + r"/?(?![\w/-])", _bare(reply)) is not None
+    return bool(url) and re.search(r"(?<![\w.-])" + re.escape(url) + r"/?(?![\w/-]|\.\w)", _bare(reply)) is not None
 
 
 def _named(source: str, reply: str) -> bool:

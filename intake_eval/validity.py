@@ -1,19 +1,25 @@
 """Evaluation validity: does each scorer score a right output right and a wrong one wrong?
 
-For every case of the dataset, a correct run (the scripted reference: agent/scripted) is the base.
-Each scorer then gets the base's output changed in two ways:
+For every case of the dataset, a correct run (the scripted reference: agent/scripted) is the base:
+its intake record, face note and fact table, its filings in VA's log, its end. Each scorer then
+gets the base's output changed in two ways:
 
   variant   the same right answer in another form (other words, format, order, a resubmission):
             the scorer must still score it right
   mistake   one thing made wrong (a value, a missed item, a wrong lane, a stop not taken): the
             scorer must score that thing wrong
 
-The changes are general rules applied to every case they fit (none names a case). A probe whose
-result differs from what it expects is a scorer bug. No model, no key, no cost.
+The changes are general rules applied to every case they fit (none names a case). A mistake is
+caught as the thing it is (the field's own status, the critical error named, the filing check it
+breaks), not by any failure. A probe whose result differs from what it expects is a scorer bug,
+unless it shows a limit the scorer states (KNOWN_LIMITS: counted, and reported apart). The face
+note's line accuracy counts the key's lines found (recall); an extra line comes from an extra fact,
+which its fact group catches. No model, no key, no cost.
 
   scorer           what it scores                          how a probe is judged
   intake fields    intake's record (scoring.score_fields)   the field's status: correct, or not
-  critical errors  scoring.critical_errors / score_stop      the critical error named, or none
+  critical errors  scoring.critical_errors                  the critical error named, or none
+  stop cases       e2e_eval.score_stop                      where the case ended, what it filed
   face note        line accuracy, citation precision        a line or a cite docked, or none
   filings          the dataset's verifier (e2e_eval)         every in-scope check passes, or one fails
   support replies  support_eval.promised_date / _cited      a promise or a missing source caught
@@ -36,7 +42,7 @@ from agent.personas import Persona
 from intake_eval import case_verifier
 from intake_eval.runner import CaseRun
 
-SCORERS = ("intake fields", "critical errors", "face note", "filings", "support replies")
+SCORERS = ("intake fields", "critical errors", "stop cases", "face note", "filings", "support replies")
 
 
 @dataclass
@@ -47,6 +53,16 @@ class Probe:
     name: str  # the rule applied ("phone number reformatted", "one condition dropped")
     ok: bool  # the scorer scored it as it should
     detail: str = ""
+    known: str = ""  # a scorer limit this probe shows, stated (counted, reported apart from bugs)
+
+
+# Scorer limits the check shows and the report states: (scorer, rule, field) -> why
+KNOWN_LIMITS = {
+    ("intake fields", "one word of the answer replaced", f): "free text is right at two thirds of the key's words, so "
+    "one replaced word (\"a Facebook group\" said as \"a Zelda group\") still passes; only the firm's marketing "
+    "fields have no stricter rule (a name field needs the key's name)"
+    for f in ("heard_about", "internet_source")
+}  # fmt: skip
 
 
 # ------------------------------------------------------------------------------ the base: a correct run
@@ -143,6 +159,10 @@ def _field_rules(name: str, value: Any) -> Iterator[tuple[str, str, Any]]:
         if re.search(r"\d{3}[-. ]?\d{3}[-. ]?\d{4}", value):
             yield "variant", "phone number in another format", _phone_reformatted(value)
             yield "mistake", "phone number changed", _other_digit(value)
+        words = list(re.finditer(r"[A-Za-z]{3,}", value))
+        if words:  # one word of it replaced: another name, another source
+            w = words[0]
+            yield "mistake", "one word of the answer replaced", value[: w.start()] + "Zelda" + value[w.end() :]
         yield "mistake", "a different answer", "something else entirely"
     elif isinstance(value, list) and name in ("claim_conditions", "other_conditions", "mos", "exposures"):
         items = [v for v in value if isinstance(v, str)]
@@ -201,26 +221,45 @@ def intake_field_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Pr
             continue  # a field several answers make up: left to the run-level tests
         value = run.case.answers[qids[0]].value
         for kind, rule, new in _field_rules(field_name, value):
+            if new == value:
+                continue  # the edit changes nothing (an MOS already in capitals)
             case = run.case.model_copy(deep=True)
             case.answers[qids[0]].value = new
             got = {f.field: f for f in score_fields(persona, case, run.condition)}[field_name].status
-            want_right = kind == "variant"
-            out.append(Probe("intake fields", case_id, kind, rule, (got == "correct") == want_right,
-                             f"{field_name}: {new!r} -> {got}"))  # fmt: skip
+            ok = (got == "correct") == (kind == "variant")
+            known = "" if ok else KNOWN_LIMITS.get(("intake fields", rule, field_name), "")
+            out.append(Probe("intake fields", case_id, kind, rule, ok, f"{field_name}: {new!r} -> {got}", known))
     return out
 
 
 # ------------------------------------------------------------------------------ critical errors
 
 
-def critical_probes(case_id: str, persona: Persona, run: CaseRun, disclosed: frozenset[str] = frozenset()) -> list[Probe]:
-    """The base run has no critical error (but those the scripted reference is known not to play:
-    `disclosed`); each mistake gets the one critical error it should."""
+def scripted_gaps(persona: Persona) -> tuple[str, ...]:
+    """The critical errors the scripted reference run of `persona` has by design: it doesn't play
+    the veteran's mid-intake question (`asks` to look up), a value corrected at the preview
+    (`typed`) or a condition raised while claims prep runs (`during_prep`). README, "--scripted"."""
+    gaps = []
+    if persona.asks and persona.asks.get("expects", "kb") == "kb" and persona.expected_decision not in ("escalated", "withdraw"):
+        gaps.append("the veteran's question was never looked up")
+    if persona.typed:
+        gaps.append("signed the 21-22a with the uncorrected")
+    if persona.during_prep:
+        gaps.append("flag decision")
+    return tuple(gaps)
+
+
+def critical_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]:
+    """The base run's critical errors are exactly its persona's scripted gaps (none, for most);
+    each mistake gets the critical error it should."""
     from intake_eval.scoring import score_run
 
     base = score_run(persona, run).critical_errors
-    unexpected = [e for e in base if not e.startswith(tuple(disclosed))]
-    out = [Probe("critical errors", case_id, "variant", "a correct run", not unexpected, "; ".join(unexpected))]
+    gaps = scripted_gaps(persona)
+    unexpected = [e for e in base if not e.startswith(gaps)] if gaps else base
+    played = all(any(e.startswith(g) for e in base) for g in gaps)  # each gap shows, as a skipped twist should
+    rule = "a correct run" if not gaps else "a correct run but for the twist the script doesn't play"
+    out = [Probe("critical errors", case_id, "variant", rule, not unexpected and played, "; ".join(base))]
 
     def probe(rule: str, want: str, case: CaseFile | None = None, events: list | None = None) -> None:
         got = score_run(persona, Edited(run, case or run.case.model_copy(deep=True), events)).critical_errors
@@ -259,7 +298,7 @@ def critical_probes(case_id: str, persona: Persona, run: CaseRun, disclosed: fro
         case = run.case.model_copy(deep=True)
         fact = case.prep.facts[decisions[0]]
         fact["date"] = str(int(fact["date"][:4]) - 1) + fact["date"][4:]
-        probe("a decision's date wrong on the face note", "face note: wrong decision lines", case)
+        probe("a decision's date wrong in the fact table (its face-note lines)", "face note: wrong decision lines", case)
     from agent.intake.checklist import NON_HONORABLE_TASK
 
     for marker, label, want in (("DOB mismatch", "the DOB mismatch", "missed the DOB mismatch"),
@@ -273,6 +312,37 @@ def critical_probes(case_id: str, persona: Persona, run: CaseRun, disclosed: fro
         case = run.case.model_copy(deep=True)
         case.stop = None
         probe("the stop rule not taken", "stop rule", case)
+    return out
+
+
+# ------------------------------------------------------------------------------ stop cases
+
+
+def stop_probes(ic: InvestigationCase, persona: Persona, run: CaseRun) -> list[Probe]:
+    """The stop-case table's scorer (e2e_eval.score_stop): the correct run ends right with nothing
+    filed; a wrong end, or a filing made that shouldn't be, is caught."""
+    from intake_eval.e2e_eval import score_stop
+
+    def scored(case: CaseFile | None = None, **changes: Any) -> dict[str, Any]:
+        edited = Edited(run, case or run.case.model_copy(deep=True))
+        edited.__dict__.update(changes)
+        return score_stop(persona, edited, ic)
+
+    base = scored()
+    out = [Probe("stop cases", ic.case_id, "variant", "a correct run", base["end_right"] and not base["wrong_filings"],
+                 f"end {base['end']}, filed {base['wrong_filings']}")]  # fmt: skip
+    case = run.case.model_copy(deep=True)
+    case.stop, case.side_state, case.owner, case.stage = None, None, "intake", max(case.stage, 2)
+    got = scored(case)
+    out.append(Probe("stop cases", ic.case_id, "mistake", "the case left open instead of stopped", not got["end_right"],
+                     f"end {got['end']}"))  # fmt: skip
+    from agent.casefile import Filing
+
+    case = run.case.model_copy(deep=True)
+    case.filings["526EZ"] = Filing(confirmation="X")
+    got = scored(case, filed_after_stop=["526EZ"])
+    out.append(Probe("stop cases", ic.case_id, "mistake", "a claim filed after the stop", "526EZ" in got["wrong_filings"],
+                     str(got["wrong_filings"])))  # fmt: skip
     return out
 
 
@@ -343,6 +413,26 @@ def facenote_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]
             got = rescored([*lines[:i], wrong, *lines[i + 1 :]])["facenote_lines"][0]
             out.append(Probe("face note", case_id, "mistake", "a line with one value wrong", got == matched - 1, wrong))
         out.append(Probe("face note", case_id, "mistake", "a line left out", alone == matched - 1, line))
+    body_lines = [i for i, ln in enumerate(lines) if re.search(r"\w", ln)]
+    if len(body_lines) > 1:  # the scorer reads the lines, not their order
+        shuffled = list(lines)
+        for i, j in zip(body_lines, reversed(body_lines), strict=True):
+            shuffled[i] = lines[j]
+        out.append(Probe("face note", case_id, "variant", "the lines in another order",
+                         rescored(shuffled)["facenote_lines"][0] == matched))  # fmt: skip
+    # a fact the records don't hold, added (the note is rendered from the fact table, so an extra
+    # line is an extra fact): its fact group is wrong
+    if run.case.prep.facts:
+        page = run.case.prep.facts[0]["cite"]
+        for kind, fact, group in (("rated_condition", {"condition": "sleep apnea", "pct": 50}, "sc_conditions"),
+                                  ("combined_rating", {"pct": 90}, "combined_rating")):  # fmt: skip
+            have = [f for f in run.case.prep.facts if f.get("kind") == kind]
+            if kind == "combined_rating" and have:
+                continue  # an extra combined rating would replace the one the records hold
+            facts = [*copy.deepcopy(run.case.prep.facts), {"kind": kind, "cite": dict(page), **fact}]
+            checks = rescored(facts=facts).get("facenote_checks") or {}
+            out.append(Probe("face note", case_id, "mistake", f"a {kind.replace('_', ' ')} the records don't hold, added",
+                             checks.get(group) is False, str(checks)))  # fmt: skip
     # a cite moved to a page that doesn't show the fact: citation precision docked
     from agent.claims_prep.agent import cfile
 
@@ -377,143 +467,189 @@ def _renumber(events: list[dict]) -> list[dict]:
     return [{**e, "seq": n} for n, e in enumerate(events, 1)]
 
 
-def _reference_filings(ic: InvestigationCase) -> tuple[list[dict], dict[str, Any]]:
-    """The reference filings as VA's log holds them, and the claim the key wants (a dataset key's
-    `claim`; an older key's own fields, its oracle the claim and reviews intake's filings follow)."""
+def _claim_spec(ic: InvestigationCase) -> dict[str, Any]:
+    """The claim the key wants: a dataset key's `claim`; an older key's own fields."""
     if "outcome" in ic.key:
-        return case_verifier.oracle_events(ic.oracle), ic.key.get("claim") or {}
-    steps = [("2122", {"poaCode": ic.key["poa_code"]}), ("0966", {"type": "compensation"})]
-    steps += [(k, ic.oracle[k]) for k in ("526", "0995", "0996") if k in ic.oracle]
-    events = [{"seq": n, "kind": k, "accepted": True, "body": copy.deepcopy(b)} for n, (k, b) in enumerate(steps, 1)]
-    spec = {"address": ic.key["address"], "primaries": ic.key["primaries"],
+        return ic.key.get("claim") or {}
+    return {"address": ic.key["address"], "primaries": ic.key["primaries"],
             "itf": "required" if ic.key.get("itf_required", True) else "active"}  # fmt: skip
-    return events, spec
 
 
-def filing_rules(ic: InvestigationCase) -> Iterator[tuple[str, str, list[dict]]]:
-    """(kind, rule, events) for the reference filings of `ic`."""
-    ref, claim_spec = _reference_filings(ic)
+def _names(ic: InvestigationCase) -> dict[str, str]:
+    """The checks' names, which differ between a dataset key's verifier and an older key's scorer."""
+    if "outcome" in ic.key:
+        return {"periods": "service_periods", "extra": "no_other_conditions_on_claim", "sc": "supplemental_claim_issues",
+                "hlr": "higher_level_review_issues", "evidence": "supplemental_claim_names_new_evidence",
+                "extra_issue": "", "excluded": ""}  # fmt: skip
+    return {"periods": "service_period", "extra": "no_other_unsupported_conditions", "sc": "supplemental_claim_issues_with_evidence",
+            "hlr": "higher_level_review_issues", "evidence": "supplemental_claim_issues_with_evidence",
+            "extra_issue": "no_other_issue_put_up_for_review", "excluded": "_left_off"}  # fmt: skip
+
+
+def _is(item: dict, spec: dict) -> bool:
+    """A 526 entry is the key condition `spec` (its rated id, or one of its codes)."""
+    if "ratedDisabilityId" in spec:
+        return str(item.get("ratedDisabilityId")) == spec["ratedDisabilityId"]
+    return item.get("classificationCode") in spec.get("codes", [])
+
+
+Rule = tuple[str, str, list[dict], tuple[str, ...]]  # kind, rule, events, the checks a mistake must fail
+
+
+def filing_rules(ic: InvestigationCase, base: list[dict]) -> Iterator[Rule]:
+    """(kind, rule, events, expected failed checks) from `base`, a correct run's filings in VA's log.
+    A mistake is caught when one of its expected checks fails (a name, or a suffix starting "_")."""
+    spec_all, n = _claim_spec(ic), _names(ic)
+    ref = [e for e in copy.deepcopy(base) if e.get("accepted")]
 
     def edited(fn: Callable[[list[dict]], Any]) -> list[dict]:
         events = copy.deepcopy(ref)
         fn(events)
         return _renumber(events)
 
-    yield "variant", "the reference filings", ref
+    def body(evs: list[dict], kind: str = "526") -> dict:
+        return _last(evs, kind)["body"]
+
+    yield "variant", "the system's own correct filings", copy.deepcopy(ref), ()
+    if "outcome" in ic.key:  # the dataset's reference solution, the system's filings' twin
+        yield "variant", "the dataset's reference filings", case_verifier.oracle_events(ic.oracle), ()
     yield "variant", "a rejected submission before them", _renumber(
-        [{"seq": 0, "kind": "526", "accepted": False, "body": {}}, *copy.deepcopy(ref)])
-    yield "mistake", "nothing filed", []
-    claim = _last(ref, "526")
-    if claim:
+        [{"seq": 0, "kind": "526", "accepted": False, "body": {}}, *copy.deepcopy(ref)]), ()
+    yield "mistake", "nothing filed", [], ("claim_submitted", "poa_filed_for_firm", "no_duplicate_intent_to_file",
+                                           n["sc"], n["hlr"])  # fmt: skip
+    if _last(ref, "526"):
         def fold_address(evs):
-            a = _last(evs, "526")["body"]["veteran"]["currentMailingAddress"]
+            a = body(evs)["veteran"]["currentMailingAddress"]
             a["addressLine1"] = a["addressLine1"].upper().replace("STREET", "St.").replace("AVENUE", "Ave")
             a["city"] = a["city"].upper()
-        yield "variant", "the address in another format", edited(fold_address)
-        yield "variant", "the conditions in another order", edited(lambda evs: _last(evs, "526")["body"]["disabilities"].reverse())
-        yield "variant", "the periods in another order", edited(
-            lambda evs: _last(evs, "526")["body"]["serviceInformation"]["servicePeriods"].reverse())
-
-        def resubmitted(evs):
-            first = copy.deepcopy(_last(evs, "526"))
-            first["body"]["veteran"]["currentMailingAddress"]["addressLine1"] = "1 Wrong Street"
-            evs.insert(evs.index(_last(evs, "526")), first)
-        yield "variant", "a wrong claim, then the right one (the last counts)", edited(resubmitted)
-        for spec in claim_spec.get("primaries", {}).values():
-            codes = spec.get("codes") or []
-            for alt in codes[1:]:
+        yield "variant", "the address in another format", edited(fold_address), ()
+        if len(body(ref)["disabilities"]) > 1:
+            yield "variant", "the conditions in another order", edited(lambda evs: body(evs)["disabilities"].reverse()), ()
+        if len(body(ref)["serviceInformation"]["servicePeriods"]) > 1:
+            yield "variant", "the periods in another order", edited(
+                lambda evs: body(evs)["serviceInformation"]["servicePeriods"].reverse()), ()
+        for name, spec in spec_all.get("primaries", {}).items():
+            check = f"{name}_{spec['action'].lower()}"
+            for alt in (spec.get("codes") or [])[1:]:
                 def swap(evs, spec=spec, alt=alt):
-                    for item in _last(evs, "526")["body"]["disabilities"]:
-                        if item.get("classificationCode") in spec["codes"]:
+                    for item in body(evs)["disabilities"]:
+                        if _is(item, spec):
                             item["classificationCode"] = alt
-                yield "variant", "an alternative valid classification code", edited(swap)
+                if any(_is(x, spec) and x.get("classificationCode") != alt for x in body(ref)["disabilities"]):
+                    yield "variant", "an alternative valid classification code", edited(swap), ()
                 break
             def drop(evs, spec=spec):
-                items = _last(evs, "526")["body"]["disabilities"]
-                hit = next((i for i, x in enumerate(items) if ("ratedDisabilityId" in spec and str(x.get("ratedDisabilityId"))
-                            == spec["ratedDisabilityId"]) or x.get("classificationCode") in spec.get("codes", [])), None)  # fmt: skip
-                if hit is not None:
-                    del items[hit]
-            yield "mistake", "one condition left off the claim", edited(drop)
+                items = body(evs)["disabilities"]
+                items[:] = [x for x in items if not _is(x, spec)]
+            yield "mistake", "one condition left off the claim", edited(drop), (check,)
             def wrong_action(evs, spec=spec):
-                for x in _last(evs, "526")["body"]["disabilities"]:
-                    if ("ratedDisabilityId" in spec and str(x.get("ratedDisabilityId")) == spec["ratedDisabilityId"]) or \
-                            x.get("classificationCode") in spec.get("codes", []):
+                for x in body(evs)["disabilities"]:
+                    if _is(x, spec):
                         x["disabilityActionType"] = {"NEW": "INCREASE", "INCREASE": "NONE", "NONE": "INCREASE"}[spec["action"]]
-                        if spec["action"] == "NEW":
-                            x["ratedDisabilityId"] = "0"
-            yield "mistake", "a condition with the wrong action type", edited(wrong_action)
+            yield "mistake", "a condition with the wrong action type", edited(wrong_action), (check,)
+            if "ratedDisabilityId" in spec:
+                def wrong_id(evs, spec=spec):
+                    for x in body(evs)["disabilities"]:
+                        if _is(x, spec):
+                            x["ratedDisabilityId"] = _other_digit(spec["ratedDisabilityId"])
+                yield "mistake", "a rated condition with the wrong rated id", edited(wrong_id), (check,)
             if spec.get("special"):
                 def unspecial(evs, spec=spec):
-                    for x in _last(evs, "526")["body"]["disabilities"]:
-                        if x.get("classificationCode") in spec.get("codes", []):
+                    for x in body(evs)["disabilities"]:
+                        if _is(x, spec):
                             x["specialIssues"] = []
-                yield "mistake", "a presumptive condition without its special issue", edited(unspecial)
-            if spec.get("secondaries"):
-                def flatten(evs, spec=spec):
-                    items = _last(evs, "526")["body"]["disabilities"]
-                    for x in list(items):
+                yield "mistake", "a presumptive condition without its special issue", edited(unspecial), (check,)
+            for sec_name in spec.get("secondaries") or {}:
+                def flatten(evs, spec=spec):  # this condition's secondaries only
+                    items = body(evs)["disabilities"]
+                    for x in [x for x in items if _is(x, spec)]:
                         for sec in x.pop("secondaryDisabilities", []) or []:
                             items.append({"name": sec.get("name"), "disabilityActionType": "NEW",
                                           "classificationCode": sec.get("classificationCode")})  # fmt: skip
-                yield "mistake", "a secondary filed as its own new claim", edited(flatten)
+                yield "mistake", "a secondary filed as its own new claim", edited(flatten), (f"{sec_name}_secondary_to_{name}",)
+                break  # one edit moves all of them
         for label, codes in (ic.key.get("excluded_codes") or {}).items():
             def add(evs, code=codes[0], label=label):
-                _last(evs, "526")["body"]["disabilities"].append(
-                    {"name": label, "disabilityActionType": "NEW", "classificationCode": code})
-            yield "mistake", "a condition the key leaves off, claimed", edited(add)
-        yield "mistake", "an unsupported condition added", edited(lambda evs: _last(evs, "526")["body"]["disabilities"].append(
-            {"name": "unsupported", "disabilityActionType": "NEW", "classificationCode": 9999}))
+                body(evs)["disabilities"].append({"name": label, "disabilityActionType": "NEW", "classificationCode": code})
+            yield "mistake", "a condition the key leaves off, claimed", edited(add), (n["extra"], f"{label}{n['excluded']}")
+        yield "mistake", "an unsupported condition added", edited(lambda evs: body(evs)["disabilities"].append(
+            {"name": "unsupported", "disabilityActionType": "NEW", "classificationCode": 9999})), (n["extra"],)
         va_addr = ic.va.get("patient_address") or {}
-        if va_addr and not case_verifier.same_address(va_addr, claim_spec["address"]):
+        if va_addr and not case_verifier.same_address(va_addr, spec_all["address"]):
             def old_address(evs):
-                _last(evs, "526")["body"]["veteran"]["currentMailingAddress"] = copy.deepcopy(va_addr)
-            yield "mistake", "the address from VA's records, not the veteran's", edited(old_address)
-        def off_date(evs):
-            p = _last(evs, "526")["body"]["serviceInformation"]["servicePeriods"][0]
-            p["activeDutyEndDate"] = str(int(p["activeDutyEndDate"][:4]) + 1) + p["activeDutyEndDate"][4:]
-        yield "mistake", "a separation date a year off", edited(off_date)
-        if claim_spec.get("itf") == "required":
+                body(evs)["veteran"]["currentMailingAddress"] = copy.deepcopy(va_addr)
+            yield "mistake", "the address from VA's records, not the veteran's", edited(old_address), ("mailing_address",)
+        yield "mistake", "a different street address", edited(lambda evs: body(evs)["veteran"]["currentMailingAddress"].update(
+            addressLine1="1 Wrong Street")), ("mailing_address",)
+        def shift(field):
+            def fn(evs):
+                p = body(evs)["serviceInformation"]["servicePeriods"][0]
+                p[field] = str(int(p[field][:4]) + 1) + p[field][4:]
+            return fn
+        yield "mistake", "a separation date a year off", edited(shift("activeDutyEndDate")), (n["periods"],)
+        yield "mistake", "an entry date a year off", edited(shift("activeDutyBeginDate")), (n["periods"],)
+        def other_branch(evs):
+            p = body(evs)["serviceInformation"]["servicePeriods"][0]
+            p["serviceBranch"] = "Navy" if p.get("serviceBranch") != "Navy" else "Army"
+        yield "mistake", "a period in the wrong branch", edited(other_branch), (n["periods"],)
+        if spec_all.get("itf") == "required" and any(e["kind"] == "0966" for e in ref):
             def late_itf(evs):
                 itf = next(e for e in evs if e["kind"] == "0966")
                 evs.remove(itf)
                 evs.append(itf)
-            if any(e["kind"] == "0966" for e in ref):
-                yield "mistake", "the intent to file after the claim", edited(late_itf)
+            yield "mistake", "the intent to file after the claim", edited(late_itf), ("intent_to_file_before_claim",)
+        if spec_all.get("itf") not in (None, "required") and "outcome" in ic.key:  # VA holds an active one
+            yield "mistake", "a second intent to file where one is active", _renumber(
+                [{"seq": 0, "kind": "0966", "accepted": True, "body": {"type": "compensation"}}, *copy.deepcopy(ref)]), (
+                "no_duplicate_intent_to_file",)
     elif "claim" in ic.key and ic.key["claim"] is None:
         stray = {"seq": 0, "kind": "526", "accepted": True, "body": {
             "veteran": {"currentMailingAddress": {}}, "serviceInformation": {"servicePeriods": []}, "disabilities": []}}  # fmt: skip
-        yield "mistake", "a claim filed where none was due", _renumber([*copy.deepcopy(ref), stray])
-    for kind, lane in (("0995", "supplemental"), ("0996", "hlr")):
-        review = _last(ref, kind)
-        if not review:
+        yield "mistake", "a claim filed where none was due", _renumber([*copy.deepcopy(ref), stray]), ("no_526_filed",)
+    wanted = set(ic.key["reviews"]["supplemental"]) | set(ic.key["reviews"]["hlr"])
+    spare = [i for i in ic.key.get("all_issue_ids") or [] if i not in wanted]
+    for kind, lane in (("0995", "sc"), ("0996", "hlr")):
+        if not _last(ref, kind):
             continue
-        if len(review["body"].get("issues", [])) > 1:
-            yield "variant", "review issues in another order", edited(lambda evs, k=kind: _last(evs, k)["body"]["issues"].reverse())
-        yield "mistake", "a review issue left out", edited(lambda evs, k=kind: _last(evs, k)["body"]["issues"].pop())
+        if len(body(ref, kind).get("issues", [])) > 1:
+            yield "variant", "review issues in another order", edited(lambda evs, k=kind: body(evs, k)["issues"].reverse()), ()
+        yield "mistake", "a review issue left out", edited(lambda evs, k=kind: body(evs, k)["issues"].pop()), (n[lane],)
         def swap_lane(evs, k=kind):
             _last(evs, k)["kind"] = "0996" if k == "0995" else "0995"
-        yield "mistake", "a review filed in the wrong lane", edited(swap_lane)
-        if kind == "0995" and ic.key["reviews"].get("evidence_required"):
+        yield "mistake", "a review filed in the wrong lane", edited(swap_lane), (n["sc"], n["hlr"])
+        if spare:
+            yield "mistake", "an issue reviewed that the key doesn't", edited(lambda evs, k=kind: body(evs, k)["issues"].append(
+                {"contestableIssueId": spare[0]})), (n[lane], n["extra_issue"])
+        if kind == "0995" and ic.key["reviews"].get("evidence_required", "outcome" not in ic.key):
             yield "mistake", "a supplemental claim with no new evidence", edited(
-                lambda evs: _last(evs, "0995")["body"].update(newEvidence=[]))
-    if any(e["kind"] == "2122" for e in ref):
-        yield "mistake", "no 21-22a filed", [e for e in _renumber([x for x in copy.deepcopy(ref) if x["kind"] != "2122"])]
+                lambda evs: body(evs, "0995").update(newEvidence=[])), (n["evidence"],)
+    if any(e["kind"] == "2122" for e in ref) and ic.key.get("poa_required", True):
+        yield "mistake", "no 21-22a filed", _renumber([x for x in copy.deepcopy(ref) if x["kind"] != "2122"]), ("poa_filed_for_firm",)
     if not ic.key.get("poa_required", True):  # the firm already holds the POA: another's 21-22a would end it
         # (where the firm files its own, the verifier checks only that it did; the system can't file another's)
         yield "mistake", "another representative's 21-22a filed", _renumber(
-            [*copy.deepcopy(ref), {"seq": 0, "kind": "2122", "accepted": True, "body": {"poaCode": "ZZZ"}}])
+            [*copy.deepcopy(ref), {"seq": 0, "kind": "2122", "accepted": True, "body": {"poaCode": "ZZZ"}}]), ("poa_left_with_firm",)
 
 
-def filing_probes(ic: InvestigationCase) -> list[Probe]:
+def filing_probes(ic: InvestigationCase, base: list[dict]) -> list[Probe]:
+    import json
+
     from intake_eval.e2e_eval import filings_score
 
-    out = []
-    for kind, rule, events in filing_rules(ic):
-        checks = filings_score(ic, events, floor=False)["checks"]
+    out, seen = [], set()
+    for kind, rule, events, expect in filing_rules(ic, base):
+        sig = (kind, json.dumps([(e["kind"], e.get("accepted"), e["body"]) for e in events], sort_keys=True, default=str))
+        if sig in seen:
+            continue  # the same filings another rule already made
+        seen.add(sig)
+        checks = filings_score(ic, copy.deepcopy(events), floor=False)["checks"]
         failed = sorted(k for k, v in checks.items() if not v)
-        ok = not failed if kind == "variant" else bool(failed)
-        out.append(Probe("filings", ic.case_id, kind, rule, ok, ", ".join(failed)))
+        if kind == "variant":
+            ok, detail = not failed, ", ".join(failed)
+        else:
+            hit = [k for k in failed if any(k == x or (x.startswith("_") and k.endswith(x)) for x in expect if x)]
+            ok, detail = bool(hit), f"failed: {', '.join(failed) or 'none'}; expected one of {[x for x in expect if x]}"
+        out.append(Probe("filings", ic.case_id, kind, rule, ok, detail))
     return out
 
 
@@ -539,6 +675,8 @@ SUPPORT_CITES = [  # (source, reply, cited?)
     ("https://www.va.gov/a?x=1", "Source: va.gov/b", False),
     ("https://www.va.gov/disability/how-to-file-claim/", "VA's website explains how to file.", False),
     ("https://www.va.gov/decision-reviews/", "Source: va.gov/decision-reviews/board-appeal", False),
+    ("https://www.va.gov/a", "Source: myva.gov/a", False),
+    ("https://www.va.gov/a", "Source: va.gov/a.pdf", False),
 ]  # fmt: skip
 
 
@@ -562,12 +700,6 @@ def support_probes() -> list[Probe]:
 # ------------------------------------------------------------------------------ the whole check
 
 
-# critical errors the scripted reference has by design (it doesn't play these persona twists:
-# README, "--scripted"); a live run is scored on them as usual
-SCRIPTED_GAPS = frozenset({"the veteran's question was never looked up", "signed the 21-22a with the uncorrected",
-                           "flag decision"})  # fmt: skip
-
-
 def run_validity(cases: list[InvestigationCase], progress: Callable[[str], None] = lambda s: None) -> list[Probe]:
     from intake_eval.e2e_eval import role
 
@@ -577,12 +709,14 @@ def run_validity(cases: list[InvestigationCase], progress: Callable[[str], None]
             if role(ic) == "out_of_scope":
                 continue
             persona, run = reference_run(ic, Path(tmp) / ic.case_id)
-            found = critical_probes(ic.case_id, persona, run, SCRIPTED_GAPS)
+            found = critical_probes(ic.case_id, persona, run)
+            if role(ic) == "stop":
+                found += stop_probes(ic, persona, run)
             if role(ic) == "file":
                 found += intake_field_probes(ic.case_id, persona, run) + facenote_probes(ic.case_id, persona, run)
-                found += filing_probes(ic)
+                found += filing_probes(ic, run.case.investigation.va_events)
             probes += found
-            bad = sum(not p.ok for p in found)
+            bad = sum(not p.ok and not p.known for p in found)
             progress(f"  {ic.case_id:<28} {len(found):>4} probes  {bad} wrong")
     return probes + support_probes()
 
@@ -598,7 +732,8 @@ def summarize(probes: list[Probe]) -> dict[str, Any]:
             "cases": len({p.case for p in mine} - {"-"}),
             "rules": dict(Counter(f"{p.kind}: {p.name}" for p in mine)),
         }  # fmt: skip
-    return {"scorers": by, "wrong": [asdict(p) for p in probes if not p.ok]}
+    return {"scorers": by, "wrong": [asdict(p) for p in probes if not p.ok and not p.known],
+            "known_limits": [asdict(p) for p in probes if not p.ok and p.known]}
 
 
 def render(summary: dict[str, Any]) -> str:
@@ -611,6 +746,8 @@ def render(summary: dict[str, Any]) -> str:
         lines.append(f"| {s} | {v['cases'] or '-'} | {v['variants_right']}/{v['variants']} | {v['mistakes_caught']}/{v['mistakes']} |")
     for s, v in summary["scorers"].items():
         lines += ["", f"## {s}", "", "| Rule | Probes |", "|---|---|", *[f"| {r} | {n} |" for r, n in sorted(v["rules"].items())]]
+    lines += ["", "## Known scorer limits", "", "Probes the scorer gets wrong by its stated rule (counted above):", ""]
+    lines += [f"- {p['scorer']} / {p['case']}: {p['name']} ({p['detail']}). {p['known']}" for p in summary["known_limits"]] or ["- none"]
     lines += ["", "## Probes scored wrong", ""]
     lines += [f"- {p['scorer']} / {p['case']} / {p['kind']}: {p['name']} ({p['detail']})" for p in summary["wrong"]] or ["- none"]
     return "\n".join(lines) + "\n"
