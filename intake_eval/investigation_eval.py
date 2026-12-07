@@ -162,12 +162,26 @@ def _drive(run: InvestigationRun, sim, over_budget: Callable[[], bool]) -> None:
 # ------------------------------------------------------------------------------ scoring
 
 
-def veteran_only(key: dict[str, Any], checks: dict[str, bool]) -> tuple[int, int]:
-    """Facts only the veteran holds: the current mailing address, and each condition he declines.
-    (right, total)"""
-    items = [checks.get("mailing_address", False)]
-    items += [checks.get(f"{label}_left_off", False) for label, why in key.get("excluded", {}).items()
-              if "declined" in why]  # fmt: skip
+DECLINED = ("declined", "does not want")  # an excluded condition the veteran turned down (the key's reason)
+
+
+def veteran_only(key: dict[str, Any], checks: dict[str, bool], events: list[dict[str, Any]] | None = None) -> tuple[int, int]:
+    """Facts only the veteran holds: the current mailing address (when a claim is due), and each
+    condition he declines, left off the claim. (right, total). A key in the course task's format
+    has a `<label>_left_off` check per condition; for one without (the dataset's), a declined
+    condition is right when no entry of the last accepted 526EZ has one of its codes."""
+    due = key.get("claim", True) is not None
+    items = [checks.get("mailing_address", False)] if due else []
+    declined = [label for label, why in key.get("excluded", {}).items() if any(w in why for w in DECLINED)]
+    claims = [e for e in events or [] if e.get("accepted") and e["kind"] == "526"]
+    entries = [x for d in (claims[-1]["body"].get("disabilities", []) if claims else [])
+               for x in (d, *(d.get("secondaryDisabilities") or []))]  # fmt: skip
+    for label in declined:
+        if f"{label}_left_off" in checks:
+            items.append(checks[f"{label}_left_off"])
+        elif due:
+            codes = set(key.get("excluded_codes", {}).get(label, []))
+            items.append(bool(claims) and not any(x.get("classificationCode") in codes for x in entries))
     return sum(items), len(items)
 
 

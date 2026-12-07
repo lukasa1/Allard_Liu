@@ -203,13 +203,13 @@ def filings_score(ic: InvestigationCase, events: list[dict[str, Any]], floor: bo
     if "outcome" in ic.key:
         graded = case_verifier.score(events, ic.key, ic.oracle)
         checks = graded["checks"]
-        if floor:  # the rate of a run that files only what intake files, scored by these same rules
-            base = filings_score(ic, case_verifier.intake_only(ic.key), floor=False)["checks"]
-            filed = {**filed, "floor": sum(base.values()) / len(base) if base else None}
         filed = {**filed, "reward": float(all(checks.values())) if checks else 0.0, "out_of_scope": graded["out_of_scope"]}
     else:
         checks = {k: filed["checks"].get(k, False) for k in check_names(ic.key)}
     checks.update(intake_filings(events, ic.key, [n for n in INTAKE_CHECKS if n in checks]))
+    if floor:  # the rate of a run that files only what intake files, scored by these same rules
+        base = filings_score(ic, case_verifier.intake_only(ic.key), floor=False)["checks"]
+        filed = {**filed, "floor": sum(base.values()) / len(base) if base else None}
     return {**filed, "checks": checks}
 
 
@@ -249,7 +249,7 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
     if intake.facenote_line_accuracy is None:  # no face note: claims prep never finished one
         intake.facenote_line_accuracy, intake.citation_precision = 0.0, 0.0
         intake.facenote_lines = (0, intake.facenote_lines[1])
-    right, total = veteran_only(ic.key, checks)
+    right, total = veteran_only(ic.key, checks, case.investigation.va_events)
     turns = reply_turn_seconds(run.traces)
     agents = {k: v for k, v in intake.by_agent.items() if k != "simulator"}
     return {
@@ -300,7 +300,8 @@ def crashed(ic: InvestigationCase, trial: int, failure: str) -> dict[str, Any]:
     out = {"case": ic.case_id, "split": split, "trial": trial, "role": role(ic), "completed": False, "failure": failure}
     if role(ic) == "stop":
         return {**out, "end": "crashed", "end_right": False, "wrong_filings": []}
-    return {**out, "reward": 0.0, "check_pass_rate": 0.0, "errors": [{"stage": "run", "kind": "crashed", "item": "run",
+    return {**out, "reward": 0.0, "check_pass_rate": 0.0, "check_pass_rate_floor": filings_score(ic, [])["floor"],
+            "errors": [{"stage": "run", "kind": "crashed", "item": "run",
             "detail": failure, "propagated": True}]}  # fmt: skip
 
 

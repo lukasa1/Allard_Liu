@@ -336,11 +336,17 @@ def corrected_end(f: Fact, page_text: str) -> list[str]:
     return out
 
 
+_APPEAL_NOTICE = re.compile(r"\bif you disagree with (?:this|our|the) decision", re.IGNORECASE)
+
+
 def cited(cfile: CFile, page: int) -> str:
     """The text a cite to `page` stands on: that page and the rest of its document (a decision's
-    issues or its combined evaluation may run on to a continuation page)."""
+    issues or its combined evaluation may run on to a continuation page), up to VA's appeal notice,
+    which closes a decision and names forms (20-0995, 20-0996, 10182) the decision wasn't on."""
     doc = cfile.owner(page)
-    return "\n".join(doc.page(n) for n in doc.page_numbers if n >= page)
+    text = "\n".join(doc.page(n) for n in doc.page_numbers if n >= page)
+    m = _APPEAL_NOTICE.search(text)
+    return text[: m.start()] if m else text
 
 
 def missing(f: Fact, page_text: str) -> list[str]:

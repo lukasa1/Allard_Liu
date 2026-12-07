@@ -128,7 +128,7 @@ def continues(text: str, before: Document | None) -> bool:
         text.strip()[:1].islower() or (last.split() or [""])[-1].lower() in _NO_END)  # fmt: skip
     own = titled(text)
     # a form number in the notice's first lines is no title of its own: the notice names the forms
-    if own is not None and not ((notice or broke_off) and own in FORM_TITLES):
+    if own is not None and not ((notice or text.strip()[:1].islower()) and own in FORM_TITLES):
         return False
     return notice or broke_off
 

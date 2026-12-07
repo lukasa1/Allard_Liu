@@ -103,7 +103,9 @@ def imported_case(ic: InvestigationCase) -> CaseFile:
     events: list[dict] = []
     box = Sandbox(ic, events)
     poa = box.file("2122", {"poaCode": ic.va["firm"]["poa_code"]}, by="intake")
-    itf = box.file("0966", {"type": "compensation"}, by="intake")
+    active = box.lookup("itf")  # an intent to file VA already holds active is kept (intake's rule)
+    itf = ({"confirmation": active.get("id", "VA-ITF")} if isinstance(active, dict) and active.get("status") == "active"
+           else box.file("0966", {"type": "compensation"}, by="intake"))  # fmt: skip
     case = CaseFile(case_id=clock.token_hex(6), investigation_case=ic.case_id, stage=5)
     case.filings = {"21-22a": Filing(confirmation=poa["confirmation"]), "itf": Filing(confirmation=itf["confirmation"])}
     case.investigation.va_events = events
@@ -596,7 +598,8 @@ def guard(turn: Turn, name: str, args: BaseModel) -> str | None:
     if name == "request_approval":
         claims = [f["condition"] for f in inv.findings if f.get("proposal") in CLAIM_PROPOSALS]
         if claims and "526" not in inv.drafts:  # a review alone only when no finding claims anything
-            return "draft the 526EZ first: your findings claim " + ", ".join(claims)
+            return ("draft the 526EZ first: your findings claim " + ", ".join(claims)
+                    + " (a condition the veteran declined: record its finding again as leave_off)")
         if not inv.drafts:
             return "draft the 526EZ or the decision reviews first"
         if left := _unreviewed_lines(unreviewed(turn.case)):  # a finding replaced after the draft

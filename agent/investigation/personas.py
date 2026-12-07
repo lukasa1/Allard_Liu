@@ -383,10 +383,18 @@ def cfile_key(ic: InvestigationCase, notes: list[str]) -> dict[str, Any]:
             "pending_filings": _in_cfile(ic, _pending(ic.va), "claim_form", notes), "notes": notes}  # fmt: skip
 
 
-def _answers(sim: dict[str, Any]) -> dict[str, str]:
+def _answers(sim: dict[str, Any], sent: list[str] | None = None) -> dict[str, str]:
     """The scripted answers claims investigation's questions get: each topic's answer (the
-    generator's catch-all fallback aside)."""
-    return {k: s for k, s in sim.items() if k != "fallback" and isinstance(s, str)}
+    generator's catch-all fallback aside), less what the runner sends itself at its moment (the
+    persona's scripted messages, `sent`: a crisis, a withdrawal, a question back, a new condition),
+    which the simulated veteran must not volunteer at another turn."""
+    def words(t: str) -> set[str]:
+        return set(re.findall(r"[a-z']{3,}", t.lower()))
+
+    def scripted(t: str) -> bool:
+        return any(len(words(t) & words(m)) >= 0.6 * min(len(words(t)), len(words(m))) for m in sent or [] if words(m))
+
+    return {k: s for k, s in sim.items() if k != "fallback" and isinstance(s, str) and not scripted(s)}
 
 
 def _keyed_dates(sp, keyed: list[dict[str, Any]]):
@@ -417,6 +425,11 @@ def _split(ic: InvestigationCase) -> str:
     return ic.split
 
 
+def _sent(p: Persona) -> list[str]:
+    """What the runner sends as the veteran at a set moment (intake_eval/runner.py)."""
+    return [t for t in ((p.asks or {}).get("text"), (p.during_prep or {}).get("message")) if t]
+
+
 def persona_from_file(ic: InvestigationCase, path: Path) -> Persona:
     """A case that ships its persona file (agent/personas.py's format, the file the case was
     generated from): the veteran is that persona (record, stories, behaviours, the decision a correct
@@ -438,7 +451,7 @@ def persona_from_file(ic: InvestigationCase, path: Path) -> Persona:
         # veteran's own words for his MOS may shorten
         key = {**cfile_key(ic, notes), "mos": _dd214_mos(ic, notes)}
     return replace(base, id=persona_id(ic.case_id), split=_split(ic), cfile=key,
-                   answers=_answers(ic.va.get("veteran_sim") or {}), investigation_case=ic.case_id)  # fmt: skip
+                   answers=_answers(ic.va.get("veteran_sim") or {}, _sent(base)), investigation_case=ic.case_id)  # fmt: skip
 
 
 @cache
