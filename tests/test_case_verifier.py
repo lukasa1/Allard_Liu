@@ -155,3 +155,14 @@ def test_a_claim_the_verifier_passes_on_address_and_periods_is_not_blamed_for_th
     scored = filings_score(case, events)
     assert scored["checks"]["mailing_address"] and scored["checks"]["service_periods"]
     assert not any(e["kind"] in ("mailing_address", "service_period") for e in scored["errors"])
+
+
+@pytest.mark.parametrize("cid", [c for c in DATASET if load_case(c).key.get("claim") is None])
+def test_a_claim_filed_where_none_was_due_is_scored_not_crashed(cid):
+    case = load_case(cid)
+    if role(case) != "file":
+        pytest.skip("a stop case or one out of scope")
+    claim = {"seq": 99, "kind": "526", "accepted": True, "body": {"veteran": {"currentMailingAddress": {}},
+             "serviceInformation": {"servicePeriods": []}, "disabilities": []}}  # fmt: skip
+    scored = filings_score(case, [*case_verifier.oracle_events(case.oracle), claim])
+    assert not all(scored["checks"].values())

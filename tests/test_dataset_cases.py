@@ -115,6 +115,10 @@ def test_verify_reads_a_scan_s_misread_split_and_joined_words():
     assert not __import__("re").fullmatch(ocr_literal("99z sample operator"), "99z1x sample operator")
     assert repair("separ at1on date") == "separation date" and repair("se rv1ce") == "service"
     assert repair("please tell or write us") == "please tell or write us"  # two words, not a split "letter"
+    page = "2. department, component andbranch arm y/ra 4a. grade sgt a. date entered ad this period 2001 01 23"
+    assert _period_gaps(page, "army", "active", "2001-01", None, corrected=True) == []
+    assert _period_gaps("2. department, component and branch uscg/uscg a. date entered ad this period 1999 05 18",
+                        "coast guard", "active", "1999-05", None, corrected=True) == []  # fmt: skip
 
 
 def test_an_appointment_form_is_the_one_its_first_title_names():
@@ -125,10 +129,6 @@ def test_an_appointment_form_is_the_one_its_first_title_names():
     assert _form_title(person) == "individual"
     assert _form_title("app0intment of veterans service 0rganization as claimant s representative") == "organization"
     assert _form_title("a letter with no form title") is None
-    page = "2. department, component andbranch arm y/ra 4a. grade sgt a. date entered ad this period 2001 01 23"
-    assert _period_gaps(page, "army", "active", "2001-01", None, corrected=True) == []
-    assert _period_gaps("2. department, component and branch uscg/uscg a. date entered ad this period 1999 05 18",
-                        "coast guard", "active", "1999-05", None, corrected=True) == []  # fmt: skip
 
 
 # ------------------------------------------------------------------------------ intake's filings

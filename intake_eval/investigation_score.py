@@ -74,8 +74,9 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
         e["kind"] == "0966" and e["body"].get("type") == "compensation" and e["seq"] < final["seq"] for e in accepted)
 
     address = (body.get("veteran") or {}).get("currentMailingAddress") or {}
-    want = key["address"]
     dataset = "outcome" in key  # a key of the case dataset: graded by its verifier's own rules
+    claim = key.get("claim") or {}  # the verifier's copy; none when no claim was due (a 526 filed anyway)
+    want = claim.get("address") or key["address"]
     if dataset:
         from intake_eval.case_verifier import same_address
 
@@ -84,7 +85,7 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
         checks["mailing_address"] = all(norm(address.get(f)) == norm(want[f]) for f in ("addressLine1", "city", "state")) \
             and address.get("zipFirstFive") == want["zipFirstFive"]
     periods = (body.get("serviceInformation") or {}).get("servicePeriods") or []
-    want_periods = key.get("service_periods") or [key["service_period"]]
+    want_periods = claim.get("service_periods") or key.get("service_periods") or [key["service_period"]]
     def same(p: dict, w: dict) -> bool:
         return all(p.get(k) == v for k, v in w.items())
 
