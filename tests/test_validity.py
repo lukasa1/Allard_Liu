@@ -52,6 +52,9 @@ def test_a_name_field_needs_the_key_s_name():
     assert _name_said(key, {"name": "Joan Whitaker", "relationship": "wife", "phone": "6085550116"})
     assert _name_said(key, "my wife, Joan, 608-555-0116")  # the phone stands for the last name
     assert not _name_said("Joan Whitaker", "Joan") and not _name_said(key, "Mrs. Whitaker, my wife, 608-555-0116")
+    assert not _name_said(key, "Joan Smith, wife, 608-555-0116")  # a last name said wrong, though the phone is right
+    assert not _name_said(key, "Joan Whitaker, sister, 608-555-0116")  # another relationship
+    assert _name_said(key, "Joan Whitaker, my spouse, (608) 555 - 0116")
 
 
 def test_a_cite_is_the_source_page_however_the_url_is_written():
@@ -86,3 +89,4 @@ def test_a_marketing_answer_needs_the_key_s_proper_names():
     key = "a Facebook group for veterans"
     assert _same(key, "a vets group on Facebook") and _proper_said(key, "a vets group on Facebook")
     assert not _proper_said(key, "a Zelda group for veterans")
+    assert _proper_said("Word of mouth", "my buddy told me, word of mouth")  # a sentence's first word is no name

@@ -171,7 +171,7 @@ lanes, the 21-22a and intent to file, the veteran-only facts) are probed too: a 
 none, a mistake moves its own. The report also lists
 the scorer rules the check doesn't reach.
 
-Two intake-record rules the check relies on:
+Three intake-record rules the check relies on:
 
 - A field that names a person (spouse, prior attorney, next of kin) must say the key's first
   name, and its last name too unless the key's phone number is given.

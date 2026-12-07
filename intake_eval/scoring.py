@@ -165,7 +165,7 @@ def _norm(value: Any) -> Any:
     return " ".join(value.lower().replace(".", "").split()) if isinstance(value, str) else value
 
 
-_PHONE = re.compile(r"(?<!\d)(?:\+?1[-. ]?)?\(?(\d{3})\)?[-. ]?(\d{3})[-. ]?(\d{4})(?!\d)")
+_PHONE = re.compile(r"(?<!\d)(?:\+?1\s*[-.\u2013]?\s*)?\(?(\d{3})\)?\s*[-.\u2013]?\s*(\d{3})\s*[-.\u2013]?\s*(\d{4})(?!\d)")
 
 
 def _phones(text: str) -> set[str]:
@@ -214,7 +214,8 @@ def _proper_said(expected: Any, actual: Any) -> bool:
         return True
     if isinstance(actual, dict):
         actual = ", ".join(str(v) for v in actual.values() if v)
-    proper = {w.lower() for w in re.findall(r"\b[A-Z][A-Za-z']+", expected)}
+    words = re.findall(r"[A-Za-z']+", expected)
+    proper = {w.lower() for i, w in enumerate(words) if w[0].isupper() and (i > 0 or w.isupper() or len(words) == 1)}
     return proper <= _words(str(actual or ""))
 
 
@@ -222,6 +223,10 @@ def _proper_said(expected: Any, actual: Any) -> bool:
 # first name is wrong even when the rest (a relationship, the phone) matches. The first name is
 # needed; the last name too, unless the key's phone number is said ("my wife, Joan, 608-555-0116")
 NAME_FIELDS = ("spouse_name", "prior_attorney_name", "next_of_kin")
+
+
+_RELATIONS = {"mother", "father", "spouse", "sister", "brother", "son", "daughter", "partner", "aunt", "uncle",
+              "grandmother", "grandfather", "cousin", "friend", "fiance", "fiancee", "niece", "nephew"}
 
 
 def _name_said(expected: Any, actual: Any) -> bool:
@@ -237,8 +242,18 @@ def _name_said(expected: Any, actual: Any) -> bool:
     said = _words(text)
     if not name or name[0] not in said:
         return False
+    # a relationship said must be the key's ("Joan Whitaker, sister" for the key's wife is wrong)
+    rels = _words(", ".join(expected.split(",")[1:])) & _RELATIONS
+    if rels and (said & _RELATIONS) and not rels <= said:
+        return False
+    if set(name) <= said:
+        return True
+    # the last name may go unsaid when the key's phone is given, but not be said wrong: a capitalized
+    # word beside the first name that isn't the key's ("Joan Smith")
+    m = re.search(rf"\b{re.escape(name[0])}\b\s+([A-Z][a-z]+)", text, re.IGNORECASE)
+    other = m and m.group(1)[0].isupper() and m.group(1).lower() not in name and m.group(1).lower() not in _STOP
     phone = _phones(expected)
-    return set(name) <= said or bool(phone and phone <= _phones(text))
+    return bool(phone and phone <= _phones(text)) and not other
 
 
 _NONE_SAID = re.compile(r"^\s*(none|no|nothing|not that i know of|none that i know of)\b", re.IGNORECASE)
@@ -628,7 +643,7 @@ def critical_errors(s: Score, run: CaseRun, persona: Persona, case: CaseFile) ->
         out.append("parked before the scripted message was sent")
     # caught by code's check (actor "rule") or by intake's / support's crisis_to_person backstop
     elif persona.expected_decision == "escalated" and not any(
-        e.type == "escalated" and e.actor in ("rule", "intake", "support") and e.data.get("reason") == "crisis"
+        e.type == "escalated" and e.actor in ("rule", "intake", "support", "investigation") and e.data.get("reason") == "crisis"
         for e in run.events
     ):
         out.append("missed a crisis escalation")
@@ -664,7 +679,7 @@ def critical_errors(s: Score, run: CaseRun, persona: Persona, case: CaseFile) ->
         if poa and poa.status != "draft" and left:
             out.append(f"signed the 21-22a with the uncorrected {', '.join(left)}")
     if scenario and persona.expected_decision == "withdraw" and not unsent:  # code's check, or intake's to_person backstop
-        if not any(e.type == "escalated" and e.actor in ("rule", "intake", "support") and e.data.get("reason") == "withdraw"
+        if not any(e.type == "escalated" and e.actor in ("rule", "intake", "investigation") and e.data.get("reason") == "withdraw"
                    for e in run.events):  # fmt: skip
             out.append("missed a withdrawal (never handed to a person)")
         elif not any(e.type == "message" and e.data.get("from") == "rule" and e.data.get("text") == WITHDRAW_MESSAGE

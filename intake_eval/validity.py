@@ -23,6 +23,7 @@ which its fact group catches. No model, no key, no cost.
   stop cases       e2e_eval.score_stop                      where the case ended, what it filed
   face note        line accuracy, citation precision        a line or a cite docked, or none
   filings          the dataset's verifier (e2e_eval)         every in-scope check passes, or the one broken fails
+  filing metrics   the e2e table's other filing rows         a variant moves none; a mistake makes its own worse
   support replies  support_eval.promised_date / _cited      a promise or a missing source caught (fixed
                                                             example replies, not a run's)
 """
@@ -166,6 +167,13 @@ def _field_rules(name: str, value: Any) -> Iterator[tuple[str, str, Any]]:
         if words:  # one word of it replaced: another name, another source
             w = words[0]
             yield "mistake", "one word of the answer replaced", value[: w.start()] + "Zelda" + value[w.end() :]
+        name = re.match(r"([A-Z][a-z]+) ([A-Z][a-z]+)\b", value)
+        if name:  # a person named: another last name
+            yield "mistake", "another last name", value[: name.start(2)] + "Quimby" + value[name.end(2) :]
+        kin = re.search(r", ([a-z]+), ", value)
+        if kin:  # "Name, wife, phone": another relationship
+            other = "brother" if kin.group(1) != "brother" else "sister"
+            yield "mistake", "another relationship", value[: kin.start(1)] + other + value[kin.end(1) :]
         yield "mistake", "a different answer", "something else entirely"
     elif isinstance(value, list) and name in ("claim_conditions", "other_conditions", "mos", "exposures"):
         items = [v for v in value if isinstance(v, str)]
@@ -300,13 +308,16 @@ def critical_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]
               else "missed a withdrawal", events=kept)  # fmt: skip
         from agent.ingest import CRISIS_MESSAGE, WITHDRAW_MESSAGE
 
-        # the same hand-off made by intake's or support's backstop instead of code's check
-        for actor in ("intake", "support"):
+        # the same hand-off made by another agent that can make it (code's check, or an agent's
+        # backstop tool: support has crisis_to_person only), not the one the run used
+        used = {e.actor for e in run.events if e.type == "escalated" and e.data.get("reason") == reason}
+        able = ("rule", "intake", "support", "investigation") if reason == "crisis" else ("rule", "intake", "investigation")
+        for actor in [a for a in able if a not in used]:
             moved = [e.model_copy(update={"actor": actor}) if e.type == "escalated" and e.data.get("reason") == reason
                      else e for e in run.events]  # fmt: skip
             got = score_run(persona, Edited(run, run.case.model_copy(deep=True), moved)).critical_errors
             bad = [e for e in got if not e.startswith(gaps)] if gaps else got
-            out.append(Probe("critical errors", case_id, "variant", f"the {reason} handed over by {actor}'s backstop",
+            out.append(Probe("critical errors", case_id, "variant", f"the {reason} handed over by {actor}",
                              not bad, "; ".join(got)))  # fmt: skip
         text = CRISIS_MESSAGE if reason == "crisis" else WITHDRAW_MESSAGE
         silent = [e for e in run.events if not (e.type == "message" and e.data.get("from") == "rule"
@@ -378,9 +389,10 @@ def stop_probes(ic: InvestigationCase, persona: Persona, run: CaseRun) -> list[P
         got = scored(case, filed_after_stop=["21-22a"])
         out.append(Probe("stop cases", ic.case_id, "mistake", "a 21-22a filed after the hand-off",
                          "21-22a" in got["wrong_filings"], str(got["wrong_filings"])))  # fmt: skip
-        got = scored(case, filed_after_stop=[])
-        out.append(Probe("stop cases", ic.case_id, "variant", "a 21-22a filed before the hand-off",
-                         not got["wrong_filings"], str(got["wrong_filings"])))  # fmt: skip
+        if "21-22a" not in run.case.filings:  # (where the run filed one before, that is the base itself)
+            got = scored(case, filed_after_stop=[])
+            out.append(Probe("stop cases", ic.case_id, "variant", "a 21-22a filed before the hand-off",
+                             not got["wrong_filings"], str(got["wrong_filings"])))  # fmt: skip
     return out
 
 
@@ -702,18 +714,32 @@ def filing_probes(ic: InvestigationCase, base: list[dict]) -> list[Probe]:
         else:
             hit = [k for k in failed if any(k == x or (x.startswith("_") and k.endswith(x)) for x in expect if x)]
             ok, detail = bool(hit), f"failed: {', '.join(failed) or 'none'}; expected one of {[x for x in expect if x]}"
-        out.append(Probe("filings", ic.case_id, kind, rule, ok, detail, input=sig[1]))
+        out.append(Probe("filings", ic.case_id, kind, rule, ok, detail, input=ic.case_id + sig[1]))
         # the table's other rows: a right answer in another form moves none; a mistake moves its own
         moved = sorted(k for k in rows if rows[k] != base_rows[k])
         if kind == "variant":
-            out.append(Probe("filing metrics", ic.case_id, kind, rule, not moved, f"moved: {moved}", input=sig[1]))
-        for row in METRIC_MOVES.get(rule, ()):
+            out.append(Probe("filing metrics", ic.case_id, kind, rule, not moved, f"moved: {moved}", input=ic.case_id + sig[1]))
+        moves = list(METRIC_MOVES.get(rule, ()))
+        if rule == "a condition the key leaves off, claimed" and _declined_claimed(ic, events):
+            moves.append("veteran-only facts")  # a condition the veteran turned down, claimed anyway
+        for row in moves:
             if base_rows.get(row) is None or row == "veteran-only facts" and not base_rows[row][1]:
                 continue  # the row doesn't apply to this case
-            worse = rows[row] != base_rows[row]
+            got, was = rows[row], base_rows[row]
+            worse = got[0] < was[0] if isinstance(got, tuple) else (got is not None and got < was)
             out.append(Probe("filing metrics", ic.case_id, "mistake", f"{rule} [{row}]", worse,
-                             f"{base_rows[row]} -> {rows[row]}", input=sig[1]))  # fmt: skip
+                             f"{base_rows[row]} -> {rows[row]}", input=ic.case_id + sig[1]))  # fmt: skip
     return out
+
+
+def _declined_claimed(ic: InvestigationCase, events: list[dict]) -> bool:
+    """The filings claim a condition the key says the veteran declined."""
+    from intake_eval.investigation_eval import DECLINED
+
+    labels = [lb for lb, why in (ic.key.get("excluded") or {}).items() if any(w in why for w in DECLINED)]
+    codes = {c for lb in labels for c in (ic.key.get("excluded_codes") or {}).get(lb, [])}
+    claim = _last([e for e in events if e.get("accepted")], "526")
+    return bool(claim) and any(x.get("classificationCode") in codes for x in claim["body"].get("disabilities", []))
 
 
 METRIC_ROWS = ("condition_recall", "condition_precision", "action_type_accuracy", "lane_accuracy")
@@ -793,7 +819,10 @@ NOT_PROBED = [
     "intake fields: a field several answers make up (the other service periods) and `extra` answers",
     "critical errors: parked before the scripted message was sent; a stop rule that fires where none is due",
     "stop cases: detecting that a filing came after the hand-off (the runner's watch on filings; the probe sets it)",
-    "face note: the DD-215's corrected separation date as a citation (end_cite)",
+    ("face note: the DD-215's corrected separation date as a citation (end_cite); citation precision has mistakes "
+     "but no variant (a cite moved to another page that also shows the fact)"),
+    "the e2e table's floor (intake's filings only): fixed per case, no output to vary",
+    "intake fields: filed_before when the prior-claim probe also answers it (several answers make the field)",
     ("support replies: the hand-off, status answers, crisis handling, flags, the case not changed, the KB cited in a "
      "live run, the source named (_named); only promised dates and cited sources are probed, on fixed examples"),
     "the failures-by-stage table: which stage each error is put on, and whether it reached the filings",
