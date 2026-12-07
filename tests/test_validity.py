@@ -19,7 +19,7 @@ def test_every_scorer_scores_variants_right_and_catches_mistakes(cid):
         assert {"intake fields", "face note", "filings"} <= scorers
         for s in ("intake fields", "face note", "filings"):
             kinds = {p.kind for p in probes if p.scorer == s and p.case == cid}
-            assert kinds == {"variant", "mistake"}, s
+            assert kinds == {"base", "variant", "mistake"}, s
 
 
 def test_a_scorer_that_passes_everything_or_nothing_is_caught(monkeypatch):
@@ -35,7 +35,7 @@ def test_a_scorer_that_passes_everything_or_nothing_is_caught(monkeypatch):
 
         monkeypatch.setattr(e2e_eval, "filings_score", broken)
         base = validity.case_verifier.oracle_events(ic.oracle)
-        probes = [p for p in validity.filing_probes(ic, base) if p.kind == kind]
+        probes = [p for p in validity.filing_probes(ic, base) if p.kind == kind and p.scorer == "filings"]
         assert probes and not any(p.ok for p in probes), kind
 
 
@@ -70,3 +70,19 @@ def test_the_twists_the_script_skips_are_expected_only_where_the_persona_has_the
 
     assert validity.scripted_gaps(get_persona("e2e-baseline_clean")) == ()
     assert validity.scripted_gaps(get_persona("e2e-corrects_after_preview")) == ("signed the 21-22a with the uncorrected",)
+
+
+def test_a_phone_number_is_read_whatever_follows_it():
+    from intake_eval.scoring import _phones, _same
+
+    assert _phones("my wife Joan (608) 555-0116, born 1975") == {"6085550116"}
+    assert _same("Joan Whitaker, wife, 608-555-0116", "Joan Whitaker, wife, 608-555-0116 1975")
+    assert not _same("Joan Whitaker, wife, 608-555-0116", "Joan Whitaker, wife, 608-555-0117")
+
+
+def test_a_marketing_answer_needs_the_key_s_proper_names():
+    from intake_eval.scoring import _proper_said, _same
+
+    key = "a Facebook group for veterans"
+    assert _same(key, "a vets group on Facebook") and _proper_said(key, "a vets group on Facebook")
+    assert not _proper_said(key, "a Zelda group for veterans")

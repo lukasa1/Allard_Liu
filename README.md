@@ -162,10 +162,13 @@ command covers the intake record, the critical errors, the stop cases' end and f
 note, the filings (starting from the system's own correct filings in VA's log) and the support
 replies. The report (`results/validity/report.md`) counts the variants and mistakes per scorer and
 per rule. It lists any probe a scorer got wrong, and the command exits 1 if there is one. A probe
-that shows a limit the scorer states (one word of a marketing answer replaced) is listed apart
-as a known limit. The face note's line accuracy counts the key's lines found; an extra line comes
+that shows a limit the scorer states would be listed apart as a known limit (there is none now). The face note's line accuracy counts the key's lines found; an extra line comes
 from an extra fact, and that fact's group check catches it. Counts are of distinct probes (the
-same edited input in two cases counts once), with the raw count beside them. The report also lists
+same edited input in two cases counts once, and is right only if right in each), with the raw
+count beside them. The correct run itself is a column of its own (no false alarm on it). Beside
+the checks, the filings' other table rows (condition recall and precision, action types, review
+lanes, the 21-22a and intent to file, the veteran-only facts) are probed too: a variant moves
+none, a mistake moves its own. The report also lists
 the scorer rules the check doesn't reach.
 
 Two intake-record rules the check relies on:
@@ -173,6 +176,8 @@ Two intake-record rules the check relies on:
 - A field that names a person (spouse, prior attorney, next of kin) must say the key's first
   name, and its last name too unless the key's phone number is given.
 - A list question never asked is missing, not "none", even when the key's list is empty.
+- Any other free-text answer must say the key's proper names ("Facebook", "Google"), beside two
+  thirds of its words: "a Zelda group for veterans" is not "a Facebook group for veterans".
 
 # Part 2: live runs (needs an OpenRouter key)
 

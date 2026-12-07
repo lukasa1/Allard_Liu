@@ -165,12 +165,22 @@ def _norm(value: Any) -> Any:
     return " ".join(value.lower().replace(".", "").split()) if isinstance(value, str) else value
 
 
+_PHONE = re.compile(r"(?<!\d)(?:\+?1[-. ]?)?\(?(\d{3})\)?[-. ]?(\d{3})[-. ]?(\d{4})(?!\d)")
+
+
+def _phones(text: str) -> set[str]:
+    """The phone numbers in `text`, as ten digits ("(608) 555-0116, born 1975" -> {"6085550116"})."""
+    return {"".join(m) for m in _PHONE.findall(text)}
+
+
 _KIN = {"mom": "mother", "mum": "mother", "dad": "father", "wife": "spouse", "husband": "spouse"}
-_STOP = {"the", "and", "from", "her", "his", "is", "my", "a", "an", "of", "you", "guys"}
+_STOP = {"the", "and", "from", "her", "his", "is", "my", "a", "an", "of", "you", "guys",
+         "for", "on", "in", "at", "to", "with", "by", "via", "through"}  # prepositions say nothing of the answer
 
 
 def _words(text: str) -> set[str]:
-    text = re.sub(r"(?<=\d)[-. ()](?=\d)", "", text.lower())  # 262-555-0177 -> 2625550177
+    text = _PHONE.sub(lambda m: " " + "".join(m.groups()) + " ", text.lower())  # (262) 555-0177 -> 2625550177
+    text = re.sub(r"(?<=\d)[-. ()](?=\d)", "", text)
     return {_KIN.get(w, w) for w in re.findall(r"[a-z0-9']+", text) if w not in _STOP}
 
 
@@ -178,7 +188,8 @@ def _same(expected: Any, actual: Any) -> bool:
     """Free text is right when it says what the key says, in the veteran's own words: two thirds
     of the key's words ("Maria Reyes, mother, 262-555-0177" vs "my mom, Maria Reyes. Her number is
     262-555-0177."). A structured answer ({name, relationship, phone}) is read as its values.
-    Anything else must match exactly."""
+    Anything else must match exactly. score_fields also needs the key's names: a person's name in a
+    name field (_name_said), the proper names in any other (_proper_said)."""
     if isinstance(expected, str) and isinstance(actual, str) and actual.lstrip().startswith("{"):
         try:  # a structured answer stored as its text: "{'name': 'Maria Reyes', ...}"
             actual = ast.literal_eval(actual.strip())
@@ -189,12 +200,22 @@ def _same(expected: Any, actual: Any) -> bool:
     if isinstance(expected, str) and isinstance(actual, str):
         if _norm(expected) == _norm(actual):
             return True
-        phones = lambda t: {d[-10:] for d in re.findall(r"\d{10,11}", re.sub(r"[-. ()+]", "", t))}
-        if phones(expected) and not phones(expected) <= phones(actual):
+        if _phones(expected) and not _phones(expected) <= _phones(actual):
             return False  # a next of kin with a wrong or missing phone number
         key = _words(expected)
         return bool(key) and len(key & _words(actual)) * 3 >= len(key) * 2
     return expected == actual
+
+
+def _proper_said(expected: Any, actual: Any) -> bool:
+    """The key's proper names (its capitalized words: "Facebook", "Google") are said, in any case:
+    "a Zelda group for veterans" is not "a Facebook group for veterans", though two thirds match."""
+    if not isinstance(expected, str):
+        return True
+    if isinstance(actual, dict):
+        actual = ", ".join(str(v) for v in actual.values() if v)
+    proper = {w.lower() for w in re.findall(r"\b[A-Z][A-Za-z']+", expected)}
+    return proper <= _words(str(actual or ""))
 
 
 # fields that name a person: the key's name (before its first comma) must be said, so a different
@@ -216,8 +237,8 @@ def _name_said(expected: Any, actual: Any) -> bool:
     said = _words(text)
     if not name or name[0] not in said:
         return False
-    phone = {d[-10:] for d in re.findall(r"\d{10,11}", re.sub(r"[-. ()+]", "", expected))}
-    return set(name) <= said or bool(phone and phone <= {d[-10:] for d in re.findall(r"\d{10,11}", re.sub(r"[-. ()+]", "", text))})
+    phone = _phones(expected)
+    return set(name) <= said or bool(phone and phone <= _phones(text))
 
 
 _NONE_SAID = re.compile(r"^\s*(none|no|nothing|not that i know of|none that i know of)\b", re.IGNORECASE)
@@ -382,7 +403,8 @@ def score_fields(persona: Persona, case: CaseFile, condition: str | None = None)
             out.append(FieldResult(name, expected, actual, "correct", _source(case, name)))
             continue
         status = ("extra" if expected is None else "missing" if actual is None
-                  else "correct" if _same(expected, actual) and (name not in NAME_FIELDS or _name_said(expected, actual))
+                  else "correct" if _same(expected, actual)
+                  and (_name_said(expected, actual) if name in NAME_FIELDS else _proper_said(expected, actual))
                   else "wrong")  # fmt: skip
         out.append(FieldResult(name, expected, actual, status, _source(case, name)))
     for name in SET_FIELDS:

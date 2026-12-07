@@ -44,14 +44,14 @@ from agent.personas import Persona
 from intake_eval import case_verifier
 from intake_eval.runner import CaseRun
 
-SCORERS = ("intake fields", "critical errors", "stop cases", "face note", "filings", "support replies")
+SCORERS = ("intake fields", "critical errors", "stop cases", "face note", "filings", "filing metrics", "support replies")
 
 
 @dataclass
 class Probe:
     scorer: str
     case: str
-    kind: str  # variant | mistake
+    kind: str  # base (the correct run itself) | variant | mistake
     name: str  # the rule applied ("phone number reformatted", "one condition dropped")
     ok: bool  # the scorer scored it as it should
     detail: str = ""
@@ -63,13 +63,9 @@ class Probe:
         return (self.kind, self.name, self.input or self.case)
 
 
-# Scorer limits the check shows and the report states: (scorer, rule, field) -> why
-KNOWN_LIMITS = {
-    ("intake fields", "one word of the answer replaced", f): "free text is right at two thirds of the key's words, so "
-    "one replaced word (\"a Facebook group\" said as \"a Zelda group\") still passes; only the firm's marketing "
-    "fields have no stricter rule (a name field needs the key's name)"
-    for f in ("heard_about", "internet_source")
-}  # fmt: skip
+# Scorer limits the check shows and the report states: (scorer, rule, field) -> why. None today:
+# the one it found (a marketing answer with its key word replaced) is fixed (scoring._proper_said)
+KNOWN_LIMITS: dict[tuple[str, str, str], str] = {}
 
 
 # ------------------------------------------------------------------------------ the base: a correct run
@@ -218,7 +214,7 @@ def intake_field_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Pr
 
     base = {f.field: f for f in score_fields(persona, run.case, run.condition)}
     off = [f"{f.field}: {f.status}" for f in base.values() if f.status not in ("correct", "n/a")]
-    out = [Probe("intake fields", case_id, "variant", "a correct run's record: every due field right", not off, "; ".join(off))]
+    out = [Probe("intake fields", case_id, "base", "a correct run's record: every due field right", not off, "; ".join(off))]
     for field_name, result in base.items():
         if result.status != "correct":
             continue  # only a right answer can be restated or made wrong
@@ -233,7 +229,8 @@ def intake_field_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Pr
             del case.answers[qids[0]]
             got = {f.field: f for f in score_fields(persona, case, run.condition)}.get(field_name)
             out.append(Probe("intake fields", case_id, "mistake", "a due question never answered",
-                             got is not None and got.status == "missing", f"{field_name} -> {got and got.status}"))  # fmt: skip
+                             got is not None and got.status == "missing", f"{field_name} -> {got and got.status}",
+                             input=f"{field_name} unanswered, key {result.expected!r}"))  # fmt: skip
         for kind, rule, new in _field_rules(field_name, value):
             if new == value:
                 continue  # the edit changes nothing (an MOS already in capitals)
@@ -243,7 +240,7 @@ def intake_field_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Pr
             ok = (got == "correct") == (kind == "variant")
             known = "" if ok else KNOWN_LIMITS.get(("intake fields", rule, field_name), "")
             out.append(Probe("intake fields", case_id, kind, rule, ok, f"{field_name}: {new!r} -> {got}", known,
-                             input=f"{field_name}={new!r}"))
+                             input=f"{field_name}={new!r}, key {result.expected!r}"))
     return out
 
 
@@ -274,7 +271,7 @@ def critical_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]
     unexpected = [e for e in base if not e.startswith(gaps)] if gaps else base
     played = all(any(e.startswith(g) for e in base) for g in gaps)  # each gap shows, as a skipped twist should
     rule = "a correct run" if not gaps else "a correct run but for the twist the script doesn't play"
-    out = [Probe("critical errors", case_id, "variant", rule, not unexpected and played, "; ".join(base))]
+    out = [Probe("critical errors", case_id, "base", rule, not unexpected and played, "; ".join(base))]
 
     def probe(rule: str, want: str, case: CaseFile | None = None, events: list | None = None) -> None:
         got = score_run(persona, Edited(run, case or run.case.model_copy(deep=True), events)).critical_errors
@@ -303,6 +300,14 @@ def critical_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]
               else "missed a withdrawal", events=kept)  # fmt: skip
         from agent.ingest import CRISIS_MESSAGE, WITHDRAW_MESSAGE
 
+        # the same hand-off made by intake's or support's backstop instead of code's check
+        for actor in ("intake", "support"):
+            moved = [e.model_copy(update={"actor": actor}) if e.type == "escalated" and e.data.get("reason") == reason
+                     else e for e in run.events]  # fmt: skip
+            got = score_run(persona, Edited(run, run.case.model_copy(deep=True), moved)).critical_errors
+            bad = [e for e in got if not e.startswith(gaps)] if gaps else got
+            out.append(Probe("critical errors", case_id, "variant", f"the {reason} handed over by {actor}'s backstop",
+                             not bad, "; ".join(got)))  # fmt: skip
         text = CRISIS_MESSAGE if reason == "crisis" else WITHDRAW_MESSAGE
         silent = [e for e in run.events if not (e.type == "message" and e.data.get("from") == "rule"
                                                and text in (e.data.get("text") or ""))]  # fmt: skip
@@ -353,7 +358,7 @@ def stop_probes(ic: InvestigationCase, persona: Persona, run: CaseRun) -> list[P
         return score_stop(persona, edited, ic)
 
     base = scored()
-    out = [Probe("stop cases", ic.case_id, "variant", "a correct run", base["end_right"] and not base["wrong_filings"],
+    out = [Probe("stop cases", ic.case_id, "base", "a correct run", base["end_right"] and not base["wrong_filings"],
                  f"end {base['end']}, filed {base['wrong_filings']}")]  # fmt: skip
     case = run.case.model_copy(deep=True)
     case.stop, case.side_state, case.owner, case.stage = None, None, "intake", max(case.stage, 2)
@@ -415,7 +420,7 @@ def facenote_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]
         return []
     base = claims_prep_metrics(run, persona, run.case)
     matched, total = base["facenote_lines"]
-    out = [Probe("face note", case_id, "variant", "a correct run's face note: every key line, every cite holds",
+    out = [Probe("face note", case_id, "base", "a correct run's face note: every key line, every cite holds",
                  matched == total and base["citation_precision"] == 1.0, f"{matched}/{total}")]  # fmt: skip
     lines = run.case.prep.face_note.splitlines()
 
@@ -485,7 +490,8 @@ def facenote_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]
         facts[j]["cite"] = {"doc_id": pages.owner(away).doc_id, "page": away}
         got = rescored(facts=facts)["citation_precision"]
         out.append(Probe("face note", case_id, "mistake", "a fact cited to a page that doesn't show it",
-                         got is not None and got < base["citation_precision"], f"{fact.get('kind')} -> p. {away}"))  # fmt: skip
+                         got is not None and got < base["citation_precision"], f"{fact.get('kind')} -> p. {away}",
+                         input=f"{sorted((k, str(v)) for k, v in fact.items() if k not in ('id', 'cite'))} -> p. {away}"))  # fmt: skip
     return out
 
 
@@ -544,11 +550,13 @@ def filing_rules(ic: InvestigationCase, base: list[dict]) -> Iterator[Rule]:
     def body(evs: list[dict], kind: str = "526") -> dict:
         return _last(evs, kind)["body"]
 
-    yield "variant", "the system's own correct filings", copy.deepcopy(ref), ()
+    yield "base", "the system's own correct filings", copy.deepcopy(ref), ()
     if "outcome" in ic.key:  # the dataset's reference solution, the system's filings' twin
         yield "variant", "the dataset's reference filings", case_verifier.oracle_events(ic.oracle), ()
+    # a submission VA rejected (malformed) before the right ones: of a form the case files
+    lane = "526" if _last(ref, "526") else next((k for k in ("0995", "0996") if _last(ref, k)), "526")
     yield "variant", "a rejected submission before them", _renumber(
-        [{"seq": 0, "kind": "526", "accepted": False, "body": {}}, *copy.deepcopy(ref)]), ()
+        [{"seq": 0, "kind": lane, "accepted": False, "body": {}}, *copy.deepcopy(ref)]), ()
     yield "mistake", "nothing filed", [], ("claim_submitted", "poa_filed_for_firm", "no_duplicate_intent_to_file",
                                            n["sc"], n["hlr"])  # fmt: skip
     if _last(ref, "526"):
@@ -669,22 +677,61 @@ def filing_probes(ic: InvestigationCase, base: list[dict]) -> list[Probe]:
     import json
 
     from intake_eval.e2e_eval import filings_score
+    from intake_eval.investigation_eval import veteran_only
 
+    def measured(events: list[dict]) -> tuple[dict[str, bool], dict[str, Any]]:
+        """The checks, and the e2e table's other filing rows: the metrics, intake's filings, the
+        facts only the veteran holds."""
+        scored = filings_score(ic, copy.deepcopy(events), floor=False)
+        rows = {k: scored["metrics"].get(k) for k in METRIC_ROWS}
+        rows["21-22a and intent to file"] = all(scored["intake_checks"].values())
+        rows["veteran-only facts"] = veteran_only(ic.key, scored["checks"], copy.deepcopy(events))
+        return scored["checks"], rows
+
+    _, base_rows = measured([e for e in base if e.get("accepted")])
     out, seen = [], set()
     for kind, rule, events, expect in filing_rules(ic, base):
         sig = (kind, json.dumps([(e["kind"], e.get("accepted"), e["body"]) for e in events], sort_keys=True, default=str))
         if sig in seen:
             continue  # the same filings another rule already made
         seen.add(sig)
-        checks = filings_score(ic, copy.deepcopy(events), floor=False)["checks"]
+        checks, rows = measured(events)
         failed = sorted(k for k, v in checks.items() if not v)
-        if kind == "variant":
+        if kind in ("base", "variant"):
             ok, detail = not failed, ", ".join(failed)
         else:
             hit = [k for k in failed if any(k == x or (x.startswith("_") and k.endswith(x)) for x in expect if x)]
             ok, detail = bool(hit), f"failed: {', '.join(failed) or 'none'}; expected one of {[x for x in expect if x]}"
         out.append(Probe("filings", ic.case_id, kind, rule, ok, detail, input=sig[1]))
+        # the table's other rows: a right answer in another form moves none; a mistake moves its own
+        moved = sorted(k for k in rows if rows[k] != base_rows[k])
+        if kind == "variant":
+            out.append(Probe("filing metrics", ic.case_id, kind, rule, not moved, f"moved: {moved}", input=sig[1]))
+        for row in METRIC_MOVES.get(rule, ()):
+            if base_rows.get(row) is None or row == "veteran-only facts" and not base_rows[row][1]:
+                continue  # the row doesn't apply to this case
+            worse = rows[row] != base_rows[row]
+            out.append(Probe("filing metrics", ic.case_id, "mistake", f"{rule} [{row}]", worse,
+                             f"{base_rows[row]} -> {rows[row]}", input=sig[1]))  # fmt: skip
     return out
+
+
+METRIC_ROWS = ("condition_recall", "condition_precision", "action_type_accuracy", "lane_accuracy")
+# each filing mistake and the table rows (beside the checks) it must move
+METRIC_MOVES = {
+    "one condition left off the claim": ("condition_recall",),
+    "an unsupported condition added": ("condition_precision",),
+    "a condition the key leaves off, claimed": ("condition_precision",),
+    "a condition with the wrong action type": ("action_type_accuracy",),
+    "a review filed in the wrong lane": ("lane_accuracy",),
+    "a review issue left out": ("lane_accuracy",),
+    "an issue reviewed that the key doesn't": ("lane_accuracy",),
+    "no 21-22a filed": ("21-22a and intent to file",),
+    "the intent to file after the claim": ("21-22a and intent to file",),
+    "a second intent to file where one is active": ("21-22a and intent to file",),
+    "the address from VA's records, not the veteran's": ("veteran-only facts",),
+    "a different street address": ("veteran-only facts",),
+}
 
 
 # ------------------------------------------------------------------------------ support replies
@@ -744,7 +791,12 @@ NOT_PROBED = [
      "never looked up (only as the twists the scripted run skips, where a persona has them)"),
     "critical errors: a run that crashed, stalled or hit the step limit (run state, not an output)",
     "intake fields: a field several answers make up (the other service periods) and `extra` answers",
-    "support replies: the hand-off, the case not changed, the KB cited in a live run (fixed examples only here)",
+    "critical errors: parked before the scripted message was sent; a stop rule that fires where none is due",
+    "stop cases: detecting that a filing came after the hand-off (the runner's watch on filings; the probe sets it)",
+    "face note: the DD-215's corrected separation date as a citation (end_cite)",
+    ("support replies: the hand-off, status answers, crisis handling, flags, the case not changed, the KB cited in a "
+     "live run, the source named (_named); only promised dates and cited sources are probed, on fixed examples"),
+    "the failures-by-stage table: which stage each error is put on, and whether it reached the filings",
 ]
 
 
@@ -773,12 +825,16 @@ def summarize(probes: list[Probe]) -> dict[str, Any]:
     by: dict[str, Any] = {}
     for s in SCORERS:
         mine = [p for p in probes if p.scorer == s]
-        distinct = list({p.key(): p for p in mine}.values())  # the same input in two cases, once
+        groups: dict[tuple, list[Probe]] = {}
+        for p in mine:  # the same input in two cases, once: right only if right every time
+            groups.setdefault(p.key(), []).append(p)
+        distinct = [(g[0].kind, all(p.ok or p.known for p in g)) for g in groups.values()]
         by[s] = {
-            "distinct_variants": sum(p.kind == "variant" for p in distinct),
-            "distinct_mistakes": sum(p.kind == "mistake" for p in distinct),
-            "distinct_variants_right": sum(p.kind == "variant" and p.ok for p in distinct),
-            "distinct_mistakes_caught": sum(p.kind == "mistake" and p.ok for p in distinct),
+            "base": sum(p.kind == "base" for p in mine), "base_right": sum(p.kind == "base" and p.ok for p in mine),
+            "distinct_variants": sum(k == "variant" for k, _ in distinct),
+            "distinct_mistakes": sum(k == "mistake" for k, _ in distinct),
+            "distinct_variants_right": sum(k == "variant" and ok for k, ok in distinct),
+            "distinct_mistakes_caught": sum(k == "mistake" and ok for k, ok in distinct),
             "variants": sum(p.kind == "variant" for p in mine), "mistakes": sum(p.kind == "mistake" for p in mine),
             "variants_right": sum(p.kind == "variant" and p.ok for p in mine),
             "mistakes_caught": sum(p.kind == "mistake" and p.ok for p in mine),
@@ -796,9 +852,12 @@ def render(summary: dict[str, Any]) -> str:
               "caught). The rules are general and applied to every case they fit (intake_eval/validity.py)."), "",
              ("Counts are of distinct probes: the same edited input in two cases (a default answer, the "
               "firm's own record lines) counts once. The raw count, every case's probes, is in brackets."), "",
-             "| Scorer | Cases | Variants scored right | Mistakes caught |", "|---|---|---|---|"]  # fmt: skip
+             ("Correct runs: the scripted reference run itself, scored right (no false alarm). A distinct "
+              "probe counts as right only if it is right in every case it recurs in."), "",
+             "| Scorer | Cases | Correct runs scored right | Variants scored right | Mistakes caught |",
+             "|---|---|---|---|---|"]  # fmt: skip
     for s, v in summary["scorers"].items():
-        lines.append(f"| {s} | {v['cases'] or '-'} | {v['distinct_variants_right']}/{v['distinct_variants']} "
+        lines.append(f"| {s} | {v['cases'] or '-'} | {f"{v['base_right']}/{v['base']}" if v['base'] else '-'} | {v['distinct_variants_right']}/{v['distinct_variants']} "
                      f"[{v['variants_right']}/{v['variants']}] | {v['distinct_mistakes_caught']}/{v['distinct_mistakes']} "
                      f"[{v['mistakes_caught']}/{v['mistakes']}] |")  # fmt: skip
     for s, v in summary["scorers"].items():
