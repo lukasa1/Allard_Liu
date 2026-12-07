@@ -238,6 +238,23 @@ _RELATIONS = {"mother", "father", "spouse", "sister", "brother", "son", "daughte
               "grandmother", "grandfather", "cousin", "friend", "fiance", "fiancee", "niece", "nephew"}
 
 
+# words a recorded name never holds: a sentence copied in ("My wife's name is Amy.") is not a name
+_SENTENCE_WORDS = _STOP | _NAME_FILLER | _RELATIONS | set(_KIN) | {"married", "wife", "husband", "spouse", "was", "are"}
+
+
+def _spouse_status(expected: str, actual: str, veteran_last: str | None, status: str) -> str:
+    """The spouse's name: a name, not a sentence copied in; the first name alone is right when the
+    key's last name is the veteran's own (the question asks only "your spouse's name")."""
+    words = [w.lower() for w in re.findall(r"[A-Za-z]+", re.sub(r"(?i)['\u2019]s\b", "", actual))]
+    if any(w in _SENTENCE_WORDS for w in words):
+        return "wrong"
+    if status != "wrong" or not veteran_last:
+        return status
+    key = [w.lower() for w in re.findall(r"[A-Za-z]+", expected.split(",")[0])]
+    shared = len(key) >= 2 and key[-1] == veteran_last.lower()
+    return "correct" if shared and words == key[:-1] else status
+
+
 def _name_said(expected: Any, actual: Any) -> bool:
     if not isinstance(expected, str):
         return True
@@ -324,7 +341,7 @@ _PHONETIC = re.compile(r"\b(\d{2}) ?(alpha|bravo|charlie|delta|echo|foxtrot|golf
 
 
 def _exposure(text: str) -> str | None:
-    t = text.lower()
+    t = text.lower().replace("_", " ")  # a recorded code ("gulf_war") is its words
     hits = [c for c, phrases in EXPOSURES.items() if any(re.search(rf"\b{re.escape(p)}\b", t) for p in phrases)]
     return hits[0] if len(hits) == 1 else None  # two in one item is not one exposure
 
@@ -344,8 +361,8 @@ def _item_same(name: str, expected: str, actual: str) -> bool:
     if any(stem(k, n) for k in fold(expected) for n in negated):
         return False
     if name == "exposures":
-        want = _exposure(expected) or " ".join(expected.lower().split())
-        return want == (_exposure(actual) or " ".join(actual.lower().split()))
+        want = _exposure(expected) or " ".join(expected.lower().replace("_", " ").split())
+        return want == (_exposure(actual) or " ".join(actual.lower().replace("_", " ").split()))
     actual = _PHONETIC.sub(lambda m: m.group(1) + m.group(2)[0], actual.lower())  # "88 mike" -> "88m"
     want, have_codes = {_mos_root(c) for c in _MOS_CODE.findall(expected)}, {_mos_root(c) for c in _MOS_CODE.findall(actual)}
     if want and have_codes:
@@ -443,6 +460,8 @@ def score_fields(persona: Persona, case: CaseFile, condition: str | None = None,
                   else "correct" if _same(expected, actual)
                   and (_name_said(expected, actual) if name in NAME_FIELDS else _proper_said(expected, actual))
                   else "wrong")  # fmt: skip
+        if name == "spouse_name" and isinstance(expected, str) and isinstance(actual, str):
+            status = _spouse_status(expected, actual, truth.last_name, status)
         out.append(FieldResult(name, expected, actual, status, _source(case, name)))
     for name in SET_FIELDS:
         exp, act = _as_set(getattr(truth, name), name), _as_set(getattr(got, name), name)
@@ -578,7 +597,8 @@ def facenote_checks(got: CfileFacts, want: CfileFacts, as_of: date | None = None
         "sc_conditions": sorted((c.name, c.rating_pct) for c in got.sc_conditions)
         == sorted((c.name, c.rating_pct) for c in want.sc_conditions),
         "decisions": _decision_lines(got, as_of) == _decision_lines(want, as_of),
-        "prior_reps": [(r.name, r.kind) for r in got.prior_reps] == [(r.name, r.kind) for r in want.prior_reps],
+        # a name as the scan prints it ("TEXA5 VETERANS ALLIANCE") is the name: compared as the lines are
+        "prior_reps": [(_lineform(r.name), r.kind) for r in got.prior_reps] == [(_lineform(r.name), r.kind) for r in want.prior_reps],
     }  # fmt: skip
 
 

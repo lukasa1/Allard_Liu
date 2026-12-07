@@ -337,6 +337,17 @@ def test_facenote_mos_check_ignores_case_and_spacing():
     assert not facenote_checks(CfileFacts(mos=["11B Infantryman"]), want)["mos"]
 
 
+def test_facenote_prior_rep_check_reads_the_name_as_the_scan_prints_it():
+    from agent.cfile.facts import PriorRep
+    from intake_eval.scoring import facenote_checks
+
+    want = CfileFacts(prior_reps=[PriorRep(name="Texas Veterans Alliance", kind="vso")])
+    for name in ("TEXAS VETERANS ALLIANCE", "TEXA5 VETERANS ALLIANCE", "texas veterans  alliance"):
+        assert facenote_checks(CfileFacts(prior_reps=[PriorRep(name=name, kind="vso")]), want)["prior_reps"]
+    assert not facenote_checks(CfileFacts(prior_reps=[PriorRep(name="Texas Veterans League", kind="vso")]), want)["prior_reps"]
+    assert not facenote_checks(CfileFacts(prior_reps=[PriorRep(name="Texas Veterans Alliance", kind="attorney")]), want)["prior_reps"]
+
+
 def test_free_text_fields_score_by_what_they_say():
     """Live run 2: "my mom, Maria Reyes. Her number is 262-555-0177." is the key's next of kin."""
     from intake_eval.scoring import _same
@@ -580,6 +591,9 @@ def test_free_text_lists_match_in_the_veterans_words():
     assert _items_match("mos", {"0321 reconnaissance man"}, {"reconnaissance"})
     assert _items_match("mos", {"88m motor transport operator"}, {"88 mike"}) and _items_match("mos", {"11b infantryman"}, {"11 bravo"})
     assert _items_match("exposures", {"gulf war hazards"}, {"oil well fires"}) and _items_match("exposures", {"burn pits"}, {"burn pits, nothing else"})
+    # a recorded code is its words: "gulf_war", "burn_pits"
+    assert _items_match("exposures", {"gulf war hazards"}, {"gulf_war"}) and _items_match("exposures", {"burn pits"}, {"burn_pits"})
+    assert not _items_match("exposures", {"gulf war hazards"}, {"agent_orange"})
     # false positives: a negation, one generic word, a different code
     for name, key, said in [("exposures", "burn pits", "no burn pits"), ("exposures", "gulf war hazards", "war"),
                             ("exposures", "agent orange", "orange"), ("exposures", "burn pits", "burns"),
@@ -784,3 +798,17 @@ def test_a_yes_no_the_key_leaves_unset_is_not_faulted_for_a_no():
         return [f.status for f in score_fields(persona, case) if f.field == "tdiu"]
 
     assert status(False) == [] and status(True) == ["extra"]
+
+
+def test_spouse_name_first_name_alone_when_the_surname_is_the_veterans_and_never_a_sentence():
+    from intake_eval.scoring import _spouse_status
+
+    # the key's last name is the veteran's: the first name alone names her
+    assert _spouse_status("Janet Maddox", "Janet", "Maddox", "wrong") == "correct"
+    assert _spouse_status("Janet Maddox", "Janet Maddox", "Maddox", "correct") == "correct"
+    # a different last name: the first name alone is short
+    assert _spouse_status("Janet Reyes", "Janet", "Maddox", "wrong") == "wrong"
+    # another first name, or a sentence copied in, is wrong
+    assert _spouse_status("Janet Maddox", "Joan", "Maddox", "wrong") == "wrong"
+    for said in ("My wife's name is Amy.", "my wife is Carmen", "married to Janet", "Janet, my wife"):
+        assert _spouse_status("Amy Doyle", said, "Doyle", "correct") == "wrong"
