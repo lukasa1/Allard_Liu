@@ -215,7 +215,7 @@ def _proper_said(expected: Any, actual: Any) -> bool:
         return True
     if isinstance(actual, dict):
         actual = ", ".join(str(v) for v in actual.values() if v)
-    words = re.findall(r"[A-Za-z']+", expected)
+    words = re.findall(r"[A-Za-z']+", re.sub(r"(?i)\b([a-z]+)['\u2019]s\b", r"\1", expected))
     proper = {w.lower() for i, w in enumerate(words) if w[0].isupper() and (i > 0 or w.isupper() or len(words) == 1)}
     return proper <= _words(str(actual or ""))
 
@@ -228,9 +228,10 @@ NAME_FIELDS = ("spouse_name", "prior_attorney_name", "next_of_kin")
 
 # words that stand beside a first name without being a last name ("my wife Joan, her cell ...")
 _NAME_FILLER = {"cell", "number", "phone", "name", "mrs", "mr", "ms", "miss", "she", "he", "her", "him", "is", "at",
-                "can", "be", "reached", "call", "named", "called", "it's", "its", "that's", "who", "lives", "dear",
-                "late", "ex", "wife's", "husband's", "i", "me", "our", "their", "best", "contact", "tel", "mobile",
-                "yes", "yeah", "sure", "ok", "okay", "well", "hi", "also", "same", "emergency", "reach", "text"}
+                "can", "be", "reached", "call", "named", "called", "it", "its", "that", "who", "lives", "dear",
+                "late", "ex", "i", "me", "our", "their", "best", "contact", "tel", "mobile",
+                "yes", "yeah", "sure", "ok", "okay", "well", "hi", "also", "same", "emergency", "reach", "text",
+                "relationship", "relation"}
 _RELATIONS = {"mother", "father", "spouse", "sister", "brother", "son", "daughter", "partner", "aunt", "uncle",
               "grandmother", "grandfather", "cousin", "friend", "fiance", "fiancee", "niece", "nephew"}
 
@@ -245,7 +246,8 @@ def _name_said(expected: Any, actual: Any) -> bool:
             pass
     text = ", ".join(str(v) for v in actual.values() if v) if isinstance(actual, dict) else str(actual or "")
     text = re.sub(r"(?i)\b([a-z]+)['\u2019]s\b", r"\1", text)  # "Joan's", "she's", "Whitaker's"
-    name = [w for w in re.findall(r"[a-z0-9']+", expected.split(",")[0].lower()) if w not in _STOP]
+    key_name = re.sub(r"(?i)\b([a-z]+)['\u2019]s\b", r"\1", expected.split(",")[0])
+    name = [w for w in re.findall(r"[a-z0-9']+", key_name.lower()) if w not in _STOP]
     said = _words(text)
     if not name or name[0] not in said:
         return False
@@ -261,7 +263,7 @@ def _name_said(expected: Any, actual: Any) -> bool:
     # after the first name, or right before it as "Last, First", that isn't the key's ("Joan Smith",
     # "Smith, Joan"). A name is capitalized, unless the whole answer is in lower case ("joan smith")
     lower = text == text.lower()
-    tokens = re.findall(r"[A-Za-z']+", text)
+    tokens = re.findall(r"[A-Za-z']+|\d+", _PHONE.sub(" 0 ", text))  # a phone breaks the words beside it
     beside = [tokens[i + 1] for i, t in enumerate(tokens) if t.lower() == name[0] and i + 1 < len(tokens)]
     beside += [m.group(1) for m in re.finditer(rf"\b([A-Za-z']+),\s*{re.escape(name[0])}\b", text, re.IGNORECASE)]
     other = {w.lower() for w in beside if len(w) > 1 and (lower or w[0].isupper()) and w.lower() not in name
