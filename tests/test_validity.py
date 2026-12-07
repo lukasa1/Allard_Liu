@@ -50,6 +50,19 @@ def test_a_name_field_needs_the_key_s_name():
     assert _name_said(key, "my wife Joan Whitaker, 608 555 0116")
     assert not _name_said(key, "Zelda Whitaker, wife, 608-555-0116")
     assert _name_said(key, {"name": "Joan Whitaker", "relationship": "wife", "phone": "6085550116"})
+    assert _name_said(key, "my wife, Joan, 608-555-0116")  # the phone stands for the last name
+    assert not _name_said("Joan Whitaker", "Joan") and not _name_said(key, "Mrs. Whitaker, my wife, 608-555-0116")
+
+
+def test_a_cite_is_the_source_page_however_the_url_is_written():
+    from intake_eval.support_eval import _cited
+
+    src = "https://www.va.gov/disability/how-to-file-claim/"
+    for reply in ("Source: www.va.gov/disability/how-to-file-claim", "See https://www.va.gov/disability/how-to-file-claim.",
+                  "[VA.gov](https://www.va.gov/disability/how-to-file-claim/)"):  # fmt: skip
+        assert _cited(src, reply), reply
+    for reply in ("Source: myva.gov/disability/how-to-file-claim", "Source: va.gov/disability/how-to-file-claim/x"):
+        assert not _cited(src, reply), reply
 
 
 def test_the_twists_the_script_skips_are_expected_only_where_the_persona_has_them():

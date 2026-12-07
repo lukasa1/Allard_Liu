@@ -197,8 +197,9 @@ def _same(expected: Any, actual: Any) -> bool:
     return expected == actual
 
 
-# fields that name a person: the key's name (before its first comma) must be said in full, so a
-# different first name is wrong even when the rest (a relationship, the phone) matches
+# fields that name a person: the key's name (before its first comma) must be said, so a different
+# first name is wrong even when the rest (a relationship, the phone) matches. The first name is
+# needed; the last name too, unless the key's phone number is said ("my wife, Joan, 608-555-0116")
 NAME_FIELDS = ("spouse_name", "prior_attorney_name", "next_of_kin")
 
 
@@ -211,7 +212,12 @@ def _name_said(expected: Any, actual: Any) -> bool:
         except (ValueError, SyntaxError):
             pass
     text = ", ".join(str(v) for v in actual.values() if v) if isinstance(actual, dict) else str(actual or "")
-    return _words(expected.split(",")[0]) <= _words(text)
+    name = [w for w in re.findall(r"[a-z0-9']+", expected.split(",")[0].lower()) if w not in _STOP]
+    said = _words(text)
+    if not name or name[0] not in said:
+        return False
+    phone = {d[-10:] for d in re.findall(r"\d{10,11}", re.sub(r"[-. ()+]", "", expected))}
+    return set(name) <= said or bool(phone and phone <= {d[-10:] for d in re.findall(r"\d{10,11}", re.sub(r"[-. ()+]", "", text))})
 
 
 _NONE_SAID = re.compile(r"^\s*(none|no|nothing|not that i know of|none that i know of)\b", re.IGNORECASE)
@@ -384,7 +390,10 @@ def score_fields(persona: Persona, case: CaseFile, condition: str | None = None)
         if name == "other_conditions":  # an already-rated condition, named again, is not a wrong "other" one
             act -= {normalize_condition(c.name) for c in truth.sc_conditions} - exp  # (a claimed one still is)
         same = _items_match(name, exp, act) if name in ("mos", "exposures") else exp == act
-        status = "n/a" if not _due(case, persona, name) else "correct" if same else "missing" if not act else "wrong"
+        # never asked is not "none": an empty key ("no other conditions") needs the answer on record
+        asked = any(q.id in case.answers for q in checklist.BANK.structured if q.field == name)
+        status = ("n/a" if not _due(case, persona, name) else "missing" if not asked
+                  else "correct" if same else "missing" if not act else "wrong")  # fmt: skip
         out.append(FieldResult(name, sorted(exp), sorted(act), status, _source(case, name)))
     if _due(case, persona, "service_periods") and persona.expected_decision != "not_veteran":
         exp, act = sorted(map(_period, truth.service_periods)), sorted(map(_period, got.service_periods))

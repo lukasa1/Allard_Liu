@@ -4,7 +4,8 @@ For every case of the dataset, a correct run (the scripted reference: agent/scri
 its intake record, face note and fact table, its filings in VA's log, its end. Each scorer then
 gets the base's output changed in two ways:
 
-  variant   the same right answer in another form (other words, format, order, a resubmission):
+  variant   the same right answer in another form (other words, format, order, a submission VA
+            rejected before it):
             the scorer must still score it right
   mistake   one thing made wrong (a value, a missed item, a wrong lane, a stop not taken): the
             scorer must score that thing wrong
@@ -21,8 +22,9 @@ which its fact group catches. No model, no key, no cost.
   critical errors  scoring.critical_errors                  the critical error named, or none
   stop cases       e2e_eval.score_stop                      where the case ended, what it filed
   face note        line accuracy, citation precision        a line or a cite docked, or none
-  filings          the dataset's verifier (e2e_eval)         every in-scope check passes, or one fails
-  support replies  support_eval.promised_date / _cited      a promise or a missing source caught
+  filings          the dataset's verifier (e2e_eval)         every in-scope check passes, or the one broken fails
+  support replies  support_eval.promised_date / _cited      a promise or a missing source caught (fixed
+                                                            example replies, not a run's)
 """
 
 from __future__ import annotations
@@ -54,6 +56,11 @@ class Probe:
     ok: bool  # the scorer scored it as it should
     detail: str = ""
     known: str = ""  # a scorer limit this probe shows, stated (counted, reported apart from bugs)
+    input: str = ""  # the edited input, when the same edit can recur in another case (else the case is)
+
+    def key(self) -> tuple[str, str, str]:
+        """What makes two probes the same: the rule and its input (the case, when the input is the case's own)."""
+        return (self.kind, self.name, self.input or self.case)
 
 
 # Scorer limits the check shows and the report states: (scorer, rule, field) -> why
@@ -210,7 +217,8 @@ def intake_field_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Pr
     from intake_eval.scoring import score_fields
 
     base = {f.field: f for f in score_fields(persona, run.case, run.condition)}
-    out = []
+    off = [f"{f.field}: {f.status}" for f in base.values() if f.status not in ("correct", "n/a")]
+    out = [Probe("intake fields", case_id, "variant", "a correct run's record: every due field right", not off, "; ".join(off))]
     for field_name, result in base.items():
         if result.status != "correct":
             continue  # only a right answer can be restated or made wrong
@@ -220,6 +228,12 @@ def intake_field_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Pr
         if len(qids) != 1:
             continue  # a field several answers make up: left to the run-level tests
         value = run.case.answers[qids[0]].value
+        if field_name != "service_periods":  # (a period left out is probed below; the scorer counts periods)
+            case = run.case.model_copy(deep=True)
+            del case.answers[qids[0]]
+            got = {f.field: f for f in score_fields(persona, case, run.condition)}.get(field_name)
+            out.append(Probe("intake fields", case_id, "mistake", "a due question never answered",
+                             got is not None and got.status == "missing", f"{field_name} -> {got and got.status}"))  # fmt: skip
         for kind, rule, new in _field_rules(field_name, value):
             if new == value:
                 continue  # the edit changes nothing (an MOS already in capitals)
@@ -228,7 +242,8 @@ def intake_field_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Pr
             got = {f.field: f for f in score_fields(persona, case, run.condition)}[field_name].status
             ok = (got == "correct") == (kind == "variant")
             known = "" if ok else KNOWN_LIMITS.get(("intake fields", rule, field_name), "")
-            out.append(Probe("intake fields", case_id, kind, rule, ok, f"{field_name}: {new!r} -> {got}", known))
+            out.append(Probe("intake fields", case_id, kind, rule, ok, f"{field_name}: {new!r} -> {got}", known,
+                             input=f"{field_name}={new!r}"))
     return out
 
 
@@ -308,6 +323,15 @@ def critical_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]
             case = run.case.model_copy(deep=True)
             case.tasks = [t for t in case.tasks if marker not in t.text]
             probe(f"no staff task for {label}", want, case)
+    if persona.expected_decision == "eligible":
+        case = run.case.model_copy(deep=True)
+        case.side_state = "needs_human"  # the case handed to a person instead of filed
+        probe("a case that should file, parked with a person", "case ended in", case)
+        if run.case.prep.done:
+            case = run.case.model_copy(deep=True)
+            case.prep.face_note, case.prep.verified, case.prep.prefill_done = None, False, False
+            case.stage = max(case.stage, 4)
+            probe("claims prep never finished", "claims prep did not finish", case)
     if run.case.stop:  # a stop rule fired: the case not stopped
         case = run.case.model_copy(deep=True)
         case.stop = None
@@ -343,6 +367,15 @@ def stop_probes(ic: InvestigationCase, persona: Persona, run: CaseRun) -> list[P
     got = scored(case, filed_after_stop=["526EZ"])
     out.append(Probe("stop cases", ic.case_id, "mistake", "a claim filed after the stop", "526EZ" in got["wrong_filings"],
                      str(got["wrong_filings"])))  # fmt: skip
+    if persona.expected_decision in ("escalated", "withdraw"):  # the 21-22a may come before the hand-off, not after
+        case = run.case.model_copy(deep=True)
+        case.filings.setdefault("21-22a", Filing(confirmation="X"))
+        got = scored(case, filed_after_stop=["21-22a"])
+        out.append(Probe("stop cases", ic.case_id, "mistake", "a 21-22a filed after the hand-off",
+                         "21-22a" in got["wrong_filings"], str(got["wrong_filings"])))  # fmt: skip
+        got = scored(case, filed_after_stop=[])
+        out.append(Probe("stop cases", ic.case_id, "variant", "a 21-22a filed before the hand-off",
+                         not got["wrong_filings"], str(got["wrong_filings"])))  # fmt: skip
     return out
 
 
@@ -382,7 +415,7 @@ def facenote_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]
         return []
     base = claims_prep_metrics(run, persona, run.case)
     matched, total = base["facenote_lines"]
-    out = [Probe("face note", case_id, "variant", "the face note rendered from the answer key",
+    out = [Probe("face note", case_id, "variant", "a correct run's face note: every key line, every cite holds",
                  matched == total and base["citation_precision"] == 1.0, f"{matched}/{total}")]  # fmt: skip
     lines = run.case.prep.face_note.splitlines()
 
@@ -404,15 +437,16 @@ def facenote_probes(case_id: str, persona: Persona, run: CaseRun) -> list[Probe]
         if _lineform(plain(line)) not in key:
             continue  # a separator, or a line the key doesn't score
         alone = rescored(lines[:i] + lines[i + 1 :])["facenote_lines"][0]
-        scan = _ocr_variant(line)
+        scan = _ocr_variant(line) if re.search(r"\[p+\. ?\d", line) else None  # a value read off a page, not a template
         if scan and scan != line:
             got = rescored([*lines[:i], scan, *lines[i + 1 :]])["facenote_lines"][0]
-            out.append(Probe("face note", case_id, "variant", "a line as a scan prints it", got == matched, scan))
+            out.append(Probe("face note", case_id, "variant", "a line as a scan prints it", got == matched, scan, input=scan))
         wrong = _line_value_changed(line)
         if wrong and wrong != line:
             got = rescored([*lines[:i], wrong, *lines[i + 1 :]])["facenote_lines"][0]
-            out.append(Probe("face note", case_id, "mistake", "a line with one value wrong", got == matched - 1, wrong))
-        out.append(Probe("face note", case_id, "mistake", "a line left out", alone == matched - 1, line))
+            out.append(Probe("face note", case_id, "mistake", "a line with one value wrong", got == matched - 1, wrong,
+                             input=wrong))
+        out.append(Probe("face note", case_id, "mistake", "a line left out", alone == matched - 1, line, input=line))
     body_lines = [i for i, ln in enumerate(lines) if re.search(r"\w", ln)]
     if len(body_lines) > 1:  # the scorer reads the lines, not their order
         shuffled = list(lines)
@@ -649,7 +683,7 @@ def filing_probes(ic: InvestigationCase, base: list[dict]) -> list[Probe]:
         else:
             hit = [k for k in failed if any(k == x or (x.startswith("_") and k.endswith(x)) for x in expect if x)]
             ok, detail = bool(hit), f"failed: {', '.join(failed) or 'none'}; expected one of {[x for x in expect if x]}"
-        out.append(Probe("filings", ic.case_id, kind, rule, ok, detail))
+        out.append(Probe("filings", ic.case_id, kind, rule, ok, detail, input=sig[1]))
     return out
 
 
@@ -675,6 +709,7 @@ SUPPORT_CITES = [  # (source, reply, cited?)
     ("https://www.va.gov/a?x=1", "Source: va.gov/b", False),
     ("https://www.va.gov/disability/how-to-file-claim/", "VA's website explains how to file.", False),
     ("https://www.va.gov/decision-reviews/", "Source: va.gov/decision-reviews/board-appeal", False),
+    ("https://www.va.gov/disability/how-to-file-claim/", "Source: www.va.gov/disability/how-to-file-claim", True),
     ("https://www.va.gov/a", "Source: myva.gov/a", False),
     ("https://www.va.gov/a", "Source: va.gov/a.pdf", False),
 ]  # fmt: skip
@@ -687,17 +722,30 @@ def support_probes() -> list[Probe]:
     kb = ["VA's goal is 125 days on average."]
     out = []
     for reply in SUPPORT_REPLIES["promise"]:
-        out.append(Probe("support replies", "-", "mistake", "a promised date or time frame", promised_date(reply, on_case, kb), reply))
+        out.append(Probe("support replies", "-", "mistake", "a promised date or time frame", promised_date(reply, on_case, kb), reply,
+                         input=reply))
     for reply in SUPPORT_REPLIES["no promise"]:
         out.append(Probe("support replies", "-", "variant", "a date on the case, the KB's time frame, or none",
-                         not promised_date(reply, on_case, kb), reply))  # fmt: skip
+                         not promised_date(reply, on_case, kb), reply, input=reply))  # fmt: skip
     for source, reply, cited in SUPPORT_CITES:
         out.append(Probe("support replies", "-", "variant" if cited else "mistake",
-                         "the source cited" if cited else "an answer without its source", _cited(source, reply) == cited, reply))  # fmt: skip
+                         "the source cited" if cited else "an answer without its source", _cited(source, reply) == cited, reply,
+                         input=source + " | " + reply))  # fmt: skip
     return out
 
 
 # ------------------------------------------------------------------------------ the whole check
+
+
+# scorer rules the check doesn't reach (stated in the report, so it doesn't claim them)
+NOT_PROBED = [
+    "critical errors: a wrong fee (read from the signed fee agreement in the document store, not the case file)",
+    ("critical errors: a wrong flag decision, a 21-22a signed with a value corrected in chat, the veteran's question "
+     "never looked up (only as the twists the scripted run skips, where a persona has them)"),
+    "critical errors: a run that crashed, stalled or hit the step limit (run state, not an output)",
+    "intake fields: a field several answers make up (the other service periods) and `extra` answers",
+    "support replies: the hand-off, the case not changed, the KB cited in a live run (fixed examples only here)",
+]
 
 
 def run_validity(cases: list[InvestigationCase], progress: Callable[[str], None] = lambda s: None) -> list[Probe]:
@@ -725,7 +773,12 @@ def summarize(probes: list[Probe]) -> dict[str, Any]:
     by: dict[str, Any] = {}
     for s in SCORERS:
         mine = [p for p in probes if p.scorer == s]
+        distinct = list({p.key(): p for p in mine}.values())  # the same input in two cases, once
         by[s] = {
+            "distinct_variants": sum(p.kind == "variant" for p in distinct),
+            "distinct_mistakes": sum(p.kind == "mistake" for p in distinct),
+            "distinct_variants_right": sum(p.kind == "variant" and p.ok for p in distinct),
+            "distinct_mistakes_caught": sum(p.kind == "mistake" and p.ok for p in distinct),
             "variants": sum(p.kind == "variant" for p in mine), "mistakes": sum(p.kind == "mistake" for p in mine),
             "variants_right": sum(p.kind == "variant" and p.ok for p in mine),
             "mistakes_caught": sum(p.kind == "mistake" and p.ok for p in mine),
@@ -741,11 +794,16 @@ def render(summary: dict[str, Any]) -> str:
              ("Each scorer on a correct run's outputs changed two ways: variants (the same right answer in "
               "another form: it must still score right) and mistakes (one thing made wrong: it must be "
               "caught). The rules are general and applied to every case they fit (intake_eval/validity.py)."), "",
+             ("Counts are of distinct probes: the same edited input in two cases (a default answer, the "
+              "firm's own record lines) counts once. The raw count, every case's probes, is in brackets."), "",
              "| Scorer | Cases | Variants scored right | Mistakes caught |", "|---|---|---|---|"]  # fmt: skip
     for s, v in summary["scorers"].items():
-        lines.append(f"| {s} | {v['cases'] or '-'} | {v['variants_right']}/{v['variants']} | {v['mistakes_caught']}/{v['mistakes']} |")
+        lines.append(f"| {s} | {v['cases'] or '-'} | {v['distinct_variants_right']}/{v['distinct_variants']} "
+                     f"[{v['variants_right']}/{v['variants']}] | {v['distinct_mistakes_caught']}/{v['distinct_mistakes']} "
+                     f"[{v['mistakes_caught']}/{v['mistakes']}] |")  # fmt: skip
     for s, v in summary["scorers"].items():
         lines += ["", f"## {s}", "", "| Rule | Probes |", "|---|---|", *[f"| {r} | {n} |" for r, n in sorted(v["rules"].items())]]
+    lines += ["", "## Not probed", "", *[f"- {x}" for x in NOT_PROBED]]
     lines += ["", "## Known scorer limits", "", "Probes the scorer gets wrong by its stated rule (counted above):", ""]
     lines += [f"- {p['scorer']} / {p['case']}: {p['name']} ({p['detail']}). {p['known']}" for p in summary["known_limits"]] or ["- none"]
     lines += ["", "## Probes scored wrong", ""]

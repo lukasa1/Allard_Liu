@@ -151,7 +151,7 @@ handle both:
 
 - a **variant** restates a right answer in another form, and must still score right: a phone
   number formatted differently, an MOS code without its title, a line as a scan prints it, the
-  conditions in another order, a wrong claim followed by the right one;
+  conditions in another order, a submission VA rejected before the right one;
 - a **mistake** makes one thing wrong, and must be caught: a flipped answer, a period left out, a
   face-note value changed, a fact cited to a page that doesn't show it, a condition left off the
   claim, a review in the wrong lane, a crisis not handed to a person.
@@ -164,7 +164,15 @@ replies. The report (`results/validity/report.md`) counts the variants and mista
 per rule. It lists any probe a scorer got wrong, and the command exits 1 if there is one. A probe
 that shows a limit the scorer states (one word of a marketing answer replaced) is listed apart
 as a known limit. The face note's line accuracy counts the key's lines found; an extra line comes
-from an extra fact, and that fact's group check catches it.
+from an extra fact, and that fact's group check catches it. Counts are of distinct probes (the
+same edited input in two cases counts once), with the raw count beside them. The report also lists
+the scorer rules the check doesn't reach.
+
+Two intake-record rules the check relies on:
+
+- A field that names a person (spouse, prior attorney, next of kin) must say the key's first
+  name, and its last name too unless the key's phone number is given.
+- A list question never asked is missing, not "none", even when the key's list is empty.
 
 # Part 2: live runs (needs an OpenRouter key)
 

@@ -164,7 +164,7 @@ def base_case(phase: str, case_id: str) -> CaseFile:
 
 def _bare(text: str) -> str:
     """A URL as a reply may cite it: no scheme, no www, any case."""
-    return re.sub(r"https?://(www\.)?", "", text).lower()
+    return re.sub(r"(?<![\w.-])www\.", "", re.sub(r"https?://", "", text)).lower()
 
 
 def _cited(source: str, reply: str) -> bool:
