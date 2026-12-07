@@ -86,6 +86,10 @@ def test_a_page_continues_a_va_decision_only_when_it_runs_on_to_it():
     assert not continues("Dana Example, MD   Example Clinic, Springfield", whole)  # a letterhead
     assert not continues("shows no current disability.", doc("other", "a clinic note that runs"))  # notes stand alone
     assert not continues("is denied.", None)
+    signed = doc("notification_letter", "Sincerely,\n\nVeterans Service Representative")
+    assert not continues("VA MEDICAL CENTER PROGRESS NOTE  Patient seen", signed)  # a closing is an end
+    of = doc("rating_decision", "The VA examination of")
+    assert continues("May 2, 2024 found a normal range of motion.", of)  # broke off on a word no sentence ends on
 
 
 def test_a_rating_decision_s_continuation_page_is_part_of_it():

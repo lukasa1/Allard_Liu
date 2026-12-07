@@ -194,7 +194,7 @@ def intake_filings(events: list[dict[str, Any]], key: dict[str, Any], names: lis
     return {k: v for k, v in out.items() if k in (names if names is not None else INTAKE_CHECKS[:1] + INTAKE_CHECKS[2:3])}
 
 
-def filings_score(ic: InvestigationCase, events: list[dict[str, Any]]) -> dict[str, Any]:
+def filings_score(ic: InvestigationCase, events: list[dict[str, Any]], floor: bool = True) -> dict[str, Any]:
     """The run's filings scored: the condition and lane metrics and the error list
     (investigation_score), and the checks. A case from the dataset with its own verifier (a key
     with an `outcome`) is checked by that verifier's in-scope checks (case_verifier); an older key
@@ -203,7 +203,9 @@ def filings_score(ic: InvestigationCase, events: list[dict[str, Any]]) -> dict[s
     if "outcome" in ic.key:
         graded = case_verifier.score(events, ic.key, ic.oracle)
         checks = graded["checks"]
-        filed = {**filed, "floor": case_verifier.floor(ic.key, ic.oracle)}
+        if floor:  # the rate of a run that files only what intake files, scored by these same rules
+            base = filings_score(ic, case_verifier.intake_only(ic.key), floor=False)["checks"]
+            filed = {**filed, "floor": sum(base.values()) / len(base) if base else None}
         filed = {**filed, "reward": float(all(checks.values())) if checks else 0.0, "out_of_scope": graded["out_of_scope"]}
     else:
         checks = {k: filed["checks"].get(k, False) for k in check_names(ic.key)}
@@ -347,7 +349,10 @@ def aggregate(scores: list[dict]) -> dict[str, Any]:
 def run_e2e(cases: list[InvestigationCase], make_rt: Callable[[Path], Runtime], make_sim: Callable[[Persona], Veteran],
             run_name: str | None = None, trials: int = 1, max_cost: float | None = None,
             label: str = "", not_run: list[str] | None = None) -> tuple[Path, list[dict]]:  # fmt: skip
-    """`not_run`: the cases left out (`role` out_of_scope), named in the summary and the report."""
+    """`not_run`: the cases left out (`role` out_of_scope), named in the summary and the report;
+    an out-of-scope case passed in is left out too."""
+    not_run = sorted({*(not_run or []), *(ic.case_id for ic in cases if role(ic) == "out_of_scope")})
+    cases = [ic for ic in cases if role(ic) != "out_of_scope"]
     run_name = run_name or f"e2e-{datetime.now():%Y%m%d-%H%M%S}"
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", run_name) or ".." in run_name:
         raise ValueError(f"--name must be a plain folder name (letters, digits, . _ -), not {run_name!r}")
@@ -451,7 +456,8 @@ def render_report(run_name: str, summary: dict) -> str:
         lines.append(f"| {stage} | {metric} | {cell} | " + " | ".join(fmt(summary["by_split"][sp].get(key)) for sp in splits) + " |")
     lines += ["", ("A dev case informed the system's development (the case, or the intake persona its veteran plays; "
               "its numbers are optimistic); held-out cases did not. The C-file reader's scan-noise rules were "
-              "checked on every case's scanned file."), "",
+              "developed against every case's scanned file, held-out ones included, so the face-note and "
+              "citation numbers are optimistic for all cases."), "",
               "## Failures by stage", "", "| Stage: kind | Count | Reached the filings |", "|---|---|---|",
               *[f"| {k} | {v['count']} | {v['propagated']} |" for k, v in a["errors_by_stage_and_kind"].items()], "",
               *_stop_section(summary),

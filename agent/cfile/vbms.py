@@ -104,12 +104,15 @@ def _heading_date(text: str) -> str | None:
 
 # A VA decision or letter is prose that runs on until its closing: VA's notice of appeal rights ("If
 # you disagree with this decision ..."). A page continues one when it names no title of its own and
-# either the decision's last page broke off mid-sentence or the page is that closing notice (a form
-# number the notice names is no title of its own). Any
+# either the decision's last page broke off mid-sentence (by the grammar of the break, see below) or
+# the page is that closing notice (a form number the notice names is no title of its own). Any
 # other page opens a record of its own (a C-file's records are filed one after another).
 RUNS_ON = ("rating_decision", "notification_letter")
 _APPEAL_RIGHTS = re.compile(r"^\W*if you disagree with (?:this|our|the) decision", re.IGNORECASE)
 _SENTENCE_END = re.compile(r"[.!?:;)\"']\s*$")
+# words a sentence doesn't end on: articles, prepositions, conjunctions, auxiliaries
+_NO_END = {"a", "an", "the", "of", "to", "in", "on", "at", "by", "for", "with", "from", "and", "or", "but", "that",
+           "which", "is", "are", "was", "were", "be", "been", "has", "have", "had", "not", "as", "than", "if"}  # fmt: skip
 
 
 def continues(text: str, before: Document | None) -> bool:
@@ -117,11 +120,15 @@ def continues(text: str, before: Document | None) -> bool:
     if before is None or before.type not in RUNS_ON:
         return False
     notice = bool(_APPEAL_RIGHTS.match(text.strip()))
-    broke_off = not _SENTENCE_END.search(re.sub(r"[\s,~`^*_|-]+$", "", before.pages[-1]))  # a scan's stray marks aside
-    mid_sentence = broke_off and text.strip()[:1].islower()  # "request a higher-level review (VA Form 20-0996) ..."
+    last = re.sub(r"[\s,~`^*_|-]+$", "", before.pages[-1])  # a scan's stray marks aside
+    # broke off mid-sentence: the next page goes on in lower case ("is denied."), or the last page
+    # ended on a word a sentence can't end on ("The examination of" / "April 17 ...") - not on a
+    # signature block or a closing ("Sincerely", "Veterans Service Representative")
+    broke_off = not _SENTENCE_END.search(last) and (
+        text.strip()[:1].islower() or (last.split() or [""])[-1].lower() in _NO_END)  # fmt: skip
     own = titled(text)
     # a form number in the notice's first lines is no title of its own: the notice names the forms
-    if own is not None and not ((notice or mid_sentence) and own in FORM_TITLES):
+    if own is not None and not ((notice or broke_off) and own in FORM_TITLES):
         return False
     return notice or broke_off
 

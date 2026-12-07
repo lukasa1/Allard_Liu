@@ -396,8 +396,10 @@ def _keyed_dates(sp, keyed: list[dict[str, Any]]):
         a, b = max(sp.start, _ym(k["activeDutyBeginDate"])), min(sp.end or "9999-12", _ym(k["activeDutyEndDate"]))
         return (int(b[:4]) * 12 + int(b[5:])) - (int(a[:4]) * 12 + int(a[5:])) if a <= b else -1
 
+    if not sp.start:
+        return sp
     same = [k for k in keyed if canonical_branch(k.get("serviceBranch")) == sp.branch and overlap(k) >= 0]
-    if not same or not sp.start:
+    if not same:
         return sp
     k = max(same, key=overlap)
     return sp.model_copy(update={"start": _ym(k["activeDutyBeginDate"]), "end": _ym(k["activeDutyEndDate"])})

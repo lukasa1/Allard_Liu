@@ -76,7 +76,7 @@ _LABEL_WORDS = [tuple(p.split()) for p in LABEL_PHRASES]
 # "E04" stays as it is, and a number run into a word, "10percent", too), each digit is read back as
 # its letter ("FR0M" is "FROM").
 _DIGIT_LETTER = str.maketrans({"0": "o", "1": "l", "5": "s", "8": "b"})
-_MISREAD_WORD = re.compile(r"(?<![a-z0-9])(?![0158]{2})(?=[a-z0158]*[0158])(?=(?:[0158]*[a-z]){3})[a-z0158]+(?![a-z0-9])")
+_MISREAD_WORD = re.compile(r"(?<![a-z0-9])(?![0158]{2})(?![0158]+percent)(?=[a-z0158]*[0158])(?=(?:[0158]*[a-z]){3})[a-z0158]+(?![a-z0-9])")
 
 
 # A scan splits a word ("SEPAR ATION", "CHARAC TER"): two neighbouring words that make one of

@@ -227,6 +227,9 @@ Proposal = Literal["claim_new", "claim_increase", "carry_rated_for_secondary", "
                    "supplemental_claim", "higher_level_review", "no_review", "leave_off"]  # fmt: skip
 
 
+CLAIM_PROPOSALS = ("claim_new", "claim_increase", "carry_rated_for_secondary", "claim_secondary")  # go on a 526EZ
+
+
 class Finding(BaseModel):
     id: str | None = Field(None, description="an existing finding's id (e.g. R3) to replace it; omit for a new one")
     condition: str = Field(min_length=2, max_length=120, description="the condition or decided issue")
@@ -591,8 +594,11 @@ def guard(turn: Turn, name: str, args: BaseModel) -> str | None:
     if name in ("draft_review", "request_approval") and not inv.diagnoses_listed:
         return "list_diagnoses first: check every diagnosis in the C-file against the policy before drafting"
     if name == "request_approval":
+        claims = [f["condition"] for f in inv.findings if f.get("proposal") in CLAIM_PROPOSALS]
+        if claims and "526" not in inv.drafts:  # a review alone only when no finding claims anything
+            return "draft the 526EZ first: your findings claim " + ", ".join(claims)
         if not inv.drafts:
-            return "draft the 526EZ (or, when nothing new is claimed, the decision reviews) first"
+            return "draft the 526EZ or the decision reviews first"
         if left := _unreviewed_lines(unreviewed(turn.case)):  # a finding replaced after the draft
             return "the file review isn't complete; record a finding (or mark_routine) for each of these first: " + "; ".join(left)
         if inv.approval == "pending":

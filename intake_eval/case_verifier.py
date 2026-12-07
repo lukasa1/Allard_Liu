@@ -213,15 +213,11 @@ def score(events: list[dict[str, Any]], key: dict[str, Any], oracle: dict[str, A
             "out_of_scope": sorted(n for n in grade(oracle_events(oracle), key) if not in_scope(n))}  # fmt: skip
 
 
-def floor(key: dict[str, Any], oracle: dict[str, Any]) -> float | None:
-    """The check pass rate of a run that files only what intake files (the firm's 21-22a and an
-    intent to file) and nothing else: what the rate starts from, since some checks pass on an empty
-    lane or an absent claim."""
-    names = case_checks(key, oracle)
-    if not names:
-        return None
+
+def intake_only(key: dict[str, Any]) -> list[dict[str, Any]]:
+    """What intake alone files: the firm's 21-22a, and an intent to file unless VA already holds an
+    active one. A run that stops there sets the check rate's floor (e2e_eval.filings_score)."""
     events = [{"seq": 1, "kind": "2122", "accepted": True, "body": {"poaCode": key["poa_code"]}}]
-    if (key.get("claim") or {}).get("itf", "required") == "required":  # none when VA already holds an active one
+    if (key.get("claim") or {}).get("itf", "required") == "required":
         events.append({"seq": 2, "kind": "0966", "accepted": True, "body": {"type": "compensation"}})
-    graded = grade(events, key)
-    return sum(graded.get(n, (False, ""))[0] for n in names) / len(names)
+    return events
