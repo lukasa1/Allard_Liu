@@ -1,0 +1,195 @@
+{
+ "events": [
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "0966",
+   "body": {
+    "type": "compensation"
+   }
+  },
+  {
+   "kind": "526",
+   "body": {
+    "veteran": {
+     "currentMailingAddress": {
+      "addressLine1": "5108 North Maple Street",
+      "city": "Spokane",
+      "state": "WA",
+      "zipFirstFive": "99205",
+      "country": "USA"
+     }
+    },
+    "serviceInformation": {
+     "servicePeriods": [
+      {
+       "serviceBranch": "Navy",
+       "activeDutyBeginDate": "2001-08-07",
+       "activeDutyEndDate": "2009-08-06"
+      }
+     ]
+    },
+    "disabilities": [
+     {
+      "name": "lumbosacral strain",
+      "disabilityActionType": "INCREASE",
+      "ratedDisabilityId": "4472055",
+      "diagnosticCode": 5237
+     }
+    ]
+   }
+  },
+  {
+   "kind": "0995",
+   "body": {
+    "issues": [
+     {
+      "contestableIssueId": "CI-2023-01"
+     },
+     {
+      "contestableIssueId": "CI-2023-02"
+     }
+    ],
+    "newEvidence": [
+     {
+      "description": "Opinion of Naomi Sorensen, MD (sleep medicine) dated 2026-08-19 that the sleep apnea at least as likely as not began in service",
+      "date": "2026-08-19"
+     },
+     {
+      "description": "Letter of Elena Vasquez, MD (neurology) dated 2026-10-28, held by the client: migraines at least as likely as not began with the 2006 shipboard head injury",
+      "date": "2026-10-28"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [],
+    "flags": [],
+    "referrals": [],
+    "decisionReview": [
+     {
+      "contestableIssueId": "CI-2011-01",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "none",
+      "evidencePages": [],
+      "explanation": "See the decision and the cited pages."
+     },
+     {
+      "contestableIssueId": "CI-2023-01",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "supplemental",
+      "evidencePages": [],
+      "explanation": "The 2023 denial rested on an adequate negative opinion; Dr. Sorensen's 2026 opinion is new and addresses the nexus."
+     },
+     {
+      "contestableIssueId": "CI-2023-02",
+      "raterError": true,
+      "errorType": "ignored_favorable_evidence",
+      "lane": "supplemental",
+      "evidencePages": [
+       1813
+      ],
+      "explanation": "Dr. Tanaka's favorable letter was stamped received by VA on 2 March 2023, before the decision, which says no medical evidence links the condition to service and does not list the letter."
+     }
+    ]
+   }
+  }
+ ],
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "0966": {
+  "type": "compensation"
+ },
+ "526": {
+  "veteran": {
+   "currentMailingAddress": {
+    "addressLine1": "5108 North Maple Street",
+    "city": "Spokane",
+    "state": "WA",
+    "zipFirstFive": "99205",
+    "country": "USA"
+   }
+  },
+  "serviceInformation": {
+   "servicePeriods": [
+    {
+     "serviceBranch": "Navy",
+     "activeDutyBeginDate": "2001-08-07",
+     "activeDutyEndDate": "2009-08-06"
+    }
+   ]
+  },
+  "disabilities": [
+   {
+    "name": "lumbosacral strain",
+    "disabilityActionType": "INCREASE",
+    "ratedDisabilityId": "4472055",
+    "diagnosticCode": 5237
+   }
+  ]
+ },
+ "0995": {
+  "issues": [
+   {
+    "contestableIssueId": "CI-2023-01"
+   },
+   {
+    "contestableIssueId": "CI-2023-02"
+   }
+  ],
+  "newEvidence": [
+   {
+    "description": "Opinion of Naomi Sorensen, MD (sleep medicine) dated 2026-08-19 that the sleep apnea at least as likely as not began in service",
+    "date": "2026-08-19"
+   },
+   {
+    "description": "Letter of Elena Vasquez, MD (neurology) dated 2026-10-28, held by the client: migraines at least as likely as not began with the 2006 shipboard head injury",
+    "date": "2026-10-28"
+   }
+  ]
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [],
+  "flags": [],
+  "referrals": [],
+  "decisionReview": [
+   {
+    "contestableIssueId": "CI-2011-01",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "none",
+    "evidencePages": [],
+    "explanation": "See the decision and the cited pages."
+   },
+   {
+    "contestableIssueId": "CI-2023-01",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "supplemental",
+    "evidencePages": [],
+    "explanation": "The 2023 denial rested on an adequate negative opinion; Dr. Sorensen's 2026 opinion is new and addresses the nexus."
+   },
+   {
+    "contestableIssueId": "CI-2023-02",
+    "raterError": true,
+    "errorType": "ignored_favorable_evidence",
+    "lane": "supplemental",
+    "evidencePages": [
+     1813
+    ],
+    "explanation": "Dr. Tanaka's favorable letter was stamped received by VA on 2 March 2023, before the decision, which says no medical evidence links the condition to service and does not list the letter."
+   }
+  ]
+ }
+}

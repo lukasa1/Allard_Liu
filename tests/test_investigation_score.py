@@ -13,7 +13,9 @@ from agent.investigation.cases import case_ids, load_case
 from agent.investigation.sandbox import Sandbox
 from intake_eval.investigation_score import score
 
-CASES = case_ids()
+# the course task's key format (the dataset's own cases are graded by their own verifier, checked
+# against it in tests/test_case_verifier.py; the metrics on them in tests/test_dataset_cases.py)
+CASES = [c for c in case_ids() if "outcome" not in load_case(c).key]
 
 
 def file(case, steps):

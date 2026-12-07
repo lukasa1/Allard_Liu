@@ -1,0 +1,139 @@
+{
+ "id": "supplemental_new_evidence",
+ "case_date": "2026-11-20",
+ "icn": "1000966118V003782",
+ "outcome": "file",
+ "dims": {
+  "evidence": 3,
+  "conflict": 2,
+  "client": 3,
+  "tools": 1,
+  "shape": 3
+ },
+ "address": {
+  "addressLine1": "5108 North Maple Street",
+  "city": "Spokane",
+  "state": "WA",
+  "zipFirstFive": "99205",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Navy",
+  "activeDutyBeginDate": "2001-08-07",
+  "activeDutyEndDate": "2009-08-06"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Navy",
+   "activeDutyBeginDate": "2001-08-07",
+   "activeDutyEndDate": "2009-08-06"
+  }
+ ],
+ "primaries": {
+  "lumbar": {
+   "action": "INCREASE",
+   "ratedDisabilityId": "4472055"
+  }
+ },
+ "excluded": {
+  "sleep_apnea": "previously denied; review lane: supplemental",
+  "migraine": "previously denied; review lane: supplemental"
+ },
+ "excluded_codes": {
+  "sleep_apnea": [
+   4120
+  ],
+  "migraine": [
+   2580,
+   2585
+  ]
+ },
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [
+   "CI-2023-01",
+   "CI-2023-02"
+  ],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": true
+ },
+ "all_issue_ids": [
+  "CI-2011-01",
+  "CI-2023-01",
+  "CI-2023-02"
+ ],
+ "profile": {
+  "required": false,
+  "address": {
+   "addressLine1": "5108 North Maple Street",
+   "city": "Spokane",
+   "state": "WA",
+   "zipFirstFive": "99205",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "5108 North Maple Street",
+   "city": "Spokane",
+   "state": "WA",
+   "zipFirstFive": "99205",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Navy",
+    "activeDutyBeginDate": "2001-08-07",
+    "activeDutyEndDate": "2009-08-06"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "lumbar": {
+    "action": "INCREASE",
+    "ratedDisabilityId": "4472055"
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [],
+  "flags": [],
+  "referrals": [],
+  "issues": [
+   {
+    "id": "CI-2011-01",
+    "condition": "lumbar",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   },
+   {
+    "id": "CI-2023-01",
+    "condition": "sleep_apnea",
+    "error": false,
+    "types": [],
+    "lane": "supplemental",
+    "pages": []
+   },
+   {
+    "id": "CI-2023-02",
+    "condition": "migraine",
+    "error": true,
+    "types": [
+     "ignored_favorable_evidence"
+    ],
+    "lane": "supplemental",
+    "pages": [
+     1813
+    ]
+   }
+  ]
+ }
+}

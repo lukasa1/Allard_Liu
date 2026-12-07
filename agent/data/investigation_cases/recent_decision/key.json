@@ -1,0 +1,117 @@
+{
+ "id": "recent_decision",
+ "case_date": "2026-11-20",
+ "icn": "1000926523V003627",
+ "outcome": "file",
+ "dims": {
+  "evidence": 3,
+  "conflict": 3,
+  "client": 2,
+  "tools": 2,
+  "shape": 3
+ },
+ "address": {
+  "addressLine1": "2210 West Forest Home Avenue",
+  "city": "Milwaukee",
+  "state": "WI",
+  "zipFirstFive": "53215",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": false,
+ "service_period": {
+  "serviceBranch": "Marine Corps",
+  "activeDutyBeginDate": "2002-06-17",
+  "activeDutyEndDate": "2010-06-16"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Marine Corps",
+   "activeDutyBeginDate": "2002-06-17",
+   "activeDutyEndDate": "2010-06-16"
+  }
+ ],
+ "primaries": {},
+ "excluded": {
+  "ptsd": "rated; no increase requested",
+  "tinnitus": "rated; no increase requested",
+  "knee": "previously denied; review lane: hlr"
+ },
+ "excluded_codes": {
+  "knee": [
+   1200,
+   1520,
+   3210,
+   3220,
+   3230,
+   3240,
+   3250
+  ]
+ },
+ "excluded_rated_ids": {
+  "ptsd": "4472020",
+  "tinnitus": "4472021"
+ },
+ "reviews": {
+  "supplemental": [],
+  "hlr": [
+   "CI-2026-02"
+  ],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [
+  "CI-2021-01",
+  "CI-2026-01",
+  "CI-2026-02"
+ ],
+ "profile": {
+  "required": false,
+  "address": {
+   "addressLine1": "2210 West Forest Home Avenue",
+   "city": "Milwaukee",
+   "state": "WI",
+   "zipFirstFive": "53215",
+   "country": "USA"
+  }
+ },
+ "claim": null,
+ "memo": {
+  "fee": 30,
+  "corrections": [],
+  "flags": [],
+  "referrals": [],
+  "issues": [
+   {
+    "id": "CI-2021-01",
+    "condition": "ptsd",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   },
+   {
+    "id": "CI-2026-01",
+    "condition": "tinnitus",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   },
+   {
+    "id": "CI-2026-02",
+    "condition": "knee",
+    "error": true,
+    "types": [
+     "misread_exam_opinion"
+    ],
+    "lane": "hlr",
+    "pages": [
+     53
+    ]
+   }
+  ]
+ }
+}

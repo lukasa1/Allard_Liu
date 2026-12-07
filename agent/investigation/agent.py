@@ -47,9 +47,9 @@ from agent.casefile import CaseFile, Filing, now
 from agent.crisis import crisis_tool, to_person_tool
 from agent.harness import AgentSpec, Turn, conversation
 from agent.ingest import untrusted
-from agent.kb import kb_tool
 from agent.investigation.cases import InvestigationCase, load_case
 from agent.investigation.sandbox import Lookup, Sandbox
+from agent.kb import kb_tool
 from agent.tools.registry import NoArgs, ToolSpec
 
 MAX_READ = 10  # pages per read_pages call
@@ -74,7 +74,8 @@ index entry is named in a finding's index_entries (citing one of its pages) or m
 2. Confirm with the veteran, through `reply`: the current mailing address, and each condition and \
 appeal you propose, by name (a short numbered list is fine). When they answer, record_confirmations \
 in that same turn. Never claim what the veteran declines.
-3. draft_526 and draft_review (each item pointing to the veteran's confirmation), then request_approval.
+3. draft_526 (when a condition goes on a claim) and draft_review (each item pointing to the veteran's \
+confirmation), then request_approval. A case may need only decision reviews, and no 526EZ.
 4. When the attorney approves, submit_filings. If the attorney returns the drafts, fix what the note \
 says and request approval again.
 Crisis language (thoughts of suicide or self-harm, in any words): crisis_to_person at once and finish. The veteran asks for a person or to stop working with the firm: to_person. Answer general questions only from kb_search; never predict a rating or an outcome, or promise a date.
@@ -561,7 +562,7 @@ def submit_filings(turn: Turn) -> dict:
             name = {"526": "526EZ", "0995": "0995", "0996": "0996"}[form]
             c.filings[name] = Filing(confirmation=event["confirmation"], data={"form": form})
             filed.append(f"{name} {event['confirmation']}")
-        c.investigation.filed = "526EZ" in c.filings
+        c.investigation.filed = bool(filed)  # a claim, or only decision reviews when nothing new is claimed
         out["filed"] = filed
         return [{"type": "filed", "data": {"forms": filed}}]
 
@@ -588,8 +589,8 @@ def guard(turn: Turn, name: str, args: BaseModel) -> str | None:
         if left := _unreviewed_lines(unreviewed(turn.case)):
             return "the file review isn't complete; record a finding (or mark_routine) for each of these first: " + "; ".join(left)
     if name == "request_approval":
-        if "526" not in inv.drafts:
-            return "draft the 526EZ first"
+        if not inv.drafts:
+            return "draft the 526EZ (or, when nothing new is claimed, the decision reviews) first"
         if left := _unreviewed_lines(unreviewed(turn.case)):  # a finding replaced after the draft
             return "the file review isn't complete; record a finding (or mark_routine) for each of these first: " + "; ".join(left)
         if inv.approval == "pending":

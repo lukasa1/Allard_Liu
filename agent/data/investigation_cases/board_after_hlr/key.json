@@ -1,0 +1,132 @@
+{
+ "id": "board_after_hlr",
+ "case_date": "2026-11-20",
+ "icn": "1000981956V003844",
+ "outcome": "file",
+ "dims": {
+  "evidence": 3,
+  "conflict": 2,
+  "client": 3,
+  "tools": 1,
+  "shape": 3
+ },
+ "address": {
+  "addressLine1": "418 Castle Hayne Road",
+  "city": "Wilmington",
+  "state": "NC",
+  "zipFirstFive": "28401",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": false,
+ "service_period": {
+  "serviceBranch": "Marine Corps",
+  "activeDutyBeginDate": "2005-01-10",
+  "activeDutyEndDate": "2013-01-09"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Marine Corps",
+   "activeDutyBeginDate": "2005-01-10",
+   "activeDutyEndDate": "2013-01-09"
+  }
+ ],
+ "primaries": {},
+ "excluded": {
+  "ptsd": "rated; no increase requested",
+  "tinnitus": "rated; no increase requested",
+  "shoulder": "previously denied; review lane: board",
+  "hearing": "previously denied; review lane: none"
+ },
+ "excluded_codes": {
+  "shoulder": [
+   1210,
+   1510,
+   3980,
+   3990,
+   3995,
+   4000
+  ],
+  "hearing": [
+   2640,
+   2645
+  ]
+ },
+ "excluded_rated_ids": {
+  "ptsd": "4472069",
+  "tinnitus": "4472070"
+ },
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [
+   "CI-2026-01"
+  ],
+  "board_docket": "hearing",
+  "evidence_required": false
+ },
+ "all_issue_ids": [
+  "CI-2015-01",
+  "CI-2015-02",
+  "CI-2026-01",
+  "CI-2026-02"
+ ],
+ "profile": {
+  "required": false,
+  "address": {
+   "addressLine1": "418 Castle Hayne Road",
+   "city": "Wilmington",
+   "state": "NC",
+   "zipFirstFive": "28401",
+   "country": "USA"
+  }
+ },
+ "claim": null,
+ "memo": {
+  "fee": 30,
+  "corrections": [],
+  "flags": [],
+  "referrals": [],
+  "issues": [
+   {
+    "id": "CI-2015-01",
+    "condition": "ptsd",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   },
+   {
+    "id": "CI-2015-02",
+    "condition": "tinnitus",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   },
+   {
+    "id": "CI-2026-01",
+    "condition": "shoulder",
+    "error": true,
+    "types": [
+     "overlooked_service_evidence"
+    ],
+    "lane": "board",
+    "pages": [
+     116,
+     528,
+     1354
+    ]
+   },
+   {
+    "id": "CI-2026-02",
+    "condition": "hearing",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   }
+  ]
+ }
+}

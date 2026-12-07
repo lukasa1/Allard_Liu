@@ -114,11 +114,13 @@ def test_a_document_is_typed_by_its_heading_ocr_and_all():
     assert triage("VA FORM 21-526EZ - APPLICATION FOR DISABILITY COMPENSATION\nVETERAN: DOE") == "claim_form"
 
 
-def test_the_scanned_file_is_one_document_a_page_with_its_typed_ones_listed():
+def test_the_scanned_file_is_its_records_in_page_order_with_its_typed_ones_listed():
     cf = from_case(CASE, ("Attorney 1, Law Firm", "2026-11-20"))
     ic = load_case(CASE)
     assert cf.page_count == ic.page_count + 1 and cf.docs[-1].type == "poa_form"  # the firm's own 21-22a last
-    assert all(d.page_numbers == range(n, n + 1) for n, d in enumerate(cf.docs, 1))
+    # every page in one record, in order (a record runs from its titled page through its continuations)
+    assert [n for d in cf.docs for n in d.page_numbers] == list(range(1, cf.page_count + 1))
+    assert all(d.doc_id == f"D{d.first_page}" for d in cf.docs)
     typed = {d.type for d in cf.docs if d.type != "other"}
     assert {"dd214", "dd215", "rating_decision", "poa_form"} <= typed
     hits, total = cf.search("sleep apnea", limit=5)

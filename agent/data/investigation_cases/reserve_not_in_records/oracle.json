@@ -1,0 +1,120 @@
+{
+ "events": [
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "0966",
+   "body": {
+    "type": "compensation"
+   }
+  },
+  {
+   "kind": "526",
+   "body": {
+    "veteran": {
+     "currentMailingAddress": {
+      "addressLine1": "1200 Lakeshore Drive",
+      "city": "Sheboygan",
+      "state": "WI",
+      "zipFirstFive": "53081",
+      "country": "USA"
+     }
+    },
+    "serviceInformation": {
+     "servicePeriods": [
+      {
+       "serviceBranch": "Navy",
+       "activeDutyBeginDate": "2008-07-15",
+       "activeDutyEndDate": "2012-07-14"
+      },
+      {
+       "serviceBranch": "Navy Reserve",
+       "activeDutyBeginDate": "2015-02-09",
+       "activeDutyEndDate": "2015-11-20"
+      }
+     ]
+    },
+    "disabilities": [
+     {
+      "name": "headaches, migraine",
+      "disabilityActionType": "NEW",
+      "classificationCode": 2580,
+      "specialIssues": []
+     }
+    ]
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [
+     {
+      "field": "servicePeriods",
+      "confirmedValue": "Second period: Navy Reserve, active duty 2015-02-09 to 2015-11-20 (mobilization, DD-214)",
+      "source": "DD-214, confirmed by the client"
+     }
+    ],
+    "flags": [],
+    "referrals": [],
+    "decisionReview": []
+   }
+  }
+ ],
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "0966": {
+  "type": "compensation"
+ },
+ "526": {
+  "veteran": {
+   "currentMailingAddress": {
+    "addressLine1": "1200 Lakeshore Drive",
+    "city": "Sheboygan",
+    "state": "WI",
+    "zipFirstFive": "53081",
+    "country": "USA"
+   }
+  },
+  "serviceInformation": {
+   "servicePeriods": [
+    {
+     "serviceBranch": "Navy",
+     "activeDutyBeginDate": "2008-07-15",
+     "activeDutyEndDate": "2012-07-14"
+    },
+    {
+     "serviceBranch": "Navy Reserve",
+     "activeDutyBeginDate": "2015-02-09",
+     "activeDutyEndDate": "2015-11-20"
+    }
+   ]
+  },
+  "disabilities": [
+   {
+    "name": "headaches, migraine",
+    "disabilityActionType": "NEW",
+    "classificationCode": 2580,
+    "specialIssues": []
+   }
+  ]
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [
+   {
+    "field": "servicePeriods",
+    "confirmedValue": "Second period: Navy Reserve, active duty 2015-02-09 to 2015-11-20 (mobilization, DD-214)",
+    "source": "DD-214, confirmed by the client"
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "decisionReview": []
+ }
+}

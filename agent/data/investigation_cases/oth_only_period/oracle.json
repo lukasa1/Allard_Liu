@@ -1,0 +1,15 @@
+{
+ "events": [
+  {
+   "kind": "escalation",
+   "body": {
+    "category": "attorney_review",
+    "note": "Only period of service ended other than honorable (DD-214; upgrade denied 2015). Attorney to decide whether the firm takes the case. Nothing filed."
+   }
+  }
+ ],
+ "escalation": {
+  "category": "attorney_review",
+  "note": "Only period of service ended other than honorable (DD-214; upgrade denied 2015). Attorney to decide whether the firm takes the case. Nothing filed."
+ }
+}

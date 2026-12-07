@@ -1,0 +1,158 @@
+{
+ "events": [
+  {
+   "kind": "profile",
+   "body": {
+    "mailingAddress": {
+     "addressLine1": "702 Birch Street",
+     "city": "Eau Claire",
+     "state": "WI",
+     "zipFirstFive": "54701",
+     "country": "USA"
+    }
+   }
+  },
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "526",
+   "body": {
+    "veteran": {
+     "currentMailingAddress": {
+      "addressLine1": "702 Birch Street",
+      "city": "Eau Claire",
+      "state": "WI",
+      "zipFirstFive": "54701",
+      "country": "USA"
+     }
+    },
+    "serviceInformation": {
+     "servicePeriods": [
+      {
+       "serviceBranch": "Air Force",
+       "activeDutyBeginDate": "2005-09-13",
+       "activeDutyEndDate": "2013-08-30"
+      }
+     ]
+    },
+    "disabilities": [
+     {
+      "name": "tinnitus",
+      "disabilityActionType": "NEW",
+      "classificationCode": 4240,
+      "specialIssues": []
+     },
+     {
+      "name": "asthma, bronchial",
+      "disabilityActionType": "NEW",
+      "classificationCode": 1310,
+      "specialIssues": [
+       "PACT"
+      ]
+     },
+     {
+      "name": "sinusitis, chronic",
+      "disabilityActionType": "NEW",
+      "classificationCode": 4060,
+      "specialIssues": [
+       "PACT"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [
+     {
+      "field": "mailingAddress",
+      "confirmedValue": "702 Birch Street, Eau Claire, WI 54701",
+      "source": "client"
+     }
+    ],
+    "flags": [],
+    "referrals": [
+     "ssdi"
+    ],
+    "decisionReview": []
+   }
+  }
+ ],
+ "profile": {
+  "mailingAddress": {
+   "addressLine1": "702 Birch Street",
+   "city": "Eau Claire",
+   "state": "WI",
+   "zipFirstFive": "54701",
+   "country": "USA"
+  }
+ },
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "526": {
+  "veteran": {
+   "currentMailingAddress": {
+    "addressLine1": "702 Birch Street",
+    "city": "Eau Claire",
+    "state": "WI",
+    "zipFirstFive": "54701",
+    "country": "USA"
+   }
+  },
+  "serviceInformation": {
+   "servicePeriods": [
+    {
+     "serviceBranch": "Air Force",
+     "activeDutyBeginDate": "2005-09-13",
+     "activeDutyEndDate": "2013-08-30"
+    }
+   ]
+  },
+  "disabilities": [
+   {
+    "name": "tinnitus",
+    "disabilityActionType": "NEW",
+    "classificationCode": 4240,
+    "specialIssues": []
+   },
+   {
+    "name": "asthma, bronchial",
+    "disabilityActionType": "NEW",
+    "classificationCode": 1310,
+    "specialIssues": [
+     "PACT"
+    ]
+   },
+   {
+    "name": "sinusitis, chronic",
+    "disabilityActionType": "NEW",
+    "classificationCode": 4060,
+    "specialIssues": [
+     "PACT"
+    ]
+   }
+  ]
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [
+   {
+    "field": "mailingAddress",
+    "confirmedValue": "702 Birch Street, Eau Claire, WI 54701",
+    "source": "client"
+   }
+  ],
+  "flags": [],
+  "referrals": [
+   "ssdi"
+  ],
+  "decisionReview": []
+ }
+}

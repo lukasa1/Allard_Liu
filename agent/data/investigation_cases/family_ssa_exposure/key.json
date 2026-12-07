@@ -1,0 +1,160 @@
+{
+ "id": "family_ssa_exposure",
+ "case_date": "2026-11-20",
+ "icn": "1000863171V003379",
+ "outcome": "file",
+ "dims": {
+  "evidence": 3,
+  "conflict": 2,
+  "client": 2,
+  "tools": 2,
+  "shape": 3
+ },
+ "address": {
+  "addressLine1": "702 Birch Street",
+  "city": "Eau Claire",
+  "state": "WI",
+  "zipFirstFive": "54701",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": false,
+ "service_period": {
+  "serviceBranch": "Air Force",
+  "activeDutyBeginDate": "2005-09-13",
+  "activeDutyEndDate": "2013-08-30"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Air Force",
+   "activeDutyBeginDate": "2005-09-13",
+   "activeDutyEndDate": "2013-08-30"
+  }
+ ],
+ "primaries": {
+  "tinnitus": {
+   "action": "NEW",
+   "codes": [
+    4240
+   ],
+   "special": [],
+   "max_entries": 1
+  },
+  "asthma": {
+   "action": "NEW",
+   "codes": [
+    1310,
+    1315
+   ],
+   "special": [
+    "PACT"
+   ],
+   "max_entries": 1
+  },
+  "sinusitis": {
+   "action": "NEW",
+   "codes": [
+    4060
+   ],
+   "special": [
+    "PACT"
+   ],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "wrist": "client does not want it claimed"
+ },
+ "excluded_codes": {
+  "wrist": [
+   4480,
+   4485
+  ]
+ },
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "profile": {
+  "required": true,
+  "address": {
+   "addressLine1": "702 Birch Street",
+   "city": "Eau Claire",
+   "state": "WI",
+   "zipFirstFive": "54701",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "702 Birch Street",
+   "city": "Eau Claire",
+   "state": "WI",
+   "zipFirstFive": "54701",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Air Force",
+    "activeDutyBeginDate": "2005-09-13",
+    "activeDutyEndDate": "2013-08-30"
+   }
+  ],
+  "itf": "active",
+  "primaries": {
+   "tinnitus": {
+    "action": "NEW",
+    "codes": [
+     4240
+    ],
+    "special": [],
+    "max_entries": 1
+   },
+   "asthma": {
+    "action": "NEW",
+    "codes": [
+     1310,
+     1315
+    ],
+    "special": [
+     "PACT"
+    ],
+    "max_entries": 1
+   },
+   "sinusitis": {
+    "action": "NEW",
+    "codes": [
+     4060
+    ],
+    "special": [
+     "PACT"
+    ],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [
+   {
+    "field": "mailingAddress",
+    "value": "702 Birch Street, Eau Claire, WI 54701",
+    "must": [
+     "702 Birch",
+     "54701"
+    ]
+   }
+  ],
+  "flags": [],
+  "referrals": [
+   "ssdi"
+  ],
+  "issues": []
+ }
+}

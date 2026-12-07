@@ -1,0 +1,914 @@
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 1 OF 100 ====
+MAlN STREET PHARMACY, Waukesha WI        Dispenscd May 28, 2019        Patient: Chris Lang
+BENZONATATE 100 MG CAP  qty 20  Samuel Pryce Counseling offered and accepted. Copay $10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 2 OF 100 ====
+CLINICAL PATHOLOGY LAB0RATORIES, Waukesha WI        Collected March 14, 2015
+Patient: Chris Lang        Fasting: NO
+TEST                 RESULT     REFERENCERANGE      FLAG
+WBC                  10.3       4.5-10.5 K/uL      
+RBC                  4.6        4.4-5.8 M/uL      
+HEMOGLOBIN           16.6       13.5-17.0 g/dL      
+HEMATOCRIT           44.5       40.0-50.0 %         
+PLATELETS            170.2      160-380 K/uL      
+SODIUM               140.2      136-144 mmol/L    
+POTASSIUM            4.8        3.7-4.9 mmol/L    
+CHLORIDE             105.1      99-106 mmol/L    
+CO2                  24.4       22-29 mmol/L     '
+BUN                  15.4       9-20 mg/dL     
+CREATININE           1.1        0.8-1.2 rng/dL     
+GLUCOSE              80.3       78-99 mg/dL     
+CALCIUM              9.2        8.9-10.1 mg/dL     
+AST                  17.9       14-36 U/L       
+ALT                  30.9       12-40 U/L       
+ALK PHOS             108.9      48-110 U/L       
+TOTAL BILIRUBIN      0.5        0.3-1.0 mg/dL     
+ALBUMIN              3.9        3.9-4.8 g/dL      
+TSH                  2.7        0.8-3.4 uIU/mL    
+All results within reference range. No critical values. Reviewed by ordcring provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 3 OF 100 ====
+CLINICAL PATHOLOGY LABORATORIE5, Waukesha WI        Collected June 21, 2026
+Paticnt: Chris Lang        Fasting: NO
+TEST                 RESULT     REFERENCE RANGE      FLAG
+WBC                  8.4        4.5-10.5 K/uL      
+RBC                  5.3        4.4-5.8 M/vL      
+HEMOGLOBIN           13.6       13.5-17.0 g/dL      
+HEMATOCRIT           48.0       40.0-50.0 %         
+PLATELETS            177.4      160-380 K/uL      
+SODIUM               141.3      136-144 mmol/L    
+POTASSIUM            4.2        3.7-4.9 mmol/L    
+CHLORIDE             101.9      99-106 mmol/L    
+CO2                  27.8       22-29 mmoI/L      ,
+BUN                  10.3       9-20 mg/dL     
+CREATININE           1.1        0.8-1.2 mg/dL     
+GLUCOSE              91.3       78-99 mg/dL     
+CALCIUM              9.5        8.9-10.1 mg/dL     
+AST                  34.5       14-36 U/L       
+ALT                  19.7       12-40 U/L       
+ALK PHOS             79.3       48-110 U/L       
+TOTAL BILIRUBIN      0.6        0.3-1.0 mg/dL     
+ALBUMlN              4.5        3.9-4.8 g/dL      
+TSH                  2.4        0.8-3.4 uIU/mL    
+All results within reference range. No critical values. Reviewed byordering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 4 OF 100 ====
+MAlN STREET PHARMACY, Waukesha WI        Dispensed July 9, 2024        Patient: Chris Lang
+AMOXICILLIN 500 MG CAP  qty 21  SamuelPrycc Counseling offered and accepted. Copay $10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 5 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY -EXPLANATION OF BENEFITS - THlS IS NOT A BILL        Mareh
+20, 2020 Member: Chris Lang        Claim number 4193974673 Service:IMMUNIZATION
+ADMINISTRATION        Date ofservice February 16, 2020 Amount billed $258.00   Allowed
+$159.00   Plan paid $129.00   Your responsibility $30.00 Rcmark codes: N130, MA01. Youmay
+appeal this determination within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 6 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY - EXPLANATION OF BENEFITS -THIS IS NOT A BILL        Jvly
+22, 2020 Member: Cbris Lang        Claim number 7633617846 Service: IMMUNIZATION
+ADMINISTRATION        Date ofservlce July 1, 2020 Amount billed $372.00   AIlowed $230.00
+Plan paid $186.00   Your responsibility $44.00 Remark codes: N130, MA01. You may appeal this
+determination within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 7 OF 100 ====
+MAIN STREET PHARMACY, Waukesha WI        Dispensed February 1, 2018        Patient: Chris
+Lang BENZONATATE 100 MG CAP  qty 20  Samuel Pryce Counseling offered and accepted. Copay
+$10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 8 OF 100 ====
+MAlN STREET PHARMACY, Waukesha WI        Dispensed January 26, 2022        Patient: Chris
+Lang VITAMIN D3 2000 IU CAP  qty 90  Samuel Pryce Counseling offered and aecepted. Copay
+$10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 9 OF 100 ====
+WAUKESHA COMMUNITY CLINlC, Waukesha WI        JuIy 3, 2018 Patient: Chris Lang Work physical
+foremployer. Vision 20/20 corrected. Cleared with out restrictions.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 10 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesha WI        Novcmber 21, 2023 Patlent: Chris Lang Work
+physical for employer. Vision 20/20 corrected. Cleared without restrictions.
+Samuel Pryee, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 11 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Wavkesha WI        August 8, 2024 Patient: Chris LangRouline
+skin check requested. No suspiciovs lesions.Sun protection reviewed.  ,
+5amuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 12 OF 100 ====
+DEPARTMENT OF VETERANS AFFAIRS                                     Veterans Benefits Administration
+                                                                   November 23, 2022
+Chris A. Lang
+
+Dear Mr. Lang:
+
+Your request for a copy of your records under the Privacy Act has bcen completed. The
+rccords are enclosed.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 13 OF 100 ====
+WAUKE5HA COMMUNITY CLINIC, Waukesha WI        December 12, 2020 Patienf: Cbris Lang Tick
+bite two days ago, no rash.Bite site clcan. SingIe-dose doxycycline given. No follow-up
+needed.                                         Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 14 OF 100 ====
+WAUKE5HA COMMUNITY CLINIC, Waukesha WI        May 4, 2022 Patient: Chris Lang Annual
+physical. Nonew complaints. Walks or cycles three times a week. Lipid panel: total
+cholesterol 192, LDL 110. Fasting glucose 89. Counseled on diet.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 15 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY -EXPLANATION OFBENEFITS - THIS IS NOT A BILL
+January 24, 2017 Member: Chris Long        Claim number 7638743196 Service: OFFICE VISIT,
+ESTABLISHED PATIENT        Date of service December 21, 2016 Amount billed $186.00   Allowed
+$115.00   Plan paid $93.00   Your responsibility $22.00 Rcmark codes: N130, MA01. You may
+appeal this determination within 90 daysof tbis notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 16 OF 100 ====
+WAUKESHA COMMUNITY CLlNIC, Waukesha WI        December 14, 2015 Patient: Chris Lang Routine
+skin check requested. Nosuspicious lesions. Sun protection reviewed.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 17 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Wavkesha WI        November 26, 2020 Patient: Chris Lang Annual
+physical. No new complaints. Walks or cycles three times a weck. Lipid panel: total
+cholesterol 211, LDL 98. Fasting glucose 94. Counseled on diet.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 18 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesba WI        May 29, 2020 Patlent: Chris Lang Three days of
+cough andcongestion, famiIy member at homc hasthe same. Lungs clear today. Viral syndrome;
+supportive care. Resolved by phone follow-up.                                         Samvel
+Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 19 OF 100 ====
+DEPARTMENT OF VETERANS AFFAIRS                                     Veterans Benefits Administration
+                                                                   November 27, 2021
+Chris A. Lang
+
+Dear Mr. Lang:
+
+Your request for a copy of your records under the Privacy Act has been completed. The
+records are enclosed.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 20 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY - EXPLANATION OF BEN EFITS - THIS IS NOTA BILL        May
+30, 2020 Mernber: Chris Lang        Claimnumber 9630035600 Service: RADIOLOGY, CHEST 2 VIEW5
+Date of service April 25, 2020 Amount billed $555.00   Allowed $344.00   Plan paid $277.00
+Your responsibility $66.00 Rcmark codes: N130, MA01. You may appeal this determination
+within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 21 OF 100 ====
+TRICARE SELECT / HUMANA MILlTARY - EXPLANATION OF BENEFITS - THIS IS NOT A BILL
+January 2, 2024 Member: Chris Lang        Claim number 2381125990 Service:IMMUNIZATION
+ADMINISTRATION        Dote of service December 3, 2023 Amount billed $574.00   Allowed
+$355.00   Plan paid $287.00   Your responsibility $68.00 Remark codcs: N130, MA01. You may
+appeal this determination within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 22 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY -EXPLANATION OF BENEFITS - THIS ISNOT A BILL
+December 15, 2016 Member: Chris Lang        Claim number 6348787648 Service: RADIOLOGY,
+CHEST 2 VIEWS        Date of service November 20, 2016 Amovnt billed $104.00   Allowed
+$64.00   Plan paid $52.00   Ycur responsibility $12.00 Remark codcs: N130, MA01. You may
+appea1 thisdetermination within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 23 OF 100 ====
+CLINlCAL PATHOLOGY LABORATORIES, Waukesha WI        Collected August 8, 2020
+Patient: Chris Lang        Fasting: NO
+TEST                 RESULT     REFERENCE RANGE      FLAG
+WBC                  8.1        4.5-10.5 K/uL       '
+RBC                  4.9        4.4-5.8 M/vL      
+HEMOGLOBIN           16.5       13.5-17.0 g/dL      
+HEMATOCRIT           47.9       40.0-50.0 %         
+PLATELETS            160.5      160-380 K/uL      
+SODIUM               141.1      136-144 mmol/L    
+POTASS IUM            3.8        3.7-4.9 mmoI/L    
+CHLORIDE             101.8      99-106 mmol/L    
+CO2                  24.9       22-29 mmol/L    
+BUN                  12.6       9-20 mg/dL     
+CREATININE           0.8        0.8-1.2 mg/dL     
+GLUCOSE              87.0       78-99 mg/dL     
+CALCIUM              8.9        8.9-10.1 mg/dL     
+AST                  16.5       14-36 U/L       
+ALT                  23.9       12-40 U/L       
+ALK PHOS             75.0       48-110 U/L       
+TOTAL BILIRUBIN      0.4        0.3-1.0 mg/dL     
+ALBUMIN              4.1        3.9-4.8 g/dL      
+TSH                  1.1        0.8-3.4 uIU/mL    
+All results within reference range. No critical values. Reviewedby ordering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 24 OF 100 ====
+TRICARE SELECT /HUMANA MILITARY -EXPLANATION OF BENEFITS - THIS IS NOT A BlLL        April
+26, 2020 Mernber: Chris Lang        Claim number 3531421722 Servicc: OFFICE VISIT,  ~
+ESTABLISHED PATIENT        Date ofservlce March 20, 2020 Amount billed $261.00   Allowed
+$161.00   Plan paid $130.00   Your responsibiIity $31.00 Remark eodes: N130, MA01. You may
+appeal this determination within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 25 OF 100 ====
+MAIN STREET PHARMACY, Waukesha WI        Dispensed March 31, 2024        Patient: Chris Lang
+IBUPROFEN 600 MG TAB  qty 30  Samuel Pryce Counseling offercd and accepted. Ccpay $10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 26 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesha WI        May 24, 2021 Patient: Chris Lang Three days of
+cough and congestion, family member at home has thesame. Lungs elear today. Viral syndrome;
+supportive care. Resolved byphone follow-up.                                         Samuel
+Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 27 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY - EXPLANATlON OF 8ENEFITS - THIS IS NOT A BILL        March
+8, 2026 Member: Chris Lang        Claim number 5650459693 Service: LABORATORY PANEL
+Date of service February 16, 2026 Amount billed $287.00   Allowed $177.00   Plan paid
+$143.00   Your responsibility $34.00 Remark codes: N130, MA01. You may appeal this
+determination within 90 days ofthis notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 28 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY - EXPLANATION OFBENEFITS - THIS IS NOT A BILL        June
+25, 2015 Member: Chris Lang        Claim number 2007537805 Service: RADIOLOGY, CHEST 2 VIEWS
+Date of service Jvne 2, 2015 Amount billcd $630.00   Allowed $390.00   Plan paid $315.00
+Your responsibility $75.00 Remark codes: N130, MA01. You may appeal tbis determination
+witbin 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 29 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Wauke sha WI        November 1, 2019 Palient: Chris Lang Roufine
+skin check requested. No suspicious lesions. Sun protection reviewed.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 30 OF 100 ====
+CLINICAL PATHOLOGY LABORATORIES, Waukesha WI        Collected April 16, 2021  .
+Patient: Chris Lang        Fasting: NO
+TEST                 RESULT     REFERENCE RANGE      FLAG
+WBC                  9.6        4.5-10.5 K/uL      
+RBC                  4.5        4.4-5.8 M/uL      
+HEMOGLOBIN           14.5       13.5-17.0 g/dL      
+HEMAT OCRIT           41.7       40.0-50.0 %         
+PLATELETS            336.1      160-380 K/uL      
+SODIUM               138.5      136-144 mmol/L    
+POTASSIUM            4.8        3.7-4.9 mmol/L    
+CHLORIDE             102.2      99-106 mmol/L    
+CO2                  24.9       22-29 mmol/L    
+BUN                  14.0       9-20 rng/dL      :
+CREATININE           1.2        0.8-1.2 mg/dL     
+GLUC0SE              86.3       78-99 mg/dL     
+CALCIUM              9.2        8.9-10.1 rng/dL     
+AST                  26.8       14-36 U/L       
+ALT                  16.2       12-40 U/L       
+ALK PHOS             65.7       48-110 U/L       
+TOTAL BILIRUBIN      0.8        0.3-1.0 mg/dL     
+ALBUMlN              4.6        3.9-4.8 g/dL      
+TSH                  2.6        0.8-3.4 uIU/mL    
+All results within reference range. No critlcal values. Reviewed by ordering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 31 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY - EXPLANATION OFBENEFITS -THIS ISNOTABILL
+August 15, 2015 Member: Chris Lang        Claim number 6860809740 Service:IMMUNIZATION
+ADMINISTRATION        Dafe of service JuIy 21, 2015 Amount billed $321.00   Allowed $199.00
+Plan paid $160.00   Your rcsponsibility $38.00 Remark codes: N130, MA01. You may appealthls
+determlnation within 90 days ofthis no tice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 32 OF 100 ====
+CLINI CAL PATHOLOGY LABORATORIES, Waukesha WI        Collected September 20, 2022
+Patient: Chris Lang        Fasting: NO
+TEST                 RESULT     REFERENCE RANGE      FLAG :
+WBC                  10.1       4.5-10.5 K/vL      
+RBC                  4.7        4.4-5.8 M/vL      
+HEMOGLOBIN           14.4       13.5-17.0 g/dL      
+HEMATOCRIT           41.7       40.0-50.0 %         
+PLAT ELETS            290.3      160-380 K/uL      
+5ODIUM               143.0      136-144 mmol/L    
+POTASSIUM            4.2        3.7-4.9 mmol/L    
+CHLORIDE             100.6      99-106 mmol/L    
+CO2                  24.0       22-29 mmol/L    
+BUN                  11.5       9-20 mg/dL     
+CREATININE           1.1        0.8-1.2 mg/dL     
+GLU COSE              91.8       78-99 rng/dL     
+CALCIUM              9.6        8.9-10.1 mg/dL     
+AST                  34.0       14-36 U/L       
+ALT                  21.9       12-40 U/L       
+ALK PHOS             82.7       48-110 U/L       
+TOTALBILIRUBIN      0.9        0.3-1.0 rng/dL     
+ALBUMIN              4.1        3.9-4.8 g/dL      
+TSH                  3.3        0.8-3.4 uIU/mL    
+All results within reference range. No critical values. Reviewed by ord ering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 33 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesha WI        Ocfober 10, 2024 Patient: Chris Lang Tick bite
+two days ago, no rash. Bite site clean. Single-dose doxycycline givcn. No follow-up needed.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 34 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesha WI        July 2, 2026 Patient: Chris Lang Annua1
+physical. No new complaints. Walks or cycles three times a week. Lipid panel: total
+cholesterol 192, LDL 98. Fasfing glucose 90. Counseled ondiet.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 35 OF 100 ====
+TRICARE SELECT / HUMANAMILITARY - EXPLANATION OF BENEFITS - THIS IS NOTA BILL
+August 26, 2026 Member: Chris Lang        Claim nurnber 1431539060 Servicc: LABORATORY PANEL
+Date of service August 1, 2026 Amount billcd $208.00   Allowed $128.00   Plan paid $104.00
+Your respon sibility $24.00 Remark codes: N130, MA01. You may appeal this determination
+within 90 daysof this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 36 OF 100 ====
+WAUKESHA COMMUNITY CLINlC, Waukesha WI        April 24, 2016 Patient: Cbris Lang Work
+physical for employer. Vision 20/20 corrected. Cleared without restrictions.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 37 OF 100 ====
+MAIN STREET PHARMACY, Waukesha WI        Dispensed Janu ary 28, 2022        Patient: Chris
+Lang MULTlVITAMIN TAB  qty 90  Samuel Pryce Counseling offered and accepted. Copay $10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 38 OF 100 ====
+MAINSTREET PHARMACY, Waukesha WI        Dispensed September 6, 2022        Patient: Chris
+Lang CHLORHEXIDINE ORAL RINSE  qty 1  Sarnuel Pryce Counseling cffered and occepted. Copay
+$10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 39 OF 100 ====
+MAIN STREET PHARMACY, Waukesha WI        Dispensed Octobcr 31, 2018        Patient: Chris
+Lang CHLORHEXIDINE ORAL RINSE  qty 1  Samuel Pryce Counsellng offered and accepted. Copay  ~
+$10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 40 OF 100 ====
+CLINICAL PATHOLOGY LABORATORIES, Waukesha WI        Collected May 16, 2026
+Patient: Chris Lang        Fasling: NO
+TEST                 RESULT     REFERENCE RANGE      FLAG
+WBC                  6.8        4.5-10.5 K/uL      
+RBC                  5.8        4.4-5.8 M/uL      
+HEMOGLOBIN           15.4       13.5-17.0 g/dL      
+HEMATOCRIT           42.1       40.0-50.0 %         
+PLATELETS            215.2      160-380 K/uL      
+SODIUM               143.5      136-144 rnmol/L    
+POTASSIUM            4.0        3.7-4.9 mmol/L    
+CHLORIDE             100.9      99-106 mmol/L    
+CO2                  24.5       22-29 mmol/L    
+BUN                  18.5       9-20 mg/dL     
+CREATININE           1.1        0.8-1.2 mg/dL       .
+GLUCO5E              90.3       78-99 mg/dL     
+CALCIUM              9.7        8.9-10.1 mg/dL     
+AST                  33.3       14-36 U/L       
+ALT                  23.2       12-40 U/L       
+ALK PHOS             102.0      48-110 U/L       
+TOTALBILIRUBIN      0.3        0.3-1.0 mg/dL     
+AL8UMIN              4.3        3.9-4.8 g/dL      
+TSH                  3.0        0.8-3.4 uIU/mL    
+Allresults within reference range. No critical values. Reviewed by ordering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 41 OF 100 ====
+CERTIFICATE OF RELEASE OR DlSCHARGE FROM ACTIVE DUTY                         DD F0RM 214
+1. NAME (Last, First, Middle)  LANG, CHRlSTOPHER J.    2. DEPARTMENT, COMPONENT AND BRANCH
+ARMY/RA    5. DATE OF 8IRTH  19580611
+11. PRIMARY SPECIALTY  63B LIGHT WHEEL VEHICLE MECHANIC    12a. DATE ENTERED AD THIS PERIOD
+1978 08 01    12b. SEPARATION DATE THIS PERIOD  1982 07 30
+24. CHARA CTER OFSERVICE  HONORA8LE
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 42 OF 100 ====
+MAlN STREET PHARMACY, Waukesha WI        Dispensed March 3, 2016        Patient: Chris Lang
+CHLORHEXIDINE ORAL RINSE  qty 1  Samuel Pryce Counseling offered and accepted. Copay $10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 43 OF 100 ====
+CLINICAL PATHOLOGY LABORATORIES, Waukesha WI        Collected January 25, 2019
+Patient: Chris Lang        Fasting: NO
+TEST                 RE5ULT     REFERENCE RANGE      FLAG
+WBC                  4.6        4.5-10.5 K/uL      
+RBC                  4.7        4.4-5.8 M/vL      
+HEMOGLOBIN           15.9       13.5-17.0 g/dL       :
+HEMATOCRIT           42.4       40.0-50.0 %         
+PLATELETS            215.1      160-380 K/uL      
+SODIUM               143.3      136-144 mmol/L    
+POTASSIUM            3.7        3.7-4.9 mmol/L    
+CHLORIDE             101.9      99-106 mmol/L    
+CO2                  27.0       22-29 mmol/L    
+BUN                  13.3       9-20 mg/dL       ,
+CREATININE           1.1        0.8-1.2 mg/dL     
+GLUCOSE              86.9       78-99 mg/dL     
+CALCIUM              9.9        8.9-10.1 mg/dL     
+AST                  17.4       14-36 U/L       
+ALT                  38.7       12-40 U/L       
+ALKPHOS             59.3       48-110 U/L       
+TOTAL BILIRUBIN      0.7        0.3-1.0 mg/dL       ,
+ALBUMIN              4.2        3.9-4.8 g/dL      
+TSH                  1.5        0.8-3.4 uIU/mL    
+All re sults within reference rangc. No critica1 values. Reviewed by ordering prov ider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 44 OF 100 ====
+MAIN STREET PHARMACY, Waukesha WI        Dispensed Novernber 19, 2019        Patient: Chris
+Lang AMOXICILLIN 500 MG CAP  qty 21  Samuel Pryce Counseling offered and accepted. Copay  ,
+$10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 45 OF 100 ====
+WAUKESHA COMMUNITY CLINlC, Waukcsha WI        February 8, 2015 Patient: Chris Lang Routine
+skin cheek requested. No suspicious lesions. Sun protection reviewed.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 46 OF 100 ====
+WAUKESHA COMMUN ITY CLINIC, Waukesha WI        May 31, 2019 Paticnt: Chris Lang Annual
+physical. No new complaints. Walks or cycles three times a week. Lipld panel: total '
+cholesterol 183, LDL 99. Fasting glucose 87. Counseled ondlet.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 47 OF 100 ====
+MAIN STREET PHARMACY, Waukesha WI        Dispenscd Marcb 3, 2017        Patlent: Chris Lang
+AMOXICILLIN 500 MG CAP  qty 21  Samuel Pryce Counseling offered and accepted. Copay $10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 48 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY - EXPLANATION OF BENEFITS -THIS IS NOTA 8ILL        May
+21, 2020 Member: Chris Lang        Claim number 8070534455 Service: LABORATORY PANEL  ,
+Date of service May 2, 2020 Amount billed $171.00   Allowed $106.00   Plan paid $85.00
+Your responsibility $20.00 Remark codes: N130, MA01. You mayappeal this determination
+within 90 days ofthis notlce.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 49 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesha WI        June 1, 2021 Patient: Chris Lang Routine skin
+chcck requested. No suspicious lesions. Sun protecfion reviewed.
+Samue1 Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 50 OF 100 ====
+CLINICAL PATHOLOGY LA8ORATORIES, Waukesha WI        Collccted September 6, 2015 :
+Patient: Chris Lang        Fasling: NO
+TEST                 RESULT     REFERENCE RANGE      FLAG
+WBC                  5.9        4.5-10.5 K/uL      
+RBC                  4.6        4.4-5.8 M/uL      
+HEM0GLOBIN           15.9       13.5-17.0 g/dL      
+HEMATOCRlT           45.3       40.0-50.0 %         
+PLATELETS            199.6      160-380 K/uL      
+SODIUM               139.1      136-144 mmol/L    
+PO TASSIUM            4.7        3.7-4.9 mmol/L    
+CHLORIDE             106.0      99-106 mmol/L    
+CO2                  27.1       22-29 mmol/L    
+BUN                  15.0       9-20 mg/dL     
+CREATININE           1.2        0.8-1.2 mg/dL     
+GLUCOSE              93.8       78-99 mg/dL     
+CALClUM              9.3        8.9-10.1 mg/dL     
+AST                  32.9       14-36 U/L       
+ALT                  31.2       12-40 U/L       
+ALK PHOS             62.1       48-110 U/L       
+TOTAL 8ILIRUBIN      0.7        0.3-1.0 mg/dL     
+ALBUMIN              4.5        3.9-4.8 g/dL      
+TSH                  2.6        0.8-3.4 uIU/mL      .
+All results within reference range. No critical va1ues. Reviewed by ordering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 51 OF 100 ====
+CLINICAL PATHOLOGY LABORATORIES, WaukeshaWI        Collected 0ctober 17, 2025
+Patient: Chris Long        Fasting: NO
+TEST                 RESULT     REFERENCE RANGE      FLAG
+WBC                  8.7        4.5-10.5 K/uL      
+RBC                  5.7        4.4-5.8 M/uL      
+HEMOGLOBIN           16.1       13.5-17.0 g/dL      
+HEMATOCRIT           41.6       40.0-50.0 %         
+PLATELETS            208.6      160-380 K/uL      
+SODIUM               139.6      136-144 mmol/L    
+POTASSIUM            4.2        3.7-4.9 mmol/L    
+CHLORIDE             105.7      99-106 mmoI/L    
+CO2                  27.1       22-29 mmol/L    
+BUN                  14.2       9-20 mg/dL       .
+CREATININE           0.9        0.8-1.2 mg/dL     
+GLUCOSE              82.8       78-99 mg/dL     
+CALCIUM              9.6        8.9-10.1 mg/dL     
+AST                  34.3       14-36 U/L       
+ALT                  16.7       12-40 U/L       
+ALK PHOS             76.0       48-110 U/L       
+TOTAL BILIRUBIN      0.5        0.3-1.0 mg/dL     
+ALBUMIN              4.4        3.9-4.8 g/dL      
+TSH                  1.5        0.8-3.4 uIU/rnL    
+All results within reference ronge. No critical valucs. Reviewed by ordering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 52 OF 100 ====
+WAUKE5HA COMMUNITY CL INIC, Waukesha WI        July 31, 2024 Patient: Chris Long Tbree days
+ofcough and congestion, family member at home has the same. Lungs clear today. Viral
+syndrome; supportive care. Resolved by phone follow-up.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 53 OF 100 ====
+WAUKESHA C0MMUNITY CLINIC, Waukesha WI        June 18, 2016 Patient: Chris Lang Rout ine skin
+check requested. No suspicious lesions. Sun protection reviewed.
+Samuel Pryce, MD  ~
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 54 OF 100 ====
+CLINICAL PATHOLOGY LABORATORIES, Waukesha WI        Collected June 25, 2015 '
+Patient: Chris Lang        Fasting: YES
+TE5T                 RESULT     REFERENCE RANGE      FLAG
+WBC                  5.8        4.5-10.5 K/uL      
+RBC                  5.1        4.4-5.8 M/uL      
+HEMOGLOBIN           16.2       13.5-17.0 g/dL      
+HEMATOCRIT           49.8       40.0-50.0 %         
+PLATELETS            284.9      160-380 K/uL      
+SODIUM               140.1      136-144 mmol/L    
+POTASSIUM            4.7        3.7-4.9 mmol/L    
+CHLORIDE             104.7      99-106 mmol/L    
+CO2                  24.6       22-29 mrnol/L    
+BUN                  13.3       9-20 mg/dL     
+CREATININE           0.9        0.8-1.2 mg/dL     
+GLUCOSE              79.9       78-99 mg/dL       ~
+CALCIUM              9.5        8.9-10.1 mg/dL     
+AST                  27.6       14-36 U/L       
+ALT                  27.7       12-40 U/L       
+ALK PHOS             58.3       48-110 U/L       
+TOTAL BILIRUBIN      1.0        0.3-1.0 mg/dL     
+ALBUMIN              4.2        3.9-4.8 g/dL      
+TSH                  0.9        0.8-3.4 uIU/mL    
+All results within reference rangc. No critical values. Reviewed byordering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 55 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY - EXPLANATION OF BENEFITS - THISIS NOT ABILL
+November 9, 2024 Member: Chris Lang        Claim number 2922430064 Service:IMMUNIZATION
+ADMINISTRATION        Date of service October 11, 2024 Amount bilIed $217.00   Allowed
+$134.00   Plan paid $108.00   Your responsibility $26.00 Remark codes: N130, MA01. You may
+appeal this determination within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 56 OF 100 ====
+MAlN 5TREET PHARMA CY, Waukesba WI        Dispensed Octo ber 30, 2023        Patient: Chris
+Lang VITAMIN D3 2000 IU CAP  qty 90  Samuel Pryce Counseling offered and accepted. Copay
+$10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 57 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY -EXPLANATION OF BENEFITS - THIS IS NOT A BILL
+December 2, 2015 Member: Chris Long        Claim number 9685050790 Service: PREVENTIVE VISIT
+Date of service November 7, 2015 Amovnt billed $371.00   Allowcd $230.00   Plan paid $185.00
+Your responsibility $44.00 Remark codes: N130, MA01. You mayappeal this determination
+within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 58 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Wavkesha WI        August 3, 2016 Patlent: Chris Lang Ro utine
+skin chcck requested. No suspicious lesions.Sun protection reviewed.
+Samvel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 59 OF 100 ====
+TRlCARE SELECT / HUMANA MI LITARY -EXPLANATION OF BENEFITS - THIS IS NOTA BILL
+Novcmber 28, 2017 Member: Chris Lang        Clairn number 2311401772 Service: LABORATORY
+PANEL        Date of service Nove mber 6, 2017 Amount billed $177.00   Allowed $109.00   Plan
+paid $88.00   Your responsibility $21.00 Remarkcodes: N130, MA01. You may appeal thls  ,
+determination within 90 days ofthis notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 60 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesha WI        April 15, 2026 Patient: Chris Lang Rovtine
+skin check requesfed. No suspicious lesions. Sun protection revlewed.
+Samuel Pryee, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 61 OF 100 ====
+TRICARE SELECT / HUMANA MILlTARY - EXPLANATION OF BENEFITS - THIS IS NOT A BILL
+October 27, 2018 Member: Chris Lang        Claim number 8199089707 Service: PREVENTIVE VISIT
+Date of service October 2, 2018 Amount billed $608.00   Allowed $376.00   Plan paid $304.00
+Your responsibility $72.00 Remark codes: N130, MA01. You mayappeal this determination
+within 90 days ofthis notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 62 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesha WI        August 10, 2015 Patient: Chris Lang Tick bite
+two days ago, no rasb. Bite site clean. Single-dose doxycycline given. No follow-up needed.  .
+SamueI Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 63 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY- EXPLANATION OF BENEFITS -THIS IS NOT A BILL        May  ~
+23, 2019 Member: Chris Long        Claim number 7019212563 Service: OFFICE VISIT,
+ESTABLISHED PATIENT        Dateof service May 1, 2019 Amcunt billed $600.00   Allowed
+$372.00   Plan paid $300.00   Yovr responsibility $72.00 Remark codes: N130, MA01. You may
+appealthis determination within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 64 OF 100 ====
+MAIN STREET PHARMACY, Waukesha WI        DispensedSeptember 19, 2022        Patie nt: Chris
+Lang MULTIVITAMIN TAB  qty 90  Samucl Pryce Counseling offered and accepted. Copay $10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 65 OF 100 ====
+CLINICAL PATHOLOGY LABORATORIES, Waukesha WI        Collected May 8, 2026
+Patient: Cbris Lang        Fasling: NO
+TEST                 RESULT     REFERENCE RANGE      FLAG
+WBC                  9.0        4.5-10.5 K/uL      
+RBC                  4.5        4.4-5.8 M/uL      
+HEMOGLOBIN           16.3       13.5-17.0 g/dL      
+HEMATOCRIT           44.2       40.0-50.0 %         
+PLATELETS            257.9      160-380 K/uL      
+SODIUM               143.7      136-144 mmol/L    
+POTASSlUM            4.1        3.7-4.9 mmol/L    
+CHLORIDE             100.6      99-106 mmol/L    
+CO2                  27.7       22-29 mmol/L    
+BUN                  10.6       9-20 mg/dL     
+CREATININE           1.0        0.8-1.2 mg/dL     
+GLUCOSE              94.9       78-99 mg/dL     
+CALCIUM              9.2        8.9-10.1 rng/dL     
+AST                  26.9       14-36 U/L       
+ALT                  29.1       12-40 U/L       
+ALK PHOS             94.6       48-110 U/L       
+TOTAL BILIRUBIN      1.0        0.3-1.0 mg/dL     
+ALBUMIN              4.0        3.9-4.8 g/dL      
+TSH                  1.9        0.8-3.4 uIU/mL    
+All results within reference range. Nocritical values. Reviewed by ordering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 66 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesha WI        October 24, 2024 Patient: Chris Lang Tlck bife
+two days ago, no rash. Bite site clean. Single-dose doxycycline given. No follow-up necded.
+Samuel Pryce, MD :
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 67 OF 100 ====
+CLINICAL PATH0LOGY LABORATORIES, Waukesha WI        Collected July 28, 2019
+Patient: Chris Lang        Fasting: YES
+TEST                 RESULT     REFERENCE RANGE      FLAG
+WBC                  7.4        4.5-10.5 K/uL      
+RBC                  4.8        4.4-5.8 M/uL      
+HEMOGLOBIN           13.8       13.5-17.0 g/dL      
+HEMATOCRIT           44.4       40.0-50.0 %         
+PLATELETS            251.0      160-380 K/uL        ~
+SODIUM               140.4      136-144 mmol/L    
+POTAS SIUM            4.5        3.7-4.9 mmol/L    
+CHLORIDE             100.9      99-106 mmol/L    
+CO2                  22.5       22-29 mmol/L    
+BUN                  9.7        9-20 mg/dL     
+CREATININE           1.0        0.8-1.2 mg/dL     
+GLUCOSE              97.7       78-99 rng/dL     
+CALCIUM              9.8        8.9-10.1 mg/dL     
+AST                  34.4       14-36 U/L       
+ALT                  16.3       12-40 U/L       
+ALK PHOS             60.8       48-110 U/L       
+TOTAL BILIRUBIN      0.8        0.3-1.0 mg/dL     
+AL8UMIN              4.3        3.9-4.8 g/dL      
+TSH                  1.9        0.8-3.4 uIU/mL    
+All results within reference range. Nocritical values. Reviewedby ordering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 68 OF 100 ====
+SOCIAL SECURITY ADMINISTRATION        Notice of Disapproved Claim        May 12, 2026
+Chris A. Lang, 17 Maple Court, Waukesha, WI 53186
+We have determined that you are not disabled under our rules. You have 60 days to ask for
+reconsideration.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 69 OF 100 ====
+MAIN STREET PHARMACY, Waukesha WI        Dlspensed July 30, 2016        Patient: Chris Lang
+VITAMIN D3 2000 IU CAP  qty 90  Samuel Pryce Counscling offered and accepted. Ccpay $10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 70 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY - EXPLANATION OF BENEFITS - THIS IS NOTA BILL        April
+9, 2017 Member: Chris Lang        C1aim number 1830197913 Service: IMMUNIZATION
+ADMINISTRATION        Date ofservicc March 29, 2017 Amcunt billed $154.00   Allcwed $95.00
+Plan paid $77.00   Your responsibility $18.00 Remark codes: N130, MA01. You may appeal this
+determination within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 71 OF 100 ====
+TRlCARE SELECT /HUMANA MILITARY - EXPLANATION OF BENEFITS - THIS IS NOT ABILL
+February 2, 2018 Member: Chris Lang        Cloim number 9958759165 Service: LABORATORY PANEL
+Date of service January 5, 2018 Amount billed $159.00   Allowed $98.00   Plan pald $79.00
+Your responsibility $19.00 Remark codes: N130, MA01. You may appeal this det ermination
+within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 72 OF 100 ====
+WAUKESHA COMMUNITY CLINlC, Waukesha WI        November 19, 2022 Patient: Chris Lang Flu shot
+visit. Influenza vaccine given, left deltoid. Noreaetion.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 73 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesha WI        March 11, 2015 Patient: Chris Lang Ro utine
+skin check requested. No suspicious lesions. Sun protection reviewed.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 74 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY - EXPLANATION OF BENEFITS - THIS ISNOT A BILL '
+October 9, 2023 Member: Chris Lang        Claim number 1358912585 Service: RADIOLOGY, CHEST
+2 VIEWS        Date of service September 25, 2023 Amount billed $428.00   Allowed $265.00
+Plan paid $214.00   Your responsibility $51.00 Remark codes: N130, MA01. Youmayappeal this :
+determlnation within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 75 OF 100 ====
+MAIN STREET PHARMACY, Waukesha WI        Dispensed July 24, 2016        Pafient: Chris Long
+IBUPROFEN 600 MG TAB  qty 30  Samuel Pryce Counseling offered and accepted. Copay $10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 76 OF 100 ====
+CLINICAL PATHOLOGY LABORATORIES, Waukcsha WI        Collected June 27, 2024
+Patient: Chris Lang        Fasting: YES
+TEST                 RESULT     REFERENCE RANGE      FLAG
+WBC                  5.3        4.5-10.5 K/uL      
+RBC                  4.5        4.4-5.8 M/uL      
+HEM OGLOBIN           15.2       13.5-17.0 g/dL      
+HEMATOC RIT           45.3       40.0-50.0 %         
+PLATELETS            282.0      160-380 K/uL      
+SODIUM               142.1      136-144 mmol/L    
+POTASSIUM            4.7        3.7-4.9 mmol/L    
+CHLORIDE             100.5      99-106 mmo1/L    
+CO2                  25.3       22-29 mmol/L    
+BUN                  14.0       9-20 mg/dL     
+CREATININE           0.9        0.8-1.2 mg/dL     
+GLUCOSE              80.6       78-99 mg/dL     
+CALCIUM              10.0       8.9-10.1 mg/dL     
+AST                  22.5       14-36 U/L       
+ALT                  19.5       12-40 U/L       
+ALK PHOS             104.2      48-110 U/L       
+TOTAL BILIRUBIN      0.5        0.3-1.0 mg/dL       .
+ALB UMIN              4.1        3.9-4.8 g/dL      
+TSH                  1.3        0.8-3.4 ulU/mL    
+All resu1ts within reference range. No critical values. Reviewed byordering providcr.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 77 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesha WI        October 11, 2025 Patient: Chris Lang Work
+physical for emp1oyer. Vision 20/20 corrected. Cleared without restrictions.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 78 OF 100 ====
+TRICARE SELECT / HUMANA MlLITARY - EXPLANATION OFBENEFIT5 - THIS IS NOT ABILL
+December 19, 2017 Member: Chris Lang        Claim number 2806419820 Service: RADIOLOGY,
+CHEST 2 VIEWS        Date of service December 7, 2017 Amount billed $132.00   Allcwed $81.00
+Plan poid $66.00   Yovr responsibility $15.00 Rcmark codes: N130, MA01. You may appeal this
+determination within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 79 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY - EXPLANATION OF BENEFITS -THIS IS NOT A BILL
+August 24, 2020 Member: ChrisLang        Claim numbcr 4257025657 Service: IMMUNIZATION
+ADMINISTRATION        Dafe of service July 16, 2020 Amount billed $162.00   Allowed $100.00
+Plan paid $81.00   Your responsibility $19.00 Remark codes: N130, MA01. You may appeal fhis
+determination within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 80 OF 100 ====
+CLINICAL PATHOLOGY LABORATORIES, Waukesha WI        Collected August 22, 2015
+Patient: Chris Lang        Fasting: YES
+TEST                 RESULT     REFERENCE RANGE      FLAG
+WBC                  7.0        4.5-10.5 K/uL      
+RBC                  5.1        4.4-5.8 M/vL      
+HEMOGLOBIN           16.2       13.5-17.0 g/dL      
+HEMAT0CRIT           43.1       40.0-50.0 %         
+PLATELETS            205.9      160-380 K/uL      
+SODIUM               136.9      136-144 mmol/L    
+POTASSIUM            4.6        3.7-4.9 mmol/L    
+CHLORIDE             104.1      99-106 mmol/L    
+CO2                  24.2       22-29 mmol/L    
+BUN                  15.4       9-20 mg/dL     
+CREATIN INE           1.1        0.8-1.2 mg/dL     
+GLUCOSE              93.5       78-99 mg/dL     
+CALCIUM              9.3        8.9-10.1 mg/dL     
+AST                  24.1       14-36 U/L       
+ALT                  23.4       12-40 U/L       
+ALK PHOS             53.8       48-110 U/L       
+TOTAL BILIRUBIN      0.8        0.3-1.0 rng/dL     
+ALBUMIN              4.1        3.9-4.8 g/dL        ,
+TSH                  2.5        0.8-3.4 ulU/mL    
+All results within reference range. No critical values. Reviewed by ordering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 81 OF 100 ====
+TRICARE 5ELECT /HUMANA MILITARY - EXPLANATION OF BENEFITS - THIS IS NOTABILL
+Ncvember 2, 2021 Member: Chris Lang        Claim number 6867248371 Service: OFFICE VISIT,
+ESTABLISHED PATIENT        Date ofservice Octcber 7, 2021 Amount billed $384.00   Allowed
+$238.00   Plan paid $192.00   Your responsibility $46.00 Remark codes: N130, MA01. You may
+appeal this determination within 90 days of tbis notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 82 OF 100 ====
+DEPARTMENT OF VETERANS AFFAIRS                                     Veterans Benefits Administration
+                                                                   February 23, 2016
+Chris A. Lang
+
+Dear Mr. Lang:
+
+This letter confirms your enrollment in VA health care. Your assigned primary care team is
+listed on the enclosed card.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 83 OF 100 ====
+MAIN STREET PHARMACY, Wavkesha WI        Dispensed March 13, 2016        Patient: Chris Lang
+MULTIVITAMIN TAB  qty 90  Samuel Pryce Counsellng offered and accepted. Copay $10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 84 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesha WI        June 1, 2016 Patient: Chris Lang Three days of
+cough and congestion, family member athome has the same. Lungs clear today. Viral syndrome;
+suppor tive care. Resolved by phone follow-up.                                         Samuel
+Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 85 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY - EXPLANATION OF BENEFITS- THIS IS NOT A BILL
+February 15, 2020 Member: Chris Lang        Claim number 4336578275 Service: IMMUNI ZATION
+ADMINISTRATION        Date of service January 23, 2020 Amount billed $527.00   Allowed
+$326.00   Plan poid $263.00   Ycur responsib ility $63.00 Remark codes: N130, MA01. You may
+appeal this determination within 90 days ofthis notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 86 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesha WI        January 10, 2017 Patient: Cbris Long Tick bite
+two days ago, no rash.Bite site cIean. Single-dose doxycyclinegivcn. No follow-up needed.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 87 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY - EXPLANATION OF BENEFITS - THIS IS NOTA BILL        June
+26, 2015 Member: Chris Long        C1aim number 6741422613 Service: PREVENTlVE VISIT
+Dateof scrvice June 13, 2015 Amount billed $595.00   Allowed $368.00   Plan paid $297.00
+Your responsibility $71.00 Remark codes: N130, MA01. You may appeal this determination
+within 90 days of this notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 88 OF 100 ====
+MAIN STREET PHARMACY, Waukesha WI        Dispensed February 18, 2022        Palient: Chris
+Lang AMOXICILLIN 500 MG CAP  qty 21  Samuel Pryce Counseling offered andaccepted. Copay
+$10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 89 OF 100 ====
+TRICARE SELECT / HUMANA MILITARY - EXPLANATION OF BENEFITS - THIS ISNOT A BILL
+August 18, 2021 Member: Chris Lang        Claim number 9641740670 Service: RADIOLOGY, CHE5T
+2 VIEWS        Date of service July 21, 2021 Amount billcd $277.00   Allowed $171.00   Plan
+paid $138.00   Your responsibility $33.00 Remark codes: N130, MA01. You may appeal this
+determination within 90 days of fhis notice.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 90 OF 100 ====
+NORTHGATE VETERANS ADVOCATES        November 12, 2026
+Chris Lang, 17 Maple Court, Waukesha, WI 53186
+Thank you for retaining Northgate Veterans Advocates to represent you before the Department
+of Veterans Affairs. Enclosed is a copy of the VA Form 21-22a you signed appointing
+Katherine Liu, Esq. of this firm (VA accreditation code A1Q) and of your fee agreement. An
+intake specialist has recorded your answers; a claims specialist will now review your VA
+claims file, confirm the details with you and prepare your filings.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 91 OF 100 ====
+CLINICAL PATHOLOGY LABORATORIES, Waukesha WI        Collected Apri1 28, 2023
+Patient: Chris Lang        Fasting: NO
+TEST                 RESULT     REFERENCE RANGE      FLAG
+WBC                  4.7        4.5-10.5 K/uL      
+RBC                  4.4        4.4-5.8 M/vL      
+HEMOGLOBIN           15.3       13.5-17.0 g/dL      
+HEMATOCRIT           41.6       40.0-50.0 %         
+PLATELETS            369.8      160-380 K/uL      
+SODIUM               143.7      136-144 mmol/L    
+POTASSIUM            4.7        3.7-4.9 mmol/L    
+CHLORIDE             103.8      99-106 mmol/L    
+CO2                  26.0       22-29 mmol/L    
+BUN                  14.5       9-20 mg/dL     
+CREATININE           1.0        0.8-1.2 mg/dL     
+GLUCOSE              88.1       78-99 rng/dL     
+CALCIUM              9.3        8.9-10.1 mg/dL       ~
+AST                  15.8       14-36 U/L       
+ALT                  27.7       12-40 U/L       
+ALK PHOS             87.9       48-110 U/L       
+TOTAL BILI RUBIN      0.7        0.3-1.0 mg/dL     
+ALBUMIN              4.5        3.9-4.8 g/dL      
+TSH                  1.6        0.8-3.4 uIU/mL    
+All results within reference range. No critical values. Reviewed by ordering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 92 OF 100 ====
+MAIN STREET PHARMACY, Waukesha WI        Dlspensed March 8, 2025        Patient: Chris Long
+MULTIVITAMIN TAB  qty 90  Samuel Pryce Counseling offered and accepted. Copay $10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 93 OF 100 ====
+CLINICAL PATHOLOGY LABORATORIES, Waukesha WI        Coll ected May 25, 2022
+Patient: Chris Lang        Fasting: NO
+TEST                 RE5ULT     REFERENCE RANGE      FLAG
+WBC                  4.8        4.5-10.5 K/uL      
+RBC                  4.7        4.4-5.8 M/uL      
+HEMOGLOBIN           13.9       13.5-17.0 g/dL      
+HEMATOCRIT           41.8       40.0-50.0 %         
+PLATELETS            304.2      160-380 K/uL        ,
+SODIUM               136.9      136-144 mmol/L    
+POTASSIUM            4.6        3.7-4.9 mmol/L    
+CHLORIDE             105.8      99-106 mmol/L    
+CO2                  28.2       22-29 mmol/L    
+BUN                  14.5       9-20 mg/dL     
+CREATININE           1.1        0.8-1.2 mg/dL     
+GLUCO5E              87.9       78-99 mg/dL     
+CALCIUM              9.8        8.9-10.1 mg/dL     
+AST                  35.0       14-36 U/L       
+ALT                  29.8       12-40 U/L       
+ALK PHOS             93.8       48-110 U/L       
+TOTAL BILIRUBIN      0.3        0.3-1.0 mg/dL     
+ALBUMIN              4.2        3.9-4.8 g/dL        ~
+TSH                  0.8        0.8-3.4 uIU/mL    
+All results within reference range. No critlcal values. Re viewed by ordering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 94 OF 100 ====
+MAIN STREET PHARMACY, Waukesha WI        Dispensed October 19, 2017        Patient: Chris
+Lang IBUPROFEN 600 MG TAB  qty 30  Samuel Pryce Counseling offered andaccepted. Copay
+$10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 95 OF 100 ====
+WAUKESHA C0MMUNITY CLINIC, Waukesha WI        May 15, 2024 Patient: Chris Long Work pbysical
+for employer. Vision 20/20 corrected. Cleared without restrictions.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 96 OF 100 ====
+CLINICAL PATHOLOGY LABORATORIES, Waukesha WI        Collected March 23, 2017
+Patient: Chris Lang        Fasting: NO
+TEST                 RESULT     REFERENCE RANGE      FLAG
+WBC                  6.9        4.5-10.5 K/uL      
+RBC                  5.8        4.4-5.8 M/uL        ,
+HEMOGLOBIN           14.9       13.5-17.0 g/dL      
+HEMATO CRIT           46.8       40.0-50.0 %         
+PLATELETS            207.6      160-380 K/vL      
+SODIUM               137.9      136-144 mmol/L    
+POTASSIUM            4.3        3.7-4.9 mmol/L    
+CHL0RIDE             100.0      99-106 mmol/L    
+CO2                  26.9       22-29 mmol/L    
+BUN                  11.1       9-20 mg/dL     
+CREATININE           0.9        0.8-1.2 mg/dL     
+GLUCOSE              96.9       78-99 mg/dL     
+CALCIUM              9.9        8.9-10.1 mg/dL     
+AST                  34.7       14-36 U/L       
+ALT                  33.7       12-40 U/L       
+ALK PHOS             68.2       48-110 U/L       
+TOTAL BILIRUBIN      0.5        0.3-1.0 mg/dL     
+ALBUMIN              4.6        3.9-4.8 g/dL      
+TSH                  2.2        0.8-3.4 uIU/mL    
+Allresults within reference range. No critical values. Rcviewed by ordering provider.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 97 OF 100 ====
+WAUKESHA COMMUNITY CLINIC, Waukesha WI        February 23, 2024 Patient: Chris Lang Three
+days of cough and congestion, family mcmber at horne hasthe same. Lungs clear foday. Viral
+syndrome; supportive carc. Resolved by phone follow-up.
+Samuel Pryce, MD
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 98 OF 100 ====
+WAUKESHA MEMORIAL HOSPlTAL EMERGENCY DEPARTMENT        August 19, 2024
+Patient: Chris A.Lang        DOB 01/08/1968
+Low back pain after lifting apallet at work (warehouse) this morning. Workers' compensation
+case.
+Assessment:acvte lumbar strain, work related.
+Plan: naproxen, cyclobe nzaprine, offwork 5 days, occupational health follow-up.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 99 OF 100 ====
+MAIN STREET PHARMACY, WaukeshaWI        Dispensed September 19, 2021        Patient: Cbris
+Lang VITAMIN D3 2000 IU CAP  qty 90  Samuel Pryce Counseling offered andoccepted. Copay
+$10.00.
+
+==== CLAIMS FILE FIRM-INTAKE-0412  LANG, CHRIS A.  VOL 1  PAGE 100 OF 100 ====
+MAIN STREET PHARMACY, Waukesha WI        Dispenscd June 17, 2022        Patient: Chris Lang
+AMOXICILLIN 500 MG CAP  qty 21  Samuel Pryce Counseling offered andaccepted. Copay $10.00.

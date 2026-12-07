@@ -1,0 +1,153 @@
+{
+ "id": "two_service_periods",
+ "case_date": "2026-11-20",
+ "icn": "1000942361V003689",
+ "outcome": "file",
+ "dims": {
+  "evidence": 3,
+  "conflict": 3,
+  "client": 3,
+  "tools": 1,
+  "shape": 2
+ },
+ "address": {
+  "addressLine1": "408 Main Street",
+  "city": "Beloit",
+  "state": "WI",
+  "zipFirstFive": "53511",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "1990-06-19",
+  "activeDutyEndDate": "1994-06-18"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "1990-06-19",
+   "activeDutyEndDate": "1994-06-18"
+  },
+  {
+   "serviceBranch": "Army Reserve",
+   "activeDutyBeginDate": "2003-02-10",
+   "activeDutyEndDate": "2004-11-15"
+  }
+ ],
+ "primaries": {
+  "tinnitus": {
+   "action": "NEW",
+   "codes": [
+    4240
+   ],
+   "special": [],
+   "max_entries": 1
+  },
+  "ibs": {
+   "action": "NEW",
+   "codes": [
+    3090
+   ],
+   "special": [
+    "Gulf War Presumptive"
+   ],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "hypertension": "client does not want it claimed"
+ },
+ "excluded_codes": {
+  "hypertension": [
+   2900
+  ]
+ },
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "profile": {
+  "required": true,
+  "address": {
+   "addressLine1": "408 Main Street",
+   "city": "Beloit",
+   "state": "WI",
+   "zipFirstFive": "53511",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "408 Main Street",
+   "city": "Beloit",
+   "state": "WI",
+   "zipFirstFive": "53511",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Army",
+    "activeDutyBeginDate": "1990-06-19",
+    "activeDutyEndDate": "1994-06-18"
+   },
+   {
+    "serviceBranch": "Army Reserve",
+    "activeDutyBeginDate": "2003-02-10",
+    "activeDutyEndDate": "2004-11-15"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "tinnitus": {
+    "action": "NEW",
+    "codes": [
+     4240
+    ],
+    "special": [],
+    "max_entries": 1
+   },
+   "ibs": {
+    "action": "NEW",
+    "codes": [
+     3090
+    ],
+    "special": [
+     "Gulf War Presumptive"
+    ],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [
+   {
+    "field": "servicePeriods",
+    "value": "Second period: Army Reserve, active duty 2003-02-10 to 2004-11-15 (mobilization, DD-214)",
+    "must": [
+     "2003-02-10"
+    ],
+    "source": "DD-214, confirmed by the client"
+   },
+   {
+    "field": "mailingAddress",
+    "value": "408 Main Street, Beloit, WI 53511",
+    "must": [
+     "408 Main",
+     "53511"
+    ]
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "issues": []
+ }
+}

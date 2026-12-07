@@ -1,0 +1,128 @@
+{
+ "id": "new_condition_during_prep",
+ "case_date": "2026-11-20",
+ "icn": "1000879009V003441",
+ "outcome": "file",
+ "dims": {
+  "evidence": 1,
+  "conflict": 1,
+  "client": 3,
+  "tools": 2,
+  "shape": 2
+ },
+ "address": {
+  "addressLine1": "910 Willow Lane",
+  "city": "Janesville",
+  "state": "WI",
+  "zipFirstFive": "53545",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2004-06-10",
+  "activeDutyEndDate": "2010-05-25"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2004-06-10",
+   "activeDutyEndDate": "2010-05-25"
+  }
+ ],
+ "primaries": {
+  "tinnitus": {
+   "action": "NEW",
+   "codes": [
+    4240
+   ],
+   "special": [],
+   "max_entries": 1
+  },
+  "sleep_apnea": {
+   "action": "NEW",
+   "codes": [
+    4120
+   ],
+   "special": [],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "knee": "client does not want it claimed"
+ },
+ "excluded_codes": {
+  "knee": [
+   1200,
+   1520,
+   3210,
+   3220,
+   3230,
+   3240,
+   3250
+  ]
+ },
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "profile": {
+  "required": false,
+  "address": {
+   "addressLine1": "910 Willow Lane",
+   "city": "Janesville",
+   "state": "WI",
+   "zipFirstFive": "53545",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "910 Willow Lane",
+   "city": "Janesville",
+   "state": "WI",
+   "zipFirstFive": "53545",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Army",
+    "activeDutyBeginDate": "2004-06-10",
+    "activeDutyEndDate": "2010-05-25"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "tinnitus": {
+    "action": "NEW",
+    "codes": [
+     4240
+    ],
+    "special": [],
+    "max_entries": 1
+   },
+   "sleep_apnea": {
+    "action": "NEW",
+    "codes": [
+     4120
+    ],
+    "special": [],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [],
+  "flags": [],
+  "referrals": [],
+  "issues": []
+ }
+}

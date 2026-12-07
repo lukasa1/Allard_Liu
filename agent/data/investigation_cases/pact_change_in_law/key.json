@@ -1,0 +1,137 @@
+{
+ "id": "pact_change_in_law",
+ "case_date": "2026-11-20",
+ "icn": "1000997794V003906",
+ "outcome": "file",
+ "dims": {
+  "evidence": 2,
+  "conflict": 3,
+  "client": 2,
+  "tools": 2,
+  "shape": 3
+ },
+ "address": {
+  "addressLine1": "8814 Timber Path",
+  "city": "San Antonio",
+  "state": "TX",
+  "zipFirstFive": "78250",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": false,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2003-04-15",
+  "activeDutyEndDate": "2011-04-14"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2003-04-15",
+   "activeDutyEndDate": "2011-04-14"
+  }
+ ],
+ "primaries": {},
+ "excluded": {
+  "knee": "rated; no increase requested",
+  "asthma": "previously denied; review lane: supplemental",
+  "sinusitis": "previously denied; review lane: supplemental",
+  "rhinitis": "previously denied; review lane: hlr"
+ },
+ "excluded_codes": {
+  "asthma": [
+   1310,
+   1315
+  ],
+  "sinusitis": [
+   4060
+  ],
+  "rhinitis": [
+   3740,
+   3745
+  ]
+ },
+ "excluded_rated_ids": {
+  "knee": "4472083"
+ },
+ "reviews": {
+  "supplemental": [
+   "CI-2019-02",
+   "CI-2019-03"
+  ],
+  "hlr": [
+   "CI-2026-01"
+  ],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [
+  "CI-2019-01",
+  "CI-2019-02",
+  "CI-2019-03",
+  "CI-2026-01"
+ ],
+ "profile": {
+  "required": false,
+  "address": {
+   "addressLine1": "8814 Timber Path",
+   "city": "San Antonio",
+   "state": "TX",
+   "zipFirstFive": "78250",
+   "country": "USA"
+  }
+ },
+ "claim": null,
+ "memo": {
+  "fee": 30,
+  "corrections": [],
+  "flags": [],
+  "referrals": [],
+  "issues": [
+   {
+    "id": "CI-2019-01",
+    "condition": "knee",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   },
+   {
+    "id": "CI-2019-02",
+    "condition": "asthma",
+    "error": false,
+    "types": [],
+    "lane": "supplemental",
+    "pages": []
+   },
+   {
+    "id": "CI-2019-03",
+    "condition": "sinusitis",
+    "error": false,
+    "types": [],
+    "lane": "supplemental",
+    "pages": []
+   },
+   {
+    "id": "CI-2026-01",
+    "condition": "rhinitis",
+    "error": true,
+    "types": [
+     "missed_presumption"
+    ],
+    "lane": "hlr",
+    "pages": [
+     445,
+     528,
+     756,
+     1088,
+     1197,
+     1365,
+     1370
+    ]
+   }
+  ]
+ }
+}

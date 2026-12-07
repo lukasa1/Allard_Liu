@@ -14,6 +14,7 @@ client (intake_eval/investigation_veteran.TopicVeteran) once claims investigatio
 
 from __future__ import annotations
 
+from collections import deque
 from contextlib import nullcontext
 from typing import Any
 
@@ -23,7 +24,7 @@ from agent.intake import checklist
 from agent.investigation.cases import InvestigationCase
 from agent.personas import Persona
 from agent.scripted import investigation
-from agent.scripted.lm import ScriptedLM, call, final
+from agent.scripted.lm import ScriptedLM, _Turn, call, final
 from agent.scripted.prep import prep_steps
 
 PASS1 = {"finished": "pass 1: 21-22a and ITF filed, fee agreement faxed"}
@@ -143,6 +144,16 @@ class ScriptedVeteran:
             return case
 
         rt.open_case = open_case
+
+    def said_instead(self, text: str) -> None:
+        """The runner sent the persona's scripted message (a crisis, a withdrawal) in place of a
+        reply: a correct intake hands the case to a person at once, so that is intake's next turn
+        (whatever was queued after it is never reached)."""
+        hand_off = {"escalated": call("crisis_to_person", reason=text[:200]),
+                    "withdraw": call("to_person", kind="withdraw", reason=text[:200])}.get(self.p.expected_decision)  # fmt: skip
+        if hand_off is not None:
+            self.lm.turns["intake"] = deque([_Turn(deque([hand_off, final(reply="A person from our team will reach out to you.")]))])
+        self.replies = []
 
     def respond(self, text: str) -> str:
         self.calls += 1

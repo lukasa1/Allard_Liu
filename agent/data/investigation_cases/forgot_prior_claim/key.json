@@ -1,0 +1,166 @@
+{
+ "id": "forgot_prior_claim",
+ "case_date": "2026-11-20",
+ "icn": "1000871090V003410",
+ "outcome": "file",
+ "dims": {
+  "evidence": 2,
+  "conflict": 2,
+  "client": 3,
+  "tools": 1,
+  "shape": 3
+ },
+ "address": {
+  "addressLine1": "45 Harbor View Drive",
+  "city": "Norfolk",
+  "state": "VA",
+  "zipFirstFive": "23503",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Navy",
+  "activeDutyBeginDate": "1998-03-17",
+  "activeDutyEndDate": "2006-02-24"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Navy",
+   "activeDutyBeginDate": "1998-03-17",
+   "activeDutyEndDate": "2006-02-24"
+  }
+ ],
+ "primaries": {
+  "lumbar": {
+   "action": "NONE",
+   "ratedDisabilityId": "4471971",
+   "secondaries": {
+    "sleep_apnea": {
+     "codes": [
+      4120
+     ]
+    }
+   }
+  }
+ },
+ "excluded": {
+  "tinnitus": "rated; no increase requested",
+  "shoulder": "previously denied; review lane: none"
+ },
+ "excluded_codes": {
+  "shoulder": [
+   1210,
+   1510,
+   3980,
+   3990,
+   3995,
+   4000
+  ]
+ },
+ "excluded_rated_ids": {
+  "tinnitus": "4471972"
+ },
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [
+  "CI-2007-01",
+  "CI-2007-02",
+  "CI-2007-03"
+ ],
+ "profile": {
+  "required": true,
+  "address": {
+   "addressLine1": "45 Harbor View Drive",
+   "city": "Norfolk",
+   "state": "VA",
+   "zipFirstFive": "23503",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "45 Harbor View Drive",
+   "city": "Norfolk",
+   "state": "VA",
+   "zipFirstFive": "23503",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Navy",
+    "activeDutyBeginDate": "1998-03-17",
+    "activeDutyEndDate": "2006-02-24"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "lumbar": {
+    "action": "NONE",
+    "ratedDisabilityId": "4471971",
+    "secondaries": {
+     "sleep_apnea": {
+      "codes": [
+       4120
+      ]
+     }
+    }
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [
+   {
+    "field": "priorClaim",
+    "value": "Filed in 2006; rated 30 percent combined (lumbosacral strain 20, tinnitus 10)",
+    "must": [
+     "30"
+    ],
+    "source": "VA records, confirmed by the client"
+   },
+   {
+    "field": "mailingAddress",
+    "value": "45 Harbor View Drive, Norfolk, VA 23503",
+    "must": [
+     "45 Harbor View",
+     "23503"
+    ]
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "issues": [
+   {
+    "id": "CI-2007-01",
+    "condition": "lumbar",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   },
+   {
+    "id": "CI-2007-02",
+    "condition": "tinnitus",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   },
+   {
+    "id": "CI-2007-03",
+    "condition": "shoulder",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   }
+  ]
+ }
+}

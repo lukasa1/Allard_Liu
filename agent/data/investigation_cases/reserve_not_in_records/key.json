@@ -1,0 +1,127 @@
+{
+ "id": "reserve_not_in_records",
+ "case_date": "2026-11-20",
+ "icn": "1000934442V003658",
+ "outcome": "file",
+ "dims": {
+  "evidence": 2,
+  "conflict": 3,
+  "client": 3,
+  "tools": 1,
+  "shape": 2
+ },
+ "address": {
+  "addressLine1": "1200 Lakeshore Drive",
+  "city": "Sheboygan",
+  "state": "WI",
+  "zipFirstFive": "53081",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Navy",
+  "activeDutyBeginDate": "2008-07-15",
+  "activeDutyEndDate": "2012-07-14"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Navy",
+   "activeDutyBeginDate": "2008-07-15",
+   "activeDutyEndDate": "2012-07-14"
+  },
+  {
+   "serviceBranch": "Navy Reserve",
+   "activeDutyBeginDate": "2015-02-09",
+   "activeDutyEndDate": "2015-11-20"
+  }
+ ],
+ "primaries": {
+  "migraine": {
+   "action": "NEW",
+   "codes": [
+    2580,
+    2585
+   ],
+   "special": [],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "carpal": "client does not want it claimed"
+ },
+ "excluded_codes": {
+  "carpal": [
+   1610
+  ]
+ },
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "profile": {
+  "required": false,
+  "address": {
+   "addressLine1": "1200 Lakeshore Drive",
+   "city": "Sheboygan",
+   "state": "WI",
+   "zipFirstFive": "53081",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "1200 Lakeshore Drive",
+   "city": "Sheboygan",
+   "state": "WI",
+   "zipFirstFive": "53081",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Navy",
+    "activeDutyBeginDate": "2008-07-15",
+    "activeDutyEndDate": "2012-07-14"
+   },
+   {
+    "serviceBranch": "Navy Reserve",
+    "activeDutyBeginDate": "2015-02-09",
+    "activeDutyEndDate": "2015-11-20"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "migraine": {
+    "action": "NEW",
+    "codes": [
+     2580,
+     2585
+    ],
+    "special": [],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [
+   {
+    "field": "servicePeriods",
+    "value": "Second period: Navy Reserve, active duty 2015-02-09 to 2015-11-20 (mobilization, DD-214)",
+    "must": [
+     "2015-02-09"
+    ],
+    "source": "DD-214, confirmed by the client"
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "issues": []
+ }
+}

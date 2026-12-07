@@ -22,7 +22,7 @@ _TRIAGE = [
     # Letters mention "the rating decision", so they are checked before rating decisions.
     (
         "notification_letter",
-        re.compile(r"we made a decision|date of this letter|notification letter", re.IGNORECASE),
+        re.compile(r"we\s*made\s*a\s*decision|date\s*of\s*this\s*letter|notification\s*letter", re.IGNORECASE),
     ),
     ("rating_decision", re.compile(r"rating decision", re.IGNORECASE)),
     (
@@ -89,7 +89,8 @@ _HEADINGS: list[tuple[str, tuple[str, ...]]] = [
     ("dd215", ("correction to dd form 214", "dd form 215", "dd 215")),
     ("dd214", ("certificate of release or discharge", "dd form 214", "dd 214")),
     ("notification_letter", ("notification letter", "date of this letter", "we made a decision")),
-    ("rating_decision", ("rating decision",)),
+    # a higher-level review's decision is VA's decision on the issues it reviewed, as a rating decision is
+    ("rating_decision", ("rating decision", "higher-level review decision", "higher level review decision")),
     ("poa_form", ("appointment of veterans service organization", "appointment of individual",
                   "appointment of attorney", "claimant's representative", "21-22a", "21-22")),
     ("claim_form", ("21-526", "21-0995", "20-0995", "20-0996", "10182", "application for disability")),
@@ -99,9 +100,9 @@ HEADING_LINES = 8  # a letterhead can run to several lines before the title and 
 # the 21-22a or the 526EZ it is about.
 TITLE_LINES = 2
 FORM_TITLES = ("poa_form", "claim_form")
-# Without a heading match, the body: a claim form always names itself in its heading, so a body that
-# only mentions one is not a claim form.
-_BODY = [t for t in _TRIAGE if t[0] != "claim_form"]
+# Without a heading match, the body: a form (a claim form, a 21-22a, a DD-214) always names itself in
+# its heading, so a body that only mentions one ("DD Form 214" in a decision's evidence list) is not it.
+_BODY = [t for t in _TRIAGE if t[0] not in ("claim_form", "poa_form", "dd214")]
 _OCR_FOLD = str.maketrans({c: "o" for c in "aoec0"} | {c: "l" for c in "tfli1j|"} | {c: "b" for c in "bh8"}
                           | {"5": "s", "v": "u"})  # fmt: skip
 

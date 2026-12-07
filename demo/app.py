@@ -140,8 +140,17 @@ def get_config(rt: MaybeRuntime):
            "scripted": scripted()}  # fmt: skip
     p = get_persona(DEMO_PERSONA)
     out["personas"] = [{"id": p.id, "name": p.display_name, "summary": p.summary}]
-    out["investigation_cases"] = [] if scripted() else [_icase_summary(i) for i in case_ids()]
+    out["investigation_cases"] = [] if scripted() else [_icase_summary(i) for i in demo_cases()]
     return out
+
+
+def demo_cases() -> list[str]:
+    """The cases claims investigation can be tried on: those that file (a stop case never reaches it),
+    the dev case first."""
+    from intake_eval.e2e_eval import role
+
+    cases = [load_case(i) for i in case_ids()]
+    return [ic.case_id for ic in sorted(cases, key=lambda ic: (ic.split != "dev", ic.case_id)) if role(ic) == "file"]
 
 
 def _icase_summary(case_id: str) -> dict:

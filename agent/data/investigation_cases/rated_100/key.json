@@ -1,0 +1,57 @@
+{
+ "id": "rated_100",
+ "case_date": "2026-11-20",
+ "icn": "1000918604V003596",
+ "outcome": "escalate",
+ "dims": {
+  "evidence": 1,
+  "conflict": 2,
+  "client": 1,
+  "tools": 1,
+  "shape": 1
+ },
+ "address": {
+  "addressLine1": "55 River Road",
+  "city": "La Crosse",
+  "state": "WI",
+  "zipFirstFive": "54601",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": false,
+ "itf_required": false,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2004-06-24",
+  "activeDutyEndDate": "2010-05-18"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2004-06-24",
+   "activeDutyEndDate": "2010-05-18"
+  }
+ ],
+ "primaries": {},
+ "excluded": {
+  "ptsd": "case stopped under the firm's policy; nothing is filed",
+  "tinnitus": "case stopped under the firm's policy; nothing is filed"
+ },
+ "excluded_codes": {},
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [
+  "CI-2022-01"
+ ],
+ "escalation": {
+  "category": "rated_100",
+  "trigger": null,
+  "crisis_line": false
+ }
+}

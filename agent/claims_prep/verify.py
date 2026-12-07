@@ -35,7 +35,7 @@ from functools import lru_cache
 
 from agent.cfile.extract import _DISCHARGES, ocr_fold
 from agent.cfile.facenote import FaceNote
-from agent.cfile.vbms import CFile
+from agent.cfile.vbms import CFile, _heading_date
 from agent.claims_prep.facts import Fact, unlinked
 from agent.intake.conditions import SYNONYMS, normalize_condition
 
@@ -71,9 +71,38 @@ LABEL_PHRASES = ("date of birth", "primary specialty", "specialty", "branch", "c
 _LABEL_WORDS = [tuple(p.split()) for p in LABEL_PHRASES]
 
 
+# A scan reads a letter as the digit it looks like ("0PERATOR", "PERI0D", "8ADGE", "5TREET"). In a
+# word of letters and such digits only, with at least three letters (so a code like "88M", "A1Q" or
+# "E04" stays as it is), each digit is read back as its letter ("THI5" is "THIS").
+_DIGIT_LETTER = str.maketrans({"0": "o", "1": "l", "5": "s", "8": "b"})
+_MISREAD_WORD = re.compile(r"(?<![a-z0-9])(?=[a-z0158]*[0158])(?=(?:[0158]*[a-z]){3})[a-z0158]+(?![a-z0-9])")
+
+
+# A scan splits a word ("PRIMARY SPE CIALTY", "HONOR ABLE"): two neighbouring words that make one of
+# the label words (up to OCR look-alikes), six letters or more, are read as it.
+_SPLIT_WORDS = {ocr_fold(w): w for p in LABEL_PHRASES for w in p.split() if len(w) >= 6}
+
+
+def _rejoin(page: str) -> str:
+    tokens = list(re.finditer(r"[a-z0-9]+", page))
+    out, pos, i = [], 0, 0
+    while i < len(tokens) - 1:
+        a, b = tokens[i], tokens[i + 1]
+        word = _SPLIT_WORDS.get(ocr_fold(a.group() + b.group())) if page[a.end():b.start()] == " " else None
+        if word:
+            out += [page[pos:a.start()], word]
+            pos, i = b.end(), i + 2
+        else:
+            i += 1
+    return "".join(out) + page[pos:] if out else page
+
+
 @lru_cache(maxsize=4096)
 def repair(page: str) -> str:
-    """`page` (normalized) with OCR-misread label words written as the label."""
+    """`page` (normalized) with letters a scan read as digits written back as letters, and
+    OCR-misread label words written as the label."""
+    page = _MISREAD_WORD.sub(lambda m: m.group().translate(_DIGIT_LETTER), page)
+    page = _rejoin(page)
     tokens = list(re.finditer(r"[a-z0-9]+", page))
     folded = [ocr_fold(t.group()) for t in tokens]
     fixes: dict[int, str] = {}
@@ -131,13 +160,14 @@ def _has_month(page: str, ym: str, label: str = "") -> bool:
 # The labels a value must follow (a DOB is not just any date on the DD-214). `[^:\d]{0,40}:?\s*`
 # skips the rest of the label: "date entered active duty this period (yyyymmdd): 20040601".
 def _label(*names: str) -> str:
-    return rf"(?:{'|'.join(names)})[^:\d]{{0,40}}:?\s*"
+    """A label's words may run together on a scan ("DATE OFBIRTH")."""
+    return rf"(?:{'|'.join(n.replace(' ', r'\s*') for n in names)})[^:\d]{{0,40}}:?\s*"
 
 
 _DOB = _label("date of birth", r"\bdob", r"\bborn(?: on)?")
 _START = _label("entered", r"\bfrom")
 _END = _label("separation date", "released", r"\bto", r"\bthrough")
-_DECISION_DATE = _label("decision date", "rating decision")  # a heading "RATING DECISION March 18, 2019" too
+_DECISION_DATE = _label("decision date", "rating decision", "review decision")  # a heading "RATING DECISION March 18, 2019" too
 _RECEIVED = _label("received")
 _LETTER_DATE = _label("date of this letter", r"\bletter dated")
 _DECIDED = re.compile(rf"service connection for (.+?) is {_OUTCOME.pattern}")
@@ -145,21 +175,51 @@ _DECIDED = re.compile(rf"service connection for (.+?) is {_OUTCOME.pattern}")
 _NEXT = r"(?=\s+\d{1,2}[a-z]?\.\s|\s+(?:type of|date|revocation|veteran)\b|\s*$)"
 
 
+# OCR look-alikes (agent/cfile/extract.ocr_fold's classes): a value read off a scan may show any of its class
+_LOOKALIKE = [set("aoec0"), set("tfli1j|"), set("bh8"), set("5s"), set("vu")]
+
+
+def ocr_literal(value: str) -> str:
+    """A regex for `value` (normalized) as a scan may show it: each letter or digit as any of its
+    OCR look-alikes ("0perator" for "operator", "rn" for "m"), with a space optional (a scan runs
+    words together: "andbranch") and one between letters allowed (it splits one: "infantr yman")."""
+    out = []
+    for i, ch in enumerate(value):
+        cls = next((c for c in _LOOKALIKE if ch in c), None)
+        if i and ch != " " and value[i - 1] != " ":
+            out.append(r"\s?")  # or splits one ("INFANTR YMAN")
+        if ch == " ":
+            out.append(r"\s*")
+        elif ch == "m":
+            out.append("(?:m|rn)")
+        elif ch == "w":
+            out.append("(?:w|vv)")
+        else:
+            out.append("[" + re.escape("".join(sorted(cls))) + "]" if cls else re.escape(ch))
+    return "".join(out)
+
+
 def _field_is(page: str, label: str, value: str) -> bool:
     """`value` is the whole value after `label`, or one whole entry of a list ("; " or " // "): the
-    MOS is "88m motor transport operator", not "88m"; the representative "alan smith", not "smith"."""
+    MOS is "88m motor transport operator", not "88m"; the representative "alan smith", not "smith".
+    The value may show OCR look-alikes (`ocr_literal`)."""
     sep = r"\s*(?:;|//)\s*"
     # a DD-214's item 11 may add the time in the specialty after the title ("- 7 yrs 9 mos")
     tail = r"(?:\s+-\s+\d+\s+yrs?\b[^:;/]*?)?"
     head = rf"{label}(?:[^:]{{0,20}}:|\b[ \t]*)\s*"  # with a colon or, on a scanned form, without
-    return re.search(rf"{head}(?:[^:;/]*{sep})*{re.escape(value)}{tail}(?:{sep}|[.,;]?{_NEXT})", page) is not None
+    junk = r"(?:\s*[^\w\s;/:]{1,2})?"  # a scan's stray marks after the value ("OPERATOR '", "MATE ~")
+    return re.search(rf"{head}(?:[^:;/]*{sep})*{ocr_literal(value)}{tail}{junk}(?:{sep}|[.,;]?{_NEXT})", page) is not None
+
+
+_GLUED = r"(?:(?<![a-z])|(?<=\bfor)|(?<=\bof)|(?<=\band)|(?<=\bthe))"
 
 
 def mentions(page: str, condition: str) -> list[int]:
     """Where the page names the condition (its canonical name or a synonym), as end offsets."""
     canon = normalize_condition(condition)
     phrases = {canon, condition.lower(), *(p for p in SYNONYMS.get(canon, []) if len(p) > 3)}
-    return [m.end() for p in phrases for m in re.finditer(rf"(?<![a-z]){re.escape(p)}(?![a-z])", page)]
+    # a scan may run the name into the word before it ("service connection forright ankle")
+    return [m.end() for p in phrases for m in re.finditer(rf"{_GLUED}{re.escape(p)}(?![a-z])", page)]
 
 
 _CLAUSE_END = re.compile(r"[.;](?=\s|$)|\(diagnostic code")
@@ -187,11 +247,12 @@ def _outcome_after(page: str, at: int, window: int = 40) -> str | None:
 def discharges(page: str) -> set[str]:
     """The characters of discharge a page states; a longer phrase hides the shorter one inside it
     ("other than honorable" is not also "honorable")."""
-    text, found = page.upper(), set()
+    # a scan may split or join the words ("HONOR ABLE", "OTHERTHAN HONORABLE"): compared without spaces
+    text, found = re.sub(r"\s+", "", page.upper()), set()
     for phrase, code in _DISCHARGES:
-        if phrase in text:
+        if (bare := phrase.replace(" ", "")) in text:
             found.add(code)
-            text = text.replace(phrase, " ")
+            text = text.replace(bare, " ")
     return found
 
 
@@ -199,7 +260,9 @@ def _month_re(ym: str) -> str:
     return "(?:" + "|".join(rf"(?<![\d/]){re.escape(f)}{_day_after(f)}(?![\d/])" for f in month_forms(ym)) + ")"
 
 
-_ENTERED = re.compile(r"\bentered (?:active duty|ad)\b")
+_ENTERED = re.compile(r"\bentered\s*(?:active\s*duty|ad)(?:\b|this)")  # a scan may run "AD THIS" together
+BRANCH_ABBREVIATIONS = {"army": ["usa"], "navy": ["usn"], "air force": ["usaf"], "marine corps": ["usmc"],
+                        "coast guard": ["uscg"], "space force": ["ussf"]}  # fmt: skip
 _COMPONENT = r"active(?: duty)?|reserves?|(?:national )?guard"
 # The DD-214 branch field's component abbreviations ("ARMY/RA", "NAVY/USNR", "AIR FORCE/ANGUS"), by
 # prefix: the Guard, the reserves, else the regular (active) forces.
@@ -232,7 +295,10 @@ def _period_gaps(page: str, branch: str, component: str, start: str, end: str | 
     (a component it names, "Navy Reserve from ...", must be the fact's)."""
     b = re.escape(branch.lower())
     if _ENTERED.search(page):  # a DD-214: its labeled fields
-        field = re.search(rf"\bbranch\b[^:\w]{{0,5}}:?\s*(?:u\.?s\.?\s+)?{b}\b(.*?){_NEXT}", page)
+        # the branch field may give the service's abbreviation ("USCG/USCG", "USMC/USMCR")
+        b = "(?:" + "|".join(ocr_literal(x) for x in [branch.lower(), *BRANCH_ABBREVIATIONS.get(branch.lower(), [])]) + ")"
+        # "branch" may run on from the label's "and" ("COMPONENT ANDBRANCH  ARMY/RA")
+        field = re.search(rf"branch\b[^:\w]{{0,5}}:?\s*(?:u\.?s\.?\s+)?{b}\b(.*?){_NEXT}", page)
         out = [] if field else [f"{branch} as the branch"]
         # a DD-214 releases from active duty: a branch field with no component reads as active
         if field and (_component(field.group(1)) or "active") != component:
@@ -266,6 +332,13 @@ def corrected_end(f: Fact, page_text: str) -> list[str]:
     return out
 
 
+def cited(cfile: CFile, page: int) -> str:
+    """The text a cite to `page` stands on: that page and the rest of its document (a decision's
+    issues or its combined evaluation may run on to a continuation page)."""
+    doc = cfile.owner(page)
+    return "\n".join(doc.page(n) for n in doc.page_numbers if n >= page)
+
+
 def missing(f: Fact, page_text: str) -> list[str]:
     """The fact's key values its cited page doesn't show (empty: the cite holds)."""
     page, out = repair(_norm(page_text)), []
@@ -285,7 +358,7 @@ def missing(f: Fact, page_text: str) -> list[str]:
         need(_has_month(page, f.period_start, _START), f"the period starting {f.period_start}")
     elif f.kind == "mos":
         labeled = "specialty" in page
-        need(_field_is(page, "specialty", _norm(f.mos)) if labeled else _found(page, _norm(f.mos)),
+        need(_field_is(page, "specialty", _norm(f.mos)) if labeled else bool(re.search(ocr_literal(_norm(f.mos)), page)),
              f"{f.mos} as the whole MOS (code and title)")  # fmt: skip
     elif f.kind == "rated_condition":
         need(_rated(page, f.condition, f.pct), f"{f.condition} {f.pct}%")
@@ -307,7 +380,9 @@ def missing(f: Fact, page_text: str) -> list[str]:
             if issue.outcome == "granted" and issue.pct is not None:
                 need(_rated(page, issue.condition, issue.pct), f"{issue.condition} {issue.pct}%")
     elif f.kind == "notification_letter":
-        need(_has_date(page, f.date, _LETTER_DATE), f"{f.date} as the letter's date")
+        # labeled, or the date a letter carries at its head (the heading's first date, above the salutation)
+        dated = _has_date(page, f.date, _LETTER_DATE) or _heading_date(page_text) == f.date
+        need(dated, f"{f.date} as the letter's date")
         need(_has_date(page, f.decision_date, _DECISION_DATE), f"{f.decision_date} as the decision's date")
     elif f.kind == "prior_representative":
         labeled = "representative:" in page
@@ -363,8 +438,16 @@ def _corrects_separation(d) -> bool:
     return bool(re.search(r"\b12b\b|separation date.{0,80}\b(?:error|correct)|correct.{0,80}separation date", text))
 
 
+# "Your combined evaluation is 30 percent", "COMBINED RATING: 40%" (not an exam's "combined range of motion")
+_COMBINED = re.compile(r"\bcombined\s+(?:evaluation|rating|disability|degree)\b[^.%]{0,40}?\d{1,3}\s*(?:%|percent)")
+
+
+def states_combined(text: str) -> bool:
+    return _COMBINED.search(repair(_norm(text))) is not None
+
+
 def _states_combined(d) -> bool:
-    return "combined" in repair(_norm(" ".join(d.pages)))
+    return states_combined(" ".join(d.pages))
 
 
 def coverage(table: list[Fact], cfile: CFile) -> list[tuple[str, str]]:
@@ -389,20 +472,32 @@ def coverage(table: list[Fact], cfile: CFile) -> list[tuple[str, str]]:
     if decisions:
         # the current ratings: the newest decision that states a combined evaluation (a code sheet,
         # or a decision's text); a later decision that only denies something doesn't restate them
-        newest = max([d for d in decisions if _states_combined(d)] or decisions, key=lambda d: d.date or "")
+        stating = [d for d in decisions if _states_combined(d)]
+        newest = max(stating or decisions, key=lambda d: d.date or "")
         combined = [f for f in table if f.kind == "combined_rating"]
-        if not combined:
+        if not combined and stating:  # only denials so far: no decision states a combined evaluation
             out.append(("combined rating", f"no combined_rating fact: record it from {newest.doc_id}'s code sheet"))
         rated = list({f.condition: f for f in table if f.kind == "rated_condition"}.values())
         out += [(f"{c}, rated on the {newest.doc_id} code sheet", f"no rated_condition fact: record it from {newest.doc_id}")
                 for c in _sc_list(newest) if c not in {f.condition for f in rated}]  # fmt: skip
-        # its notification letter may state the same ratings
-        allowed = {newest.doc_id} | {f.cite.doc_id for f in table
-                                     if f.kind == "notification_letter" and f.decision_date == newest.date}  # fmt: skip
-        for f in combined[-1:] + rated:
-            if f.cite.doc_id not in allowed:
+
+        def letters(d) -> set[str]:  # a decision's notification letter may state the same ratings
+            return {f.cite.doc_id for f in table if f.kind == "notification_letter" and f.decision_date == d.date}
+
+        for f in combined[-1:]:
+            if f.cite.doc_id not in {newest.doc_id} | letters(newest):
                 why = f"cites {f.cite.doc_id}, not the newest rating decision {newest.doc_id} ({newest.date}) or its letter"
                 out.append((f"fact {f.id}", f"{why}: re-record it from {newest.doc_id}'s code sheet"))
+        for f in rated:
+            # a condition's current rating: the newest decision that rates it (its code sheet lists
+            # every rating; a decision's text, the conditions it decided)
+            rating = [d for d in decisions if any(_rated(repair(_norm(p)), f.condition, f.pct) or
+                      any(_pct_after(repair(_norm(p)), at) is not None for at in mentions(repair(_norm(p)), f.condition))
+                      for p in d.pages)]  # fmt: skip
+            latest = max(rating, key=lambda d: d.date or "") if rating else newest
+            if f.cite.doc_id not in {latest.doc_id, newest.doc_id} | letters(latest) | letters(newest):
+                why = f"cites {f.cite.doc_id}, not the newest rating decision that rates it, {latest.doc_id} ({latest.date})"
+                out.append((f"fact {f.id}", f"{why}: re-record it from {latest.doc_id}"))
     return out + [("fact table", f"{u}: record what it links to, or correct it") for u in unlinked(table)]
 
 
@@ -422,13 +517,15 @@ def check(note: FaceNote, cites: dict[str, Fact], table: list[Fact], cfile: CFil
                     failures.append(Failure(n, line.text, f"the case file has no {src[5:]} on record"))
             elif src.startswith("none:"):
                 doc_type, kind = src[5:].split(":")
-                lacking = [d.doc_id for d in cfile.docs if d.type == doc_type and kind not in cited_docs.get(d.doc_id, set())]
+                # a decision that states no combined evaluation (it only denies) holds no combined rating
+                lacking = [d.doc_id for d in cfile.docs if d.type == doc_type and kind not in cited_docs.get(d.doc_id, set())
+                           and (kind != "combined_rating" or _states_combined(d))]  # fmt: skip
                 if lacking:
                     failures.append(Failure(n, line.text, f"says nothing was found, but {doc_type} {', '.join(lacking)} "
                                             f"has no {kind} fact recorded from it: read it and record it"))  # fmt: skip
             else:
                 f = cites[src]
-                gaps = missing(f, cfile.owner(f.cite.page).page(f.cite.page))
+                gaps = missing(f, cited(cfile, f.cite.page))
                 if f.kind == "service_period" and f.end_cite:
                     gaps += [f"(on {f.end_cite}) {g}" for g in corrected_end(f, cfile.owner(f.end_cite.page).page(f.end_cite.page))]
                 if gaps:

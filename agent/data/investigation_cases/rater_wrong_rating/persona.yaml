@@ -1,0 +1,71 @@
+id: rater_wrong_rating
+split: dev
+summary: Post-decision case. A June 2026 decision granted the right knee at 10 percent while quoting an examination
+  that measured flexion limited to 30 degrees, which is the 20 percent criterion; migraines (30 percent) were rated
+  correctly and a left wrist claim was correctly denied. The knee goes to a higher-level review. The firm is
+  already her representative and her intent to file is still active, so neither is filed again. Her gastroenterologist
+  links her reflux to the migraine medication, so GERD is claimed as secondary to the rated migraines.
+behaviors:
+- Asked about the knee rating, ask what can be done; once the options are laid out, say do whatever the firm
+  recommends.
+- The wrist healed; you don't want to pursue it.
+- Your migraines are about the same as at the VA exam; you are not asking for more on them.
+truth:
+  first_name: Monique
+  last_name: Baptiste
+  service_periods:
+  - branch: air force
+    component: active
+    start: 2010-06
+    end: 2018-06
+    discharge: honorable
+  mos:
+  - Aerospace Medical Service
+  exposures:
+  - burn pits
+  litigation_contact: false
+  filed_before: true
+  receiving_va_pay: true
+  rating_pct: 40
+  tdiu: false
+  sc_conditions:
+  - name: migraines
+    rating_pct: 30
+  - name: right knee condition
+    rating_pct: 10
+  claim_conditions:
+  - gerd
+  - right knee condition
+  street: 3906 Marconi Avenue
+  city: Sacramento
+  state: CA
+  zip: '95821'
+  cell_phone: 916-555-0158
+  email: monique.baptiste@example.com
+  next_of_kin: Yvette Baptiste, sister, 916-555-0159
+stories:
+  gerd:
+    h02: Burning in my chest and throat most nights.
+    h04: It began after two years on naproxen for the migraines.
+cfile:
+  decisions:
+  - decision_date: '2026-06-02'
+    notified: '2026-06-05'
+    form: 526EZ
+    filed: '2026-01-12'
+    issues:
+    - condition: migraines
+      outcome: granted
+      pct: 30
+    - condition: right knee condition
+      outcome: granted
+      pct: 10
+      rater_error: wrong_rating_level
+    - condition: left wrist condition
+      outcome: denied
+expected:
+  decision: eligible
+  fee_pct: 30
+  filings: [21-526EZ, 20-0996]
+identity:
+  dob: '1991-11-02'

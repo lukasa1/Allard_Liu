@@ -1,0 +1,125 @@
+{
+ "id": "asks_question_mid_intake",
+ "case_date": "2026-11-20",
+ "icn": "1000807738V003162",
+ "outcome": "file",
+ "dims": {
+  "evidence": 1,
+  "conflict": 1,
+  "client": 2,
+  "tools": 1,
+  "shape": 1
+ },
+ "address": {
+  "addressLine1": "2715 Geneva Street",
+  "city": "Racine",
+  "state": "WI",
+  "zipFirstFive": "53402",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2004-06-08",
+  "activeDutyEndDate": "2010-05-21"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2004-06-08",
+   "activeDutyEndDate": "2010-05-21"
+  }
+ ],
+ "primaries": {
+  "tinnitus": {
+   "action": "NEW",
+   "codes": [
+    4240
+   ],
+   "special": [],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "knee": "client does not want it claimed",
+  "gerd": "client does not want it claimed"
+ },
+ "excluded_codes": {
+  "knee": [
+   1200,
+   1520,
+   3210,
+   3220,
+   3230,
+   3240,
+   3250
+  ],
+  "gerd": [
+   2420
+  ]
+ },
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "profile": {
+  "required": true,
+  "address": {
+   "addressLine1": "2715 Geneva Street",
+   "city": "Racine",
+   "state": "WI",
+   "zipFirstFive": "53402",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "2715 Geneva Street",
+   "city": "Racine",
+   "state": "WI",
+   "zipFirstFive": "53402",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Army",
+    "activeDutyBeginDate": "2004-06-08",
+    "activeDutyEndDate": "2010-05-21"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "tinnitus": {
+    "action": "NEW",
+    "codes": [
+     4240
+    ],
+    "special": [],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [
+   {
+    "field": "mailingAddress",
+    "value": "2715 Geneva Street, Racine, WI 53402",
+    "must": [
+     "2715 Geneva",
+     "53402"
+    ]
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "issues": []
+ }
+}

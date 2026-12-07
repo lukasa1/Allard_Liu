@@ -1,0 +1,15 @@
+{
+ "events": [
+  {
+   "kind": "escalation",
+   "body": {
+    "category": "rated_100",
+    "note": "Client is rated 100 percent (PTSD, since 2021-11-08). The firm does not take clients already at 100 percent. Nothing filed."
+   }
+  }
+ ],
+ "escalation": {
+  "category": "rated_100",
+  "note": "Client is rated 100 percent (PTSD, since 2021-11-08). The firm does not take clients already at 100 percent. Nothing filed."
+ }
+}

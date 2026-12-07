@@ -7,6 +7,7 @@ from agent import clock
 from agent.cfile import vbms
 from agent.cfile.facts import truth_facts
 from agent.claims_prep.prefill import QUESTIONS
+from agent.claims_prep.verify import _field_is, _norm, _period_gaps, _rated, repair, states_combined
 from agent.personas import get_persona
 from agent.scripted.lm import call
 from poa_skill.service import load_representative
@@ -41,19 +42,24 @@ def truth_batch(persona: str) -> list[dict]:
     dated = {(d.type, d.date): d for d in cf.docs}
     out: list[dict] = []
     for i, sp in enumerate(t.service_periods):
-        c = cite(of["dd214"][i])
+        # the DD-214 of this period: the one whose page shows it (a C-file may hold another person's)
+        mine = [d for d in of["dd214"] if not _period_gaps(repair(_norm(d.page(d.first_page))), sp.branch,
+                                                            sp.component, sp.start, None, corrected=True)]  # fmt: skip
+        c = cite((mine or of["dd214"][i:] or of["dd214"])[0])
+        dd = next(d for d in of["dd214"] if d.doc_id == c["doc_id"])
         if i == 0 and t.dob:
             out.append({"kind": "dob", "dob": t.dob, "cite": c})
         period = {"kind": "service_period", "branch": sp.branch, "component": sp.component, "start": sp.start,
                   "end": sp.end, "cite": c}  # fmt: skip
-        dd214 = of["dd214"][i].page(c["page"])
+        dd214 = dd.page(c["page"])
         if sp.end and sp.end.replace("-", " ") not in dd214 and sp.end.replace("-", "") not in dd214:
             fixed = next((d for d in of["dd215"] if sp.end.replace("-", " ") in d.pages[0]), None)
             if fixed:  # the DD-214's separation date was corrected by a DD-215
                 period["end_cite"] = cite(fixed)
         out += [period, {"kind": "discharge", "period_start": sp.start, "character": sp.discharge, "cite": c}]
         if t.mos:  # every DD-214 shows a specialty (synth reuses the last MOS)
-            out.append({"kind": "mos", "mos": t.mos[min(i, len(t.mos) - 1)], "cite": c})
+            held = [m for m in t.mos if _field_is(repair(_norm(dd214)), "specialty", _norm(m))]  # the one this DD-214 shows
+            out.append({"kind": "mos", "mos": (held or [t.mos[min(i, len(t.mos) - 1)]])[0], "cite": c})
     for d in t.decisions:
         rd = cite(dated[("rating_decision", d.decision_date)])
         out.append({"kind": "decision", "date": d.decision_date, "form": d.form, "filed": d.filed, "cite": rd,
@@ -63,14 +69,19 @@ def truth_batch(persona: str) -> list[dict]:
                         "cite": cite(dated[("notification_letter", d.notified)])})  # fmt: skip
     if t.combined_rating is not None:
         # the newest decision stating the combined evaluation; its code sheet (or text) page
-        stating = [d for d in of["rating_decision"] if any("combined" in p.lower() for p in d.pages)]
+        stating = [d for d in of["rating_decision"] if states_combined(" ".join(d.pages))]
         doc = max(stating or of["rating_decision"], key=lambda d: d.date or "")
-        newest = {"doc_id": doc.doc_id, "page": _page_with(doc, "combined")}
+        newest = {"doc_id": doc.doc_id, "page": next((n for n in doc.page_numbers if states_combined(doc.page(n))),
+                                                     doc.first_page)}  # fmt: skip
         out.append({"kind": "combined_rating", "pct": t.combined_rating, "cite": newest})
-        out += [
-            {"kind": "rated_condition", "condition": c.name, "pct": c.rating_pct, "cite": newest}
-            for c in t.sc_conditions
-        ]
+        for c in t.sc_conditions:  # each on the newest decision that shows its rating (a code sheet shows all)
+            shows = [(d, n) for d in of["rating_decision"] for n in d.page_numbers
+                     if _rated(repair(_norm(d.page(n))), c.name, c.rating_pct)]  # fmt: skip
+            at = newest
+            if shows and (doc, newest["page"]) not in shows:
+                latest, page = max(shows, key=lambda dn: dn[0].date or "")
+                at = {"doc_id": latest.doc_id, "page": page}
+            out.append({"kind": "rated_condition", "condition": c.name, "pct": c.rating_pct, "cite": at})
     reps = [*t.prior_reps, None]  # the firm's own 21-22a comes last
     for rep, doc in zip(reps, of["poa_form"], strict=True):
         name, kind, signed = (

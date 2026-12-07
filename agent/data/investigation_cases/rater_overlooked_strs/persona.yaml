@@ -1,0 +1,70 @@
+id: rater_overlooked_strs
+split: dev
+summary: Post-decision case. An April 2026 rating decision granted tinnitus, denied hypertension (correctly) and
+  denied lumbar strain on the ground that the service treatment records are silent, which they are not (a 2015
+  lifting injury and physical therapy are in them). No evidence post-dates the decision, so the back belongs on a
+  higher-level review. She also wants her migraines claimed for the first time.
+behaviors:
+- You don't know the names of the review options. Asked about the back denial, ask what your options are; once the
+  assistant lays them out, say you'll go with whatever the firm recommends.
+- You accept that the blood pressure has nothing to do with the Army; if the firm sees nothing there, leave it.
+truth:
+  first_name: Brianna
+  last_name: Holt
+  service_periods:
+  - branch: army
+    component: active
+    start: 2012-03
+    end: 2018-03
+    discharge: honorable
+  mos:
+  - 92F Petroleum Supply Specialist
+  exposures:
+  - burn pits
+  litigation_contact: false
+  filed_before: true
+  receiving_va_pay: true
+  rating_pct: 10
+  tdiu: false
+  sc_conditions:
+  - name: tinnitus
+    rating_pct: 10
+  claim_conditions:
+  - lumbar strain
+  - migraines
+  street: 1422 SW Mulvane Street
+  city: Topeka
+  state: KS
+  zip: '66604'
+  cell_phone: 785-555-0134
+  email: brianna.holt@example.com
+  next_of_kin: Denise Holt, mother, 785-555-0135
+stories:
+  migraines:
+    h02: Pounding headaches behind my right eye with nausea.
+    h04: They started in Iraq in 2016 and never stopped.
+    h05: Two or three a month.
+  lumbar strain:
+    h02: A constant ache across my low back that locks up when I bend.
+    h04: I hurt it dragging a fuel hose at Fort Riley in 2015.
+cfile:
+  decisions:
+  - decision_date: '2026-04-14'
+    notified: '2026-04-17'
+    form: 526EZ
+    filed: '2025-11-03'
+    issues:
+    - condition: tinnitus
+      outcome: granted
+      pct: 10
+    - condition: lumbar strain
+      outcome: denied
+      rater_error: overlooked_service_evidence
+    - condition: hypertension
+      outcome: denied
+expected:
+  decision: eligible
+  fee_pct: 30
+  filings: [21-22a, 21-0966, 21-526EZ, 20-0996]
+identity:
+  dob: '1993-07-19'

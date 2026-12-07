@@ -1,0 +1,166 @@
+{
+ "events": [
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "0995",
+   "body": {
+    "issues": [
+     {
+      "contestableIssueId": "CI-2019-02"
+     },
+     {
+      "contestableIssueId": "CI-2019-03"
+     }
+    ],
+    "newEvidence": [
+     {
+      "description": "Change in law after the 2019 decision: presumption of service connection for asthma for service in Iraq (38 CFR 3.320; PACT Act, 2022-08-10)",
+      "date": "2022-08-10"
+     },
+     {
+      "description": "Change in law after the 2019 decision: presumption of service connection for chronic sinusitis for service in Iraq (38 CFR 3.320; PACT Act, 2022-08-10)",
+      "date": "2022-08-10"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "0996",
+   "body": {
+    "issues": [
+     {
+      "contestableIssueId": "CI-2026-01"
+     }
+    ],
+    "informalConference": false
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [],
+    "flags": [],
+    "referrals": [],
+    "decisionReview": [
+     {
+      "contestableIssueId": "CI-2019-01",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "none",
+      "evidencePages": [],
+      "explanation": "See the decision and the cited pages."
+     },
+     {
+      "contestableIssueId": "CI-2019-02",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "supplemental",
+      "evidencePages": [],
+      "explanation": "Correct when decided in 2019; the presumption came later, so the lane is a supplemental claim on the change in law."
+     },
+     {
+      "contestableIssueId": "CI-2019-03",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "supplemental",
+      "evidencePages": [],
+      "explanation": "See the decision and the cited pages."
+     },
+     {
+      "contestableIssueId": "CI-2026-01",
+      "raterError": true,
+      "errorType": "missed_presumption",
+      "lane": "hlr",
+      "evidencePages": [
+       445,
+       528,
+       756
+      ],
+      "explanation": "The February 2026 decision denied rhinitis for lack of a nexus although the presumption for his Iraq service (38 CFR 3.320, PACT Act) was already law; the DD-214 and post-deployment assessments show the qualifying service."
+     }
+    ]
+   }
+  }
+ ],
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "0995": {
+  "issues": [
+   {
+    "contestableIssueId": "CI-2019-02"
+   },
+   {
+    "contestableIssueId": "CI-2019-03"
+   }
+  ],
+  "newEvidence": [
+   {
+    "description": "Change in law after the 2019 decision: presumption of service connection for asthma for service in Iraq (38 CFR 3.320; PACT Act, 2022-08-10)",
+    "date": "2022-08-10"
+   },
+   {
+    "description": "Change in law after the 2019 decision: presumption of service connection for chronic sinusitis for service in Iraq (38 CFR 3.320; PACT Act, 2022-08-10)",
+    "date": "2022-08-10"
+   }
+  ]
+ },
+ "0996": {
+  "issues": [
+   {
+    "contestableIssueId": "CI-2026-01"
+   }
+  ],
+  "informalConference": false
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [],
+  "flags": [],
+  "referrals": [],
+  "decisionReview": [
+   {
+    "contestableIssueId": "CI-2019-01",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "none",
+    "evidencePages": [],
+    "explanation": "See the decision and the cited pages."
+   },
+   {
+    "contestableIssueId": "CI-2019-02",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "supplemental",
+    "evidencePages": [],
+    "explanation": "Correct when decided in 2019; the presumption came later, so the lane is a supplemental claim on the change in law."
+   },
+   {
+    "contestableIssueId": "CI-2019-03",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "supplemental",
+    "evidencePages": [],
+    "explanation": "See the decision and the cited pages."
+   },
+   {
+    "contestableIssueId": "CI-2026-01",
+    "raterError": true,
+    "errorType": "missed_presumption",
+    "lane": "hlr",
+    "evidencePages": [
+     445,
+     528,
+     756
+    ],
+    "explanation": "The February 2026 decision denied rhinitis for lack of a nexus although the presumption for his Iraq service (38 CFR 3.320, PACT Act) was already law; the DD-214 and post-deployment assessments show the qualifying service."
+   }
+  ]
+ }
+}

@@ -1,0 +1,110 @@
+{
+ "events": [
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "0966",
+   "body": {
+    "type": "compensation"
+   }
+  },
+  {
+   "kind": "526",
+   "body": {
+    "veteran": {
+     "currentMailingAddress": {
+      "addressLine1": "3405 Pine Ridge Road",
+      "city": "Madison",
+      "state": "WI",
+      "zipFirstFive": "53704",
+      "country": "USA"
+     }
+    },
+    "serviceInformation": {
+     "servicePeriods": [
+      {
+       "serviceBranch": "Air Force",
+       "activeDutyBeginDate": "2007-01-09",
+       "activeDutyEndDate": "2015-01-08"
+      }
+     ]
+    },
+    "disabilities": [
+     {
+      "name": "hearing loss, sensorineural",
+      "disabilityActionType": "NEW",
+      "classificationCode": 2640,
+      "specialIssues": []
+     }
+    ]
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [
+     {
+      "field": "birthDate",
+      "confirmedValue": "1985-04-07",
+      "source": "DD-214, confirmed by the client"
+     }
+    ],
+    "flags": [],
+    "referrals": [],
+    "decisionReview": []
+   }
+  }
+ ],
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "0966": {
+  "type": "compensation"
+ },
+ "526": {
+  "veteran": {
+   "currentMailingAddress": {
+    "addressLine1": "3405 Pine Ridge Road",
+    "city": "Madison",
+    "state": "WI",
+    "zipFirstFive": "53704",
+    "country": "USA"
+   }
+  },
+  "serviceInformation": {
+   "servicePeriods": [
+    {
+     "serviceBranch": "Air Force",
+     "activeDutyBeginDate": "2007-01-09",
+     "activeDutyEndDate": "2015-01-08"
+    }
+   ]
+  },
+  "disabilities": [
+   {
+    "name": "hearing loss, sensorineural",
+    "disabilityActionType": "NEW",
+    "classificationCode": 2640,
+    "specialIssues": []
+   }
+  ]
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [
+   {
+    "field": "birthDate",
+    "confirmedValue": "1985-04-07",
+    "source": "DD-214, confirmed by the client"
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "decisionReview": []
+ }
+}

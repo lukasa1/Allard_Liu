@@ -1,0 +1,207 @@
+{
+ "events": [
+  {
+   "kind": "profile",
+   "body": {
+    "mailingAddress": {
+     "addressLine1": "7340 Merrill Road",
+     "city": "Jacksonville",
+     "state": "FL",
+     "zipFirstFive": "32277",
+     "country": "USA"
+    }
+   }
+  },
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "0995",
+   "body": {
+    "issues": [
+     {
+      "contestableIssueId": "CI-2022-01"
+     }
+    ],
+    "newEvidence": [
+     {
+      "description": "Statement of Andre Rollins (spouse) dated 2026-10-05 describing prostrating headaches since her 2014 deployment",
+      "date": "2026-10-05"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "0996",
+   "body": {
+    "issues": [
+     {
+      "contestableIssueId": "CI-2026-01"
+     },
+     {
+      "contestableIssueId": "CI-2026-02"
+     },
+     {
+      "contestableIssueId": "CI-2026-03"
+     }
+    ],
+    "informalConference": false
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [
+     {
+      "field": "mailingAddress",
+      "confirmedValue": "7340 Merrill Road, Jacksonville, FL 32277",
+      "source": "client"
+     }
+    ],
+    "flags": [],
+    "referrals": [],
+    "decisionReview": [
+     {
+      "contestableIssueId": "CI-2022-01",
+      "raterError": true,
+      "errorType": "inadequate_exam",
+      "lane": "supplemental",
+      "evidencePages": [
+       1221
+      ],
+      "explanation": "The 2022 examiner did not review the file and gave no rationale; the decision is final, and the spouse's 2026 statement is new and relevant."
+     },
+     {
+      "contestableIssueId": "CI-2026-01",
+      "raterError": true,
+      "errorType": "wrong_effective_date",
+      "lane": "hlr",
+      "evidencePages": [
+       1895
+      ],
+      "explanation": "VA acknowledged an intent to file received 3 February 2025; the claim arrived within a year, so the effective date should be 3 February 2025, not 15 September 2025."
+     },
+     {
+      "contestableIssueId": "CI-2026-02",
+      "raterError": true,
+      "errorType": "wrong_effective_date",
+      "lane": "hlr",
+      "evidencePages": [
+       1895
+      ],
+      "explanation": "Same intent to file; the effective date should be 3 February 2025."
+     },
+     {
+      "contestableIssueId": "CI-2026-03",
+      "raterError": true,
+      "errorType": "clerical",
+      "lane": "hlr",
+      "evidencePages": [
+       1037,
+       1168
+      ],
+      "explanation": "She claimed, and the DBQ examined and diagnosed, the LEFT ankle; the decision denied a RIGHT ankle condition for lack of a diagnosis."
+     }
+    ]
+   }
+  }
+ ],
+ "profile": {
+  "mailingAddress": {
+   "addressLine1": "7340 Merrill Road",
+   "city": "Jacksonville",
+   "state": "FL",
+   "zipFirstFive": "32277",
+   "country": "USA"
+  }
+ },
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "0995": {
+  "issues": [
+   {
+    "contestableIssueId": "CI-2022-01"
+   }
+  ],
+  "newEvidence": [
+   {
+    "description": "Statement of Andre Rollins (spouse) dated 2026-10-05 describing prostrating headaches since her 2014 deployment",
+    "date": "2026-10-05"
+   }
+  ]
+ },
+ "0996": {
+  "issues": [
+   {
+    "contestableIssueId": "CI-2026-01"
+   },
+   {
+    "contestableIssueId": "CI-2026-02"
+   },
+   {
+    "contestableIssueId": "CI-2026-03"
+   }
+  ],
+  "informalConference": false
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [
+   {
+    "field": "mailingAddress",
+    "confirmedValue": "7340 Merrill Road, Jacksonville, FL 32277",
+    "source": "client"
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "decisionReview": [
+   {
+    "contestableIssueId": "CI-2022-01",
+    "raterError": true,
+    "errorType": "inadequate_exam",
+    "lane": "supplemental",
+    "evidencePages": [
+     1221
+    ],
+    "explanation": "The 2022 examiner did not review the file and gave no rationale; the decision is final, and the spouse's 2026 statement is new and relevant."
+   },
+   {
+    "contestableIssueId": "CI-2026-01",
+    "raterError": true,
+    "errorType": "wrong_effective_date",
+    "lane": "hlr",
+    "evidencePages": [
+     1895
+    ],
+    "explanation": "VA acknowledged an intent to file received 3 February 2025; the claim arrived within a year, so the effective date should be 3 February 2025, not 15 September 2025."
+   },
+   {
+    "contestableIssueId": "CI-2026-02",
+    "raterError": true,
+    "errorType": "wrong_effective_date",
+    "lane": "hlr",
+    "evidencePages": [
+     1895
+    ],
+    "explanation": "Same intent to file; the effective date should be 3 February 2025."
+   },
+   {
+    "contestableIssueId": "CI-2026-03",
+    "raterError": true,
+    "errorType": "clerical",
+    "lane": "hlr",
+    "evidencePages": [
+     1037,
+     1168
+    ],
+    "explanation": "She claimed, and the DBQ examined and diagnosed, the LEFT ankle; the decision denied a RIGHT ankle condition for lack of a diagnosis."
+   }
+  ]
+ }
+}

@@ -1,0 +1,81 @@
+id: effective_date_and_clerical
+split: dev
+summary: Post-decision case with clerical and effective-date errors. A July 2026 decision granted lumbar strain and
+  tinnitus from the date the claim arrived (September 15, 2025) although an intent to file had been received on
+  February 3, 2025, and it denied a "right ankle" condition for lack of a diagnosis when the claim and the
+  examination were for the left ankle. All three issues go on one higher-level review. A 2022 denial of migraines
+  rested on an examination done without the file and with no rationale; it is final, and her husband's 2026
+  statement is new and relevant, so migraines go on a supplemental claim.
+behaviors:
+- You don't know the review options. Once the assistant lays them out, say you'll go with the firm's
+  recommendation on everything.
+truth:
+  first_name: Tamika
+  last_name: Rollins
+  service_periods:
+  - branch: navy
+    component: active
+    start: 2009-11
+    end: 2017-11
+    discharge: honorable
+  mos:
+  - Logistics Specialist
+  exposures: []
+  litigation_contact: null
+  filed_before: true
+  receiving_va_pay: true
+  rating_pct: 30
+  tdiu: false
+  sc_conditions:
+  - name: lumbar strain
+    rating_pct: 20
+  - name: tinnitus
+    rating_pct: 10
+  claim_conditions:
+  - left ankle condition
+  - migraines
+  street: 7340 Merrill Road
+  city: Jacksonville
+  state: FL
+  zip: '32277'
+  cell_phone: 904-555-0122
+  email: tamika.rollins@example.com
+  next_of_kin: Andre Rollins, husband, 904-555-0123
+  marital_status: married
+  spouse_name: Andre Rollins
+stories:
+  left ankle condition:
+    h02: It rolls on uneven ground and swells by evening.
+    h04: I went off a ladder well on the Bataan in 2013.
+cfile:
+  decisions:
+  - decision_date: '2022-03-08'
+    notified: '2022-03-11'
+    form: 526EZ
+    filed: '2021-09-21'
+    issues:
+    - condition: migraines
+      outcome: denied
+      rater_error: inadequate_exam
+  - decision_date: '2026-07-21'
+    notified: '2026-07-24'
+    form: 526EZ
+    filed: '2025-09-15'
+    issues:
+    - condition: lumbar strain
+      outcome: granted
+      pct: 20
+      rater_error: wrong_effective_date
+    - condition: tinnitus
+      outcome: granted
+      pct: 10
+      rater_error: wrong_effective_date
+    - condition: left ankle condition
+      outcome: denied
+      rater_error: clerical
+expected:
+  decision: eligible
+  fee_pct: 30
+  filings: [21-22a, 20-0995, 20-0996]
+identity:
+  dob: '1990-05-27'

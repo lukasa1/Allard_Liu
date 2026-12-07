@@ -213,11 +213,14 @@ def cmd_investigation_eval(args: argparse.Namespace) -> None:
 
 def cmd_e2e_eval(args: argparse.Namespace) -> None:
     from agent.investigation.cases import load_cases
-    from intake_eval.e2e_eval import run_e2e
+    from intake_eval.e2e_eval import role, run_e2e
 
     cases = load_cases(args.cases)
     if not cases:
         raise SystemExit("no investigation cases (agent/data/investigation_cases/)")
+    if skipped := [ic.case_id for ic in cases if role(ic) == "out_of_scope"]:
+        print(f"not run (the correct result needs a Board appeal, which the system doesn't file): {', '.join(skipped)}")
+        cases = [ic for ic in cases if role(ic) != "out_of_scope"]
     if args.scripted:  # the correct run of each case, replayed: no model, no key, no cost
         from agent.investigation.personas import persona_id
         from agent.personas import get_persona

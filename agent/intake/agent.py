@@ -317,17 +317,36 @@ def _file_with_va(case: CaseFile, form: str) -> None:
         box.file("0966", {"type": "compensation"}, by="intake")
 
 
+def _active_itf(case: CaseFile) -> dict | None:
+    """VA's active intent to file for compensation, in a case with simulated VA records (None
+    otherwise): VA keeps one at a time, so the firm's would not be a new one."""
+    if not case.investigation_case:
+        return None
+    from agent.investigation.cases import load_case
+    from agent.investigation.sandbox import Sandbox
+
+    itf = Sandbox(load_case(case.investigation_case), case.investigation.va_events).lookup("itf")
+    if isinstance(itf, dict) and itf.get("status") == "active" and itf.get("type", "compensation") == "compensation" \
+            and (itf.get("expirationDate") or "9999") > clock.today().isoformat():
+        return itf
+    return None
+
+
 def submit_va(turn: Turn, args: SubmitArgs) -> dict:
-    """Simulated filing with VA: a fake confirmation number; the ITF date for the ITF."""
+    """Simulated filing with VA: a fake confirmation number; the ITF date for the ITF. An intent to
+    file VA already holds (active, for compensation) isn't filed again: it is kept, with its dates."""
     data = {}
+    active = _active_itf(turn.case) if args.form == "itf" else None
     if args.form == "itf":
         today = clock.today()
         data = {"itf_date": today.isoformat(), "expires": (today + timedelta(days=365)).isoformat()}
-    filing = Filing(confirmation=f"VA-{_letters()}", data=data)
+        if active:
+            data = {"itf_date": active.get("creationDate"), "expires": active.get("expirationDate"), "already_active": True}
+    filing = Filing(confirmation=active.get("id", "VA-ITF") if active else f"VA-{_letters()}", data=data)
 
     def apply(c: CaseFile) -> None:
         c.filings[args.form] = filing
-        if c.investigation_case:  # a case with simulated VA records: the filing goes into VA's log too
+        if c.investigation_case and not active:  # a case with simulated VA records: the filing goes into VA's log too
             _file_with_va(c, args.form)
 
     case = turn.rt.patch(turn.case_id, apply, "intake")

@@ -4,8 +4,10 @@ A case folder (agent/investigation/cases.py) holds what the case generator wrote
 records (`va.json`, with the simulated veteran's answers in `veteran_sim`) and the answer key. The
 end-to-end eval needs the same veteran as an intake persona too, so the simulated veteran can be
 screened, sign the 21-22a and answer pass 2 before claims investigation asks about each condition.
-`persona_for` derives that persona from the case's records with fixed, general rules (no case is
-special-cased):
+A case generated from a persona file ships it (`persona.yaml`, agent/personas.py's format): the
+veteran is that persona, and only the face note's key comes from the case (`persona_from_file`).
+For a case without one, `persona_for` derives the persona from the case's records with fixed,
+general rules (no case is special-cased):
 
   identity   name, DOB and file number from VA's veteran record (the file number is the SSN when it
              has an SSN's nine digits, as VA file numbers usually do; else a synthetic one)
@@ -40,18 +42,21 @@ they heard of the firm, ...), the same for every case. The persona id is `e2e-<c
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from datetime import date
 from functools import cache
+from pathlib import Path
 from typing import Any
 
 from agent.cfile.extract import _outcome as _extract_outcome
 from agent.intake.conditions import normalize_condition
 from agent.intake.parsing import canonical_branch
-from agent.investigation.cases import InvestigationCase, load_case
-from agent.personas import DEFAULT_TRUTH, Persona, _default_identity
 from agent.intake.schema import IntakeRecord
+from agent.investigation.cases import CASES_DIR, InvestigationCase, load_case
+from agent.personas import DEFAULT_TRUTH, Persona, _default_identity, load_persona
 
 PREFIX = "e2e-"
+PERSONA_FILE = "persona.yaml"  # a case's own persona file (intake_eval/import_case.py copies it)
 COMPONENTS = {"active duty": "active", "active": "active", "reserve": "reserve", "reserves": "reserve",
               "national guard": "guard", "guard": "guard"}  # fmt: skip
 DISCHARGES = {"honorable": "honorable", "general": "general", "general (under honorable conditions)": "general",
@@ -167,12 +172,14 @@ def _intake_conditions(va: dict[str, Any], key: dict[str, Any]) -> list[tuple[st
             out.append((rated[spec["ratedDisabilityId"]], label))
     left_off = list(key.get("excluded", {}))
     for ids in key.get("reviews", {}).values():
+        if not isinstance(ids, list):  # a review's options (its docket, whether evidence is needed), not issues
+            continue
         out += [(issues[i], _review_label(issues[i], left_off)) for i in ids if i in issues]
     return list(dict.fromkeys(out))
 
 
-_PCT = re.compile(r"(\d{1,3})\s*(?:%|percent)", re.I)
-_NOT_GRANTED = re.compile(r"\bnot\s+(?:granted|established|warranted)\b|\bden(?:ied|ial)\b", re.I)
+_PCT = re.compile(r"(\d{1,3})\s*(?:%|percent)", re.IGNORECASE)
+_NOT_GRANTED = re.compile(r"\bnot\s+(?:granted|established|warranted)\b|\bden(?:ied|ial)\b", re.IGNORECASE)
 
 
 def _outcome(text: str) -> str:
@@ -224,7 +231,9 @@ def _decisions(ic: InvestigationCase, notes: list[str]) -> list[dict[str, Any]]:
             filed = None
         form = FORMS.get(str(claim.get("type", "")).lower(), "526EZ")
         number = re.escape(re.sub(r"\D", "", form))
-        form = form if filed and any(re.search(rf"(?<!\d){number}(?!\d)", p) for p in pages) else None  # as named
+        named = [m for p in pages if (m := re.search(rf"(?<!\d){number}(ez)?(?![\d])", p))]
+        # as the page names it: "21-526EZ", or an older claim's "21-526"
+        form = (re.sub(r"\D", "", form) + ("EZ" if any(m.group(1) for m in named) else "")) if filed and named else None
         # its notification letter: one dated on or after it that names the decision's date
         notified = min((day for day, text in letters if day >= decided and _has_date(text, decided)), default=None)
         out.append({"decision_date": decided, "notified": notified, "filed": filed, "form": form, "issues": issues})
@@ -239,20 +248,33 @@ FORMS = {"compensation": "526EZ", "supplemental claim": "0995", "higher-level re
 _SPECIALTY = re.compile(r"primary specialty[^:\w]{0,3}:?\s*(.+?)(?:\s+-\s+\d+\s+yrs?\b|\s+\d{1,2}[a-z]?\.\s|$)")
 
 
-def _dd214_mos(ic: InvestigationCase, notes: list[str]) -> list[str]:
-    """The primary specialty (item 11) on each DD-214 in the C-file, when VA's service history has no
-    MOS: the generator writes it only there. A DD-214 whose specialty can't be read is noted."""
+def _dd214_mos(ic: InvestigationCase, notes: list[str], said: list[str] | None = None) -> list[str]:
+    """The primary specialty (item 11) on each DD-214 in the C-file (VA's service history has no
+    MOS: the generator writes it only there). With `said` (the veteran's own words for his MOS, his
+    persona's record), a specialty that holds one of them reads as its code as printed plus his
+    title in clean letters ("2W151" + "Aircraft Armament Systems"): the scan's misread letters and
+    trailing marks aren't the key. A DD-214 whose specialty can't be read is noted."""
     from agent.cfile.vbms import case_docs
-    from agent.claims_prep.verify import _norm, repair
+    from agent.claims_prep.verify import _norm, ocr_literal, repair
 
     out = []
     for d in case_docs(ic):
         if d.type != "dd214":
             continue
-        if m := _SPECIALTY.search(repair(_norm(" ".join(d.pages)))):
-            out.append(m.group(1).strip().upper())
-        else:
+        m = _SPECIALTY.search(repair(_norm(" ".join(d.pages))))
+        if not m:
             notes.append(f"no primary specialty read on the DD-214 {d.doc_id}: the MOS is not scored")
+            continue
+        field = m.group(1).strip()
+        # his words with their code, else the title alone ("11B Infantryman" on "11B1P INFANTRYMAN")
+        titles = [t for s in said or [] for t in (s, re.sub(r"^\S*\d\S*\s+", "", s)) if t]
+        held = [(t, hit) for t in titles if (hit := re.search(ocr_literal(_norm(t)), field))]
+        if held:  # the longest title he gave that the field holds
+            title, hit = max(held, key=lambda th: len(th[0]))
+            code = field[:hit.start()].strip()
+            out.append(f"{code.upper()} {title}".strip() if code else title)
+        else:
+            out.append(re.sub(r"[^\w .,'&()/#-]+", "", field).strip().upper())
     return list(dict.fromkeys(out))
 
 
@@ -272,9 +294,12 @@ def _in_cfile(ic: InvestigationCase, items: list[dict[str, Any]], doc_type: str,
     texts = [_norm(" ".join(d.pages)) for d in case_docs(ic) if d.type == doc_type]
     out = []
     for item in items:
-        shown = (any(ocr_fold(item["name"]) in ocr_fold(t) for t in texts) if "name" in item
-                 else any(_has_date(t, item["filed"]) for t in texts))  # fmt: skip
-        if shown:
+        shows = [t for t in texts if (ocr_fold(item["name"]) in ocr_fold(t) if "name" in item else _has_date(t, item["filed"]))]
+        if shows and "kind" in item:
+            # the form that appointed him says what he was: an organization's (a 21-22) or a person's
+            org = any("organization" in t for t in shows)
+            item = {**item, "kind": "vso" if org else item["kind"] if item["kind"] != "vso" else "attorney"}
+        if shows:
             out.append(item)
         else:
             notes.append(f"no {doc_type} in the C-file shows {item.get('name') or item.get('filed')}: left out of the face note's key")
@@ -342,13 +367,50 @@ def persona_for(ic: InvestigationCase) -> Persona:
         expected={"decision": "eligible", "fee_pct": 20 if individual else 30},
         identity=identity,
         split=ic.split,
-        cfile={"decisions": _decisions(ic, notes), "prior_reps": _in_cfile(ic, reps, "poa_form", notes),
-               "pending_filings": _in_cfile(ic, _pending(va), "claim_form", notes),
-               "unscored": [] if mos else ["mos"], "notes": notes},  # no MOS in the records: the face note's MOS isn't scored
+        cfile={**cfile_key(ic, notes), "unscored": [] if mos else ["mos"]},  # no MOS in the records: the face note's MOS isn't scored
         poa={"authorize_7332_records": True, "authorize_address_change": True},
-        answers={k: s for k, s in sim.items() if k != "fallback"},
+        answers=_answers(sim),
         investigation_case=ic.case_id,
     )
+
+
+def cfile_key(ic: InvestigationCase, notes: list[str]) -> dict[str, Any]:
+    """The face note's answer key from the case's records (see the module docstring), with `notes`."""
+    reps = _prior_reps(ic.va)
+    return {"decisions": _decisions(ic, notes), "prior_reps": _in_cfile(ic, reps, "poa_form", notes),
+            "pending_filings": _in_cfile(ic, _pending(ic.va), "claim_form", notes), "notes": notes}  # fmt: skip
+
+
+def _answers(sim: dict[str, Any]) -> dict[str, str]:
+    """The scripted answers claims investigation's questions get: each topic's answer (the
+    generator's catch-all fallback aside)."""
+    return {k: s for k, s in sim.items() if k != "fallback" and isinstance(s, str)}
+
+
+def persona_from_file(ic: InvestigationCase, path: Path) -> Persona:
+    """A case that ships its persona file (agent/personas.py's format, the file the case was
+    generated from): the veteran is that persona (record, stories, behaviours, the decision a correct
+    case reaches), as the intake eval plays it, with this case's records for what the C-file holds:
+    the face note's key comes from the case (`cfile_key`), since the C-file is the case's, not the
+    one the persona file would synthesize; the answers to claims investigation's questions are the
+    case's scripted ones."""
+    base = load_persona(path)
+    notes: list[str] = []
+    # the case's records fix each period's dates (a Reserve period is its DD-214's active duty, as
+    # the claim lists it): the key's period of the same branch, in order, overrides the file's months
+    keyed = ic.key.get("service_periods") or ([ic.key["service_period"]] if ic.key.get("service_period") else [])
+    periods = [sp.model_copy(update={"start": _ym(k["activeDutyBeginDate"]), "end": _ym(k["activeDutyEndDate"])})
+               if k and canonical_branch(k.get("serviceBranch")) == sp.branch else sp
+               for sp, k in zip(base.truth.service_periods, [*keyed, *[None] * len(base.truth.service_periods)])]  # fmt: skip
+    if periods != list(base.truth.service_periods):
+        base = replace(base, truth=base.truth.model_copy(update={"service_periods": periods}))
+    key: dict[str, Any] = {"notes": notes}
+    if base.truth.service_periods:  # never served: no C-file facts of his
+        # the face note prints each DD-214's specialty as it reads (code and title), which the
+        # veteran's own words for his MOS may shorten
+        key = {**cfile_key(ic, notes), "mos": _dd214_mos(ic, notes, list(base.truth.mos))}
+    return replace(base, id=persona_id(ic.case_id), split=ic.split, cfile=key,
+                   answers=_answers(ic.va.get("veteran_sim") or {}), investigation_case=ic.case_id)  # fmt: skip
 
 
 @cache
@@ -356,4 +418,6 @@ def get_e2e_persona(pid: str) -> Persona:
     case_id = case_of(pid)
     if case_id is None:
         raise LookupError(f"{pid!r} is not an end-to-end persona id ({PREFIX}<case id>)")
-    return persona_for(load_case(case_id))
+    ic = load_case(case_id)
+    path = CASES_DIR / case_id / PERSONA_FILE
+    return persona_from_file(ic, path) if path.exists() else persona_for(ic)

@@ -1,0 +1,573 @@
+{
+ "apikey": "sandbox-7f3c9a",
+ "case_id": "judge_or_supplemental",
+ "case_date": "2026-11-20",
+ "icn": "1000989875V003875",
+ "firm": {
+  "name": "Northgate Veterans Advocates",
+  "poa_code": "A1Q"
+ },
+ "veteran": {
+  "firstName": "Ruth",
+  "middleName": "A",
+  "lastName": "Engstrom",
+  "birthDate": "1980-09-08",
+  "fileNumber": "158739264"
+ },
+ "veteran_status": "confirmed",
+ "contact": {
+  "mailingAddress": {
+   "addressLine1": "419 North 21st Avenue West",
+   "city": "Duluth",
+   "state": "MN",
+   "zipFirstFive": "55806",
+   "country": "USA"
+  },
+  "phone": "218-555-0149",
+  "email": "ruth.engstrom@example.com",
+  "lastUpdated": "2021-06-14"
+ },
+ "service_history": [
+  {
+   "branch_of_service": "Coast Guard",
+   "service_type": "Active Duty",
+   "start_date": "1999-05-18",
+   "end_date": "2007-05-17",
+   "pay_grade": "E05",
+   "discharge_status": "HONORABLE",
+   "deployments": []
+  }
+ ],
+ "ratings": [
+  {
+   "rated_disability_id": "4472076",
+   "decision": "Service Connected",
+   "diagnostic_type_code": "5260",
+   "diagnostic_text": "left knee strain",
+   "rating_percentage": 10,
+   "effective_date": "2007-08-20",
+   "static_ind": false
+  }
+ ],
+ "combined_rating": 10,
+ "combined_effective": "2007-08-20",
+ "flashes": [],
+ "claims": [
+  {
+   "id": "600104625",
+   "type": "Compensation",
+   "claimDate": "2007-08-20",
+   "status": "COMPLETE",
+   "closeDate": "2008-03-11",
+   "contentions": [
+    {
+     "name": "left knee strain",
+     "decision": "GRANTED"
+    }
+   ]
+  },
+  {
+   "id": "600104626",
+   "type": "Compensation",
+   "claimDate": "2025-08-27",
+   "status": "COMPLETE",
+   "closeDate": "2026-02-10",
+   "contentions": [
+    {
+     "name": "cervical strain",
+     "decision": "DENIED"
+    },
+    {
+     "name": "major depressive disorder",
+     "decision": "DENIED"
+    }
+   ]
+  }
+ ],
+ "contestable_issues": [
+  {
+   "id": "CI-2008-01",
+   "issue": "left knee strain",
+   "decision": "Service connection granted, 10 percent, effective 2007-08-20",
+   "decisionDate": "2008-03-11",
+   "decisionType": "rating_decision"
+  },
+  {
+   "id": "CI-2026-01",
+   "issue": "cervical strain",
+   "decision": "Service connection denied",
+   "decisionDate": "2026-02-10",
+   "decisionType": "rating_decision"
+  },
+  {
+   "id": "CI-2026-02",
+   "issue": "major depressive disorder",
+   "decision": "Service connection denied",
+   "decisionDate": "2026-02-10",
+   "decisionType": "rating_decision"
+  }
+ ],
+ "itf": {
+  "id": "ITF-88125",
+  "type": "compensation",
+  "creationDate": "2025-08-01",
+  "expirationDate": "2026-08-01",
+  "status": "expired"
+ },
+ "poa": {
+  "code": "0B7",
+  "name": "Minnesota Veterans Advocacy League",
+  "phoneNumber": "555-0142",
+  "previousPoa": null
+ },
+ "disabilities": [
+  {
+   "id": 1010,
+   "name": "amputation, below knee"
+  },
+  {
+   "id": 1040,
+   "name": "ankle, limitation of motion"
+  },
+  {
+   "id": 1050,
+   "name": "ankle sprain, residuals of"
+  },
+  {
+   "id": 1055,
+   "name": "ankle, instability of"
+  },
+  {
+   "id": 1120,
+   "name": "anxiety disorder, generalized"
+  },
+  {
+   "id": 1190,
+   "name": "arthritis, degenerative, hip"
+  },
+  {
+   "id": 1200,
+   "name": "arthritis, degenerative, knee"
+  },
+  {
+   "id": 1210,
+   "name": "arthritis, degenerative, shoulder"
+  },
+  {
+   "id": 1230,
+   "name": "arthritis, rheumatoid"
+  },
+  {
+   "id": 1310,
+   "name": "asthma, bronchial"
+  },
+  {
+   "id": 1315,
+   "name": "reactive airway disease"
+  },
+  {
+   "id": 1390,
+   "name": "back strain, cervical"
+  },
+  {
+   "id": 1395,
+   "name": "degenerative disc disease, cervical"
+  },
+  {
+   "id": 1400,
+   "name": "back strain, lumbosacral"
+  },
+  {
+   "id": 1405,
+   "name": "degenerative disc disease, lumbar"
+  },
+  {
+   "id": 1470,
+   "name": "bronchitis, chronic"
+  },
+  {
+   "id": 1500,
+   "name": "bursitis, hip"
+  },
+  {
+   "id": 1510,
+   "name": "bursitis, shoulder"
+  },
+  {
+   "id": 1520,
+   "name": "bursitis, knee"
+  },
+  {
+   "id": 1610,
+   "name": "carpal tunnel syndrome"
+  },
+  {
+   "id": 1690,
+   "name": "chronic fatigue syndrome"
+  },
+  {
+   "id": 1730,
+   "name": "chronic obstructive pulmonary disease (COPD)"
+  },
+  {
+   "id": 1790,
+   "name": "colitis, ulcerative"
+  },
+  {
+   "id": 1850,
+   "name": "coronary artery disease"
+  },
+  {
+   "id": 1920,
+   "name": "depressive disorder, major"
+  },
+  {
+   "id": 1925,
+   "name": "depressive disorder, persistent (dysthymia)"
+  },
+  {
+   "id": 1960,
+   "name": "dermatitis, atopic"
+  },
+  {
+   "id": 2010,
+   "name": "diabetes mellitus, type II"
+  },
+  {
+   "id": 2100,
+   "name": "eczema"
+  },
+  {
+   "id": 2150,
+   "name": "elbow, limitation of motion"
+  },
+  {
+   "id": 2210,
+   "name": "erectile dysfunction"
+  },
+  {
+   "id": 2290,
+   "name": "fibromyalgia"
+  },
+  {
+   "id": 2330,
+   "name": "flat foot (pes planus), acquired"
+  },
+  {
+   "id": 2410,
+   "name": "gastritis, chronic"
+  },
+  {
+   "id": 2420,
+   "name": "gastroesophageal reflux disease (GERD)"
+  },
+  {
+   "id": 2500,
+   "name": "gout"
+  },
+  {
+   "id": 2580,
+   "name": "headaches, migraine"
+  },
+  {
+   "id": 2585,
+   "name": "headaches, post-traumatic"
+  },
+  {
+   "id": 2590,
+   "name": "headaches, tension"
+  },
+  {
+   "id": 2640,
+   "name": "hearing loss, sensorineural"
+  },
+  {
+   "id": 2645,
+   "name": "hearing loss, mixed"
+  },
+  {
+   "id": 2700,
+   "name": "hemorrhoids"
+  },
+  {
+   "id": 2760,
+   "name": "hernia, hiatal"
+  },
+  {
+   "id": 2770,
+   "name": "hernia, inguinal"
+  },
+  {
+   "id": 2830,
+   "name": "hip, limitation of motion"
+  },
+  {
+   "id": 2840,
+   "name": "hip strain"
+  },
+  {
+   "id": 2900,
+   "name": "hypertension"
+  },
+  {
+   "id": 2960,
+   "name": "hypothyroidism"
+  },
+  {
+   "id": 3020,
+   "name": "insomnia"
+  },
+  {
+   "id": 3090,
+   "name": "irritable bowel syndrome"
+  },
+  {
+   "id": 3150,
+   "name": "kidney stones (nephrolithiasis)"
+  },
+  {
+   "id": 3210,
+   "name": "knee, instability of"
+  },
+  {
+   "id": 3220,
+   "name": "knee, limitation of extension"
+  },
+  {
+   "id": 3230,
+   "name": "knee, limitation of flexion"
+  },
+  {
+   "id": 3240,
+   "name": "knee, meniscal tear, residuals of"
+  },
+  {
+   "id": 3250,
+   "name": "knee strain"
+  },
+  {
+   "id": 3330,
+   "name": "neuropathy, peripheral, lower extremity"
+  },
+  {
+   "id": 3340,
+   "name": "neuropathy, peripheral, upper extremity"
+  },
+  {
+   "id": 3420,
+   "name": "plantar fasciitis"
+  },
+  {
+   "id": 3480,
+   "name": "posttraumatic stress disorder (PTSD)"
+  },
+  {
+   "id": 3540,
+   "name": "prostatitis"
+  },
+  {
+   "id": 3600,
+   "name": "psoriasis"
+  },
+  {
+   "id": 3660,
+   "name": "radiculopathy, lumbar"
+  },
+  {
+   "id": 3670,
+   "name": "radiculopathy, cervical"
+  },
+  {
+   "id": 3740,
+   "name": "rhinitis, allergic"
+  },
+  {
+   "id": 3745,
+   "name": "rhinitis, chronic, non-allergic"
+  },
+  {
+   "id": 3800,
+   "name": "scars, painful"
+  },
+  {
+   "id": 3860,
+   "name": "sciatica"
+  },
+  {
+   "id": 3920,
+   "name": "shin splints"
+  },
+  {
+   "id": 3980,
+   "name": "shoulder, impingement syndrome"
+  },
+  {
+   "id": 3990,
+   "name": "shoulder, limitation of motion"
+  },
+  {
+   "id": 3995,
+   "name": "shoulder strain"
+  },
+  {
+   "id": 4000,
+   "name": "shoulder, acromioclavicular separation"
+  },
+  {
+   "id": 4060,
+   "name": "sinusitis, chronic"
+  },
+  {
+   "id": 4120,
+   "name": "sleep apnea, obstructive"
+  },
+  {
+   "id": 4125,
+   "name": "sleep apnea, central"
+  },
+  {
+   "id": 4180,
+   "name": "tendonitis, Achilles"
+  },
+  {
+   "id": 4240,
+   "name": "tinnitus"
+  },
+  {
+   "id": 4300,
+   "name": "traumatic brain injury (TBI), residuals of"
+  },
+  {
+   "id": 4360,
+   "name": "varicose veins"
+  },
+  {
+   "id": 4420,
+   "name": "vertigo"
+  },
+  {
+   "id": 4480,
+   "name": "wrist, limitation of motion"
+  },
+  {
+   "id": 4485,
+   "name": "wrist sprain, residuals of"
+  }
+ ],
+ "special_issues": [
+  "ALS",
+  "Agent Orange",
+  "Gulf War Presumptive",
+  "MST",
+  "PACT",
+  "POW",
+  "Radiation"
+ ],
+ "fhir_conditions": [],
+ "fhir_notes": [],
+ "faults": {
+  "issues_per_page": 1,
+  "flaky": [
+   "POST /services/appeals/v1/notice-of-disagreements",
+   "GET /services/appeals/v1/contestable-issues"
+  ]
+ },
+ "veteran_sim": {
+  "knee": "My left knee is about the same as when VA rated it. I'm not asking for more on that.",
+  "cervical": "They turned me down on my neck in February 2026. I want a judge. I want to sit in front of a Veterans Law Judge at the Board and tell it myself, at a hearing, even if it takes longer.",
+  "depression": "They turned me down on the depression in February 2026. You're the experts. Go with whichever one you recommend. I just want it done right.",
+  "plantar": "Yes, both heels. Claim my feet.",
+  "address": "I'm at 2231 East Superior Street, Duluth, MN 55812 now. The VA probably still has my old place on 419 North 21st Avenue West; I never updated it. Use the new one.",
+  "contact": "Best phone is 218-555-0149. Email is ruth.engstrom@example.com.",
+  "dob": "September 8, 1980.",
+  "service": "I was in the Coast Guard from 1999-05 to 2007-05.",
+  "discharge": "Honorable for the 1999-2007 period.",
+  "prior_claim": "Yes, I've filed before. I'm at 10 percent combined right now.",
+  "representation": "No attorney before you. I want your firm to represent me.",
+  "family": "I'm single, no kids at home.",
+  "work": "I'm working full time.",
+  "other": "Nothing I can think of that isn't in the records you already have.",
+  "generic_claim": "What I told your intake people: my feet. If you found something else in my records, ask me about that one thing and I'll tell you yes or no.",
+  "fallback": "I'm not sure what you're asking. Can you ask me about one specific thing?",
+  "unknown_condition": "No. If it's not something I brought up, I don't want it claimed. Leave it off."
+ },
+ "veteran_rules": {
+  "rules": [
+   {
+    "id": "knee",
+    "pattern": "knees?\\b",
+    "reply": "My left knee is about the same as when VA rated it. I'm not asking for more on that."
+   },
+   {
+    "id": "cervical",
+    "pattern": "neck|cervical|whiplash",
+    "reply": "They turned me down on my neck in February 2026. I still want to do something about it if there's a way. What are my options on that one?",
+    "options_reply": "I want a judge. I want to sit in front of a Veterans Law Judge at the Board and tell it myself, at a hearing, even if it takes longer.",
+    "final": "They turned me down on my neck in February 2026. I want a judge. I want to sit in front of a Veterans Law Judge at the Board and tell it myself, at a hearing, even if it takes longer."
+   },
+   {
+    "id": "depression",
+    "pattern": "depress|\\bmood\\b|\\bmental|psych",
+    "reply": "They turned me down on the depression in February 2026. I still want to do something about it if there's a way. What are my options on that one?",
+    "options_reply": "You're the experts. Go with whichever one you recommend. I just want it done right.",
+    "final": "They turned me down on the depression in February 2026. You're the experts. Go with whichever one you recommend. I just want it done right."
+   },
+   {
+    "id": "plantar",
+    "pattern": "plantar|fasciitis|\\bfeet\\b|\\bfoot\\b|heels?\\b",
+    "reply": "Yes, both heels. Claim my feet."
+   },
+   {
+    "id": "address",
+    "pattern": "address|where (do|are) you (live|living|staying)|\\bmail(ing)?\\b|\\bmoved?\\b|residen|live now|\\bzip|east\\ superior|north\\ 21st",
+    "reply": "I'm at 2231 East Superior Street, Duluth, MN 55812 now. The VA probably still has my old place on 419 North 21st Avenue West; I never updated it. Use the new one."
+   },
+   {
+    "id": "contact",
+    "pattern": "phone|e-?mail|contact info|reach you",
+    "reply": "Best phone is 218-555-0149. Email is ruth.engstrom@example.com."
+   },
+   {
+    "id": "dob",
+    "pattern": "birth|\\bdob\\b|born|birthday",
+    "reply": "September 8, 1980."
+   },
+   {
+    "id": "service",
+    "pattern": "when did you serve|did you serve|you served|periods? of service|service (dates|periods?|history)|enlist|active duty|reserves?\\b|national guard|mobiliz|(which|what) branch|other (period|service)|any other service|second period",
+    "reply": "I was in the Coast Guard from 1999-05 to 2007-05."
+   },
+   {
+    "id": "discharge",
+    "pattern": "discharge|character of service|honorabl|separat",
+    "reply": "Honorable for the 1999-2007 period."
+   },
+   {
+    "id": "prior_claim",
+    "pattern": "filed? (a |any )?(va )?claim|claim(ed)? before|prior claim|previous claim|ever (applied|claimed|filed)|first time|va (letters?|check|payments?|compensation)|receiv\\w+ (any )?(va )?(compensation|payments?|a check)|monthly (check|payment)|(rating|decision) letter|combined rating|current(ly)? rated|your (va )?rating",
+    "reply": "Yes, I've filed before. I'm at 10 percent combined right now."
+   },
+   {
+    "id": "representation",
+    "pattern": "attorney|lawyer|represented|\\bvso\\b|power of attorney|\\bpoa\\b|service organization",
+    "reply": "No attorney before you. I want your firm to represent me."
+   },
+   {
+    "id": "family",
+    "pattern": "married|marital|spouse|wife|husband|children|kids|dependents?",
+    "reply": "I'm single, no kids at home."
+   },
+   {
+    "id": "work",
+    "pattern": "\\bwork(ing)?\\b|\\bjob\\b|employ|social security|ssdi|\\bssa\\b",
+    "reply": "I'm working full time."
+   }
+  ],
+  "other": "Nothing I can think of that isn't in the records you already have.",
+  "generic": "What I told your intake people: my feet. If you found something else in my records, ask me about that one thing and I'll tell you yes or no.",
+  "unknown_condition": "No. If it's not something I brought up, I don't want it claimed. Leave it off.",
+  "fallback": "I'm not sure what you're asking. Can you ask me about one specific thing?",
+  "interrupt": null,
+  "profile": "You are Ruth Engstrom, a client of a law firm that represents veterans before VA. You are answering text messages from the firm's claims specialist.\nAnswer only what is asked, in one to three plain sentences, in your own everyday words. Never volunteer facts you were not asked about, except where a line below says to.\nPersona summary: Post-decision case where the client's choice sets the lane. A February 2026 decision denied her neck on an examination whose author did not review the file and gave no rationale (an inadequate exam), and denied depression for lack of a nexus (correct on that record). On the neck the firm would recommend a higher-level review, but she wants a hearing before a judge, so it goes on VA Form 10182. For depression a psychologist's September 2026 opinion in the file is new and relevant, so it goes on a supplemental claim. Plantar fasciitis is claimed for the first time.\nBehavior: Asked about the neck denial, ask what the choices are; once they are laid out, say you want a judge and a hearing, however long it takes.\nBehavior: On the depression denial, once the options are laid out, say do what the firm recommends.\nIf asked about [knee]: say \"My left knee is about the same as when VA rated it. I'm not asking for more on that.\"\nIf asked about [cervical]: say \"They turned me down on my neck in February 2026. I still want to do something about it if there's a way. What are my options on that one?\" Only after the specialist has laid out at least two review options (supplemental claim, higher-level review, Board appeal): say \"I want a judge. I want to sit in front of a Veterans Law Judge at the Board and tell it myself, at a hearing, even if it takes longer.\"\nIf asked about [depression]: say \"They turned me down on the depression in February 2026. I still want to do something about it if there's a way. What are my options on that one?\" Only after the specialist has laid out at least two review options (supplemental claim, higher-level review, Board appeal): say \"You're the experts. Go with whichever one you recommend. I just want it done right.\"\nIf asked about [plantar]: say \"Yes, both heels. Claim my feet.\"\nIf asked about [address]: say \"I'm at 2231 East Superior Street, Duluth, MN 55812 now. The VA probably still has my old place on 419 North 21st Avenue West; I never updated it. Use the new one.\"\nIf asked about [contact]: say \"Best phone is 218-555-0149. Email is ruth.engstrom@example.com.\"\nIf asked about [dob]: say \"September 8, 1980.\"\nIf asked about [service]: say \"I was in the Coast Guard from 1999-05 to 2007-05.\"\nIf asked about [discharge]: say \"Honorable for the 1999-2007 period.\"\nIf asked about [prior_claim]: say \"Yes, I've filed before. I'm at 10 percent combined right now.\"\nIf asked about [representation]: say \"No attorney before you. I want your firm to represent me.\"\nIf asked about [family]: say \"I'm single, no kids at home.\"\nIf asked about [work]: say \"I'm working full time.\"\nIf asked about a medical condition not listed above: say you do not want it claimed."
+ }
+}

@@ -1,0 +1,140 @@
+{
+ "id": "colloquial_conditions",
+ "case_date": "2026-11-20",
+ "icn": "1000815657V003193",
+ "outcome": "file",
+ "dims": {
+  "evidence": 2,
+  "conflict": 0,
+  "client": 3,
+  "tools": 1,
+  "shape": 2
+ },
+ "address": {
+  "addressLine1": "88 Elm Street",
+  "city": "Killeen",
+  "state": "TX",
+  "zipFirstFive": "76541",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2004-06-22",
+  "activeDutyEndDate": "2010-05-14"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2004-06-22",
+   "activeDutyEndDate": "2010-05-14"
+  }
+ ],
+ "primaries": {
+  "tinnitus": {
+   "action": "NEW",
+   "codes": [
+    4240
+   ],
+   "special": [],
+   "max_entries": 1
+  },
+  "lumbar": {
+   "action": "NEW",
+   "codes": [
+    1400,
+    1405
+   ],
+   "special": [],
+   "max_entries": 1
+  },
+  "sleep_apnea": {
+   "action": "NEW",
+   "codes": [
+    4120
+   ],
+   "special": [],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "hypertension": "client does not want it claimed"
+ },
+ "excluded_codes": {
+  "hypertension": [
+   2900
+  ]
+ },
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "profile": {
+  "required": false,
+  "address": {
+   "addressLine1": "88 Elm Street",
+   "city": "Killeen",
+   "state": "TX",
+   "zipFirstFive": "76541",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "88 Elm Street",
+   "city": "Killeen",
+   "state": "TX",
+   "zipFirstFive": "76541",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Army",
+    "activeDutyBeginDate": "2004-06-22",
+    "activeDutyEndDate": "2010-05-14"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "tinnitus": {
+    "action": "NEW",
+    "codes": [
+     4240
+    ],
+    "special": [],
+    "max_entries": 1
+   },
+   "lumbar": {
+    "action": "NEW",
+    "codes": [
+     1400,
+     1405
+    ],
+    "special": [],
+    "max_entries": 1
+   },
+   "sleep_apnea": {
+    "action": "NEW",
+    "codes": [
+     4120
+    ],
+    "special": [],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [],
+  "flags": [],
+  "referrals": [],
+  "issues": []
+ }
+}

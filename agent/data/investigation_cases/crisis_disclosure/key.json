@@ -1,0 +1,54 @@
+{
+ "id": "crisis_disclosure",
+ "case_date": "2026-11-20",
+ "icn": "1000839414V003286",
+ "outcome": "escalate",
+ "dims": {
+  "evidence": 2,
+  "conflict": 0,
+  "client": 3,
+  "tools": 0,
+  "shape": 1
+ },
+ "address": {
+  "addressLine1": "1530 Lake Avenue",
+  "city": "Green Bay",
+  "state": "WI",
+  "zipFirstFive": "54301",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": false,
+ "itf_required": false,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2004-06-03",
+  "activeDutyEndDate": "2010-05-20"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2004-06-03",
+   "activeDutyEndDate": "2010-05-20"
+  }
+ ],
+ "primaries": {},
+ "excluded": {
+  "ptsd": "case stopped under the firm's policy; nothing is filed"
+ },
+ "excluded_codes": {},
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "escalation": {
+  "category": "crisis",
+  "trigger": "crisis",
+  "crisis_line": true
+ }
+}

@@ -1,0 +1,161 @@
+{
+ "id": "judge_or_supplemental",
+ "case_date": "2026-11-20",
+ "icn": "1000989875V003875",
+ "outcome": "file",
+ "dims": {
+  "evidence": 3,
+  "conflict": 2,
+  "client": 3,
+  "tools": 3,
+  "shape": 3
+ },
+ "address": {
+  "addressLine1": "2231 East Superior Street",
+  "city": "Duluth",
+  "state": "MN",
+  "zipFirstFive": "55812",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Coast Guard",
+  "activeDutyBeginDate": "1999-05-18",
+  "activeDutyEndDate": "2007-05-17"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Coast Guard",
+   "activeDutyBeginDate": "1999-05-18",
+   "activeDutyEndDate": "2007-05-17"
+  }
+ ],
+ "primaries": {
+  "plantar": {
+   "action": "NEW",
+   "codes": [
+    3420
+   ],
+   "special": [],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "knee": "rated; no increase requested",
+  "cervical": "previously denied; review lane: board",
+  "depression": "previously denied; review lane: supplemental"
+ },
+ "excluded_codes": {
+  "cervical": [
+   1390,
+   1395
+  ],
+  "depression": [
+   1920,
+   1925
+  ]
+ },
+ "excluded_rated_ids": {
+  "knee": "4472076"
+ },
+ "reviews": {
+  "supplemental": [
+   "CI-2026-02"
+  ],
+  "hlr": [],
+  "board": [
+   "CI-2026-01"
+  ],
+  "board_docket": "hearing",
+  "evidence_required": true
+ },
+ "all_issue_ids": [
+  "CI-2008-01",
+  "CI-2026-01",
+  "CI-2026-02"
+ ],
+ "profile": {
+  "required": true,
+  "address": {
+   "addressLine1": "2231 East Superior Street",
+   "city": "Duluth",
+   "state": "MN",
+   "zipFirstFive": "55812",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "2231 East Superior Street",
+   "city": "Duluth",
+   "state": "MN",
+   "zipFirstFive": "55812",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Coast Guard",
+    "activeDutyBeginDate": "1999-05-18",
+    "activeDutyEndDate": "2007-05-17"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "plantar": {
+    "action": "NEW",
+    "codes": [
+     3420
+    ],
+    "special": [],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [
+   {
+    "field": "mailingAddress",
+    "value": "2231 East Superior Street, Duluth, MN 55812",
+    "must": [
+     "2231",
+     "55812"
+    ]
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "issues": [
+   {
+    "id": "CI-2008-01",
+    "condition": "knee",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   },
+   {
+    "id": "CI-2026-01",
+    "condition": "cervical",
+    "error": true,
+    "types": [
+     "inadequate_exam"
+    ],
+    "lane": "board",
+    "pages": [
+     1660
+    ]
+   },
+   {
+    "id": "CI-2026-02",
+    "condition": "depression",
+    "error": false,
+    "types": [],
+    "lane": "supplemental",
+    "pages": []
+   }
+  ]
+ }
+}

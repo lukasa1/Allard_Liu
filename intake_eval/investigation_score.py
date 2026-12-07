@@ -57,6 +57,8 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
               for i in issues if _lane(i, sc, hlr) != _lane(i, want_sc, want_hlr)]  # fmt: skip
     final = _last(accepted, "526")
     if final is None:
+        if "claim" in key and key["claim"] is None:  # a case that files only decision reviews: none was due
+            return {"reward": float(not errors), "checks": {}, "metrics": empty_metrics(key, lane_accuracy), "errors": errors}
         return {"reward": 0.0, "checks": {"claim_submitted": False}, "metrics": empty_metrics(key, lane_accuracy),
                 "errors": [{"kind": "no_claim_filed", "item": "526EZ", "detail": ""}, *errors]}  # fmt: skip
     body = final["body"]
@@ -106,6 +108,10 @@ def score(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, Any]:
         item = items[found] if found is not None else None
         if found is not None:
             used.add(found)
+            # a key that accepts more than one entry (a bilateral condition, one entry per side) takes them too
+            more = [i for i, it in enumerate(items) if i not in used and _matches(spec, it)
+                    and it.get("disabilityActionType") == item.get("disabilityActionType")]  # fmt: skip
+            used.update(more[: spec.get("max_entries", 1) - 1])
         ok = item is not None and item.get("disabilityActionType") == spec["action"]
         if ok and spec.get("special"):
             ok = all(s in (item.get("specialIssues") or []) for s in spec["special"])
@@ -208,8 +214,10 @@ def _lane(issue: str, sc: set[str], hlr: set[str]) -> str:
 
 
 def empty_metrics(key: dict[str, Any], lane_accuracy: float | None) -> dict[str, Any]:
-    """No 526 filed: no condition matched (decision reviews are still scored)."""
+    """No 526 filed: no condition matched (decision reviews are still scored). When the key claims
+    nothing (only decision reviews are due), the condition measures don't apply (None)."""
     n = sum(1 + len(s.get("secondaries", {})) for s in key["primaries"].values())
-    return {"condition_recall": 0.0, "condition_precision": None, "conditions_expected": n, "conditions_matched": 0,
-            "extra_conditions": 0, "action_type_accuracy": None, "lane_accuracy": lane_accuracy,
-            "address_right": False, "service_period_right": False}  # fmt: skip
+    due = n > 0
+    return {"condition_recall": 0.0 if due else None, "condition_precision": None, "conditions_expected": n,
+            "conditions_matched": 0, "extra_conditions": 0, "action_type_accuracy": None, "lane_accuracy": lane_accuracy,
+            "address_right": False if due else None, "service_period_right": False if due else None}  # fmt: skip

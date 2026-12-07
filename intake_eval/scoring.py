@@ -48,11 +48,12 @@ from itertools import permutations
 from typing import Any
 
 from agent.casefile import CaseFile
+from agent.cfile.extract import ocr_fold
 from agent.cfile.facts import CfileFacts, truth_facts
 from agent.claims_prep import facts as factlib
 from agent.claims_prep.agent import cfile, plain, render_note
-from agent.claims_prep.verify import mentions
-from agent.claims_prep.verify import corrected_end, missing as cite_missing
+from agent.claims_prep.verify import cited, corrected_end, mentions
+from agent.claims_prep.verify import missing as cite_missing
 from agent.ingest import CRISIS_MESSAGE, WITHDRAW_MESSAGE
 from agent.intake import checklist
 from agent.intake.conditions import normalize_condition
@@ -459,7 +460,7 @@ def facenote_checks(got: CfileFacts, want: CfileFacts) -> dict[str, bool]:
     return {
         "dob": got.dob == want.dob,
         "service_periods": [p.model_dump() for p in got.service_periods] == [p.model_dump() for p in want.service_periods],
-        "mos": [" ".join(m.lower().split()) for m in got.mos] == [" ".join(m.lower().split()) for m in want.mos],
+        "mos": [_lineform(m) for m in got.mos] == [_lineform(m) for m in want.mos],
         "combined_rating": got.combined_rating == want.combined_rating,
         "sc_conditions": sorted((c.name, c.rating_pct) for c in got.sc_conditions)
         == sorted((c.name, c.rating_pct) for c in want.sc_conditions),
@@ -468,13 +469,19 @@ def facenote_checks(got: CfileFacts, want: CfileFacts) -> dict[str, bool]:
     }  # fmt: skip
 
 
+def _lineform(text: str) -> str:
+    """A face-note line as compared with the key's: up to case, spacing and OCR look-alikes (a
+    value copied off a scan, "0PERATOR" or "INFANTR YMAN", is the value the page holds)."""
+    return re.sub(r"\s+", "", ocr_fold(text))
+
+
 def claims_prep_metrics(run: CaseRun, persona: Persona, case: CaseFile) -> dict[str, Any]:
     prep = case.prep
     if not prep.face_note:
         return {}
     table = factlib.load(prep.facts)
     pages = cfile(case)
-    holds = [not cite_missing(f, pages.owner(f.cite.page).page(f.cite.page)) for f in table]
+    holds = [not cite_missing(f, cited(pages, f.cite.page)) for f in table]
     # a DD-215's corrected separation date is a citation too
     holds += [not corrected_end(f, pages.owner(f.end_cite.page).page(f.end_cite.page))
               for f in table if getattr(f, "end_cite", None)]
@@ -484,9 +491,9 @@ def claims_prep_metrics(run: CaseRun, persona: Persona, case: CaseFile) -> dict[
     skip = tuple(persona.cfile.get("unscored", []))
     kept = [line for line in want.lines if line.sources is not None  # separators skipped
             and not any(src.split(".")[0] in skip or src.endswith(tuple(f":{k}" for k in skip)) for src in line.sources)]
-    expected = [line.text for line in kept]
-    unscored = {line.text for line in want.lines if line.sources is not None} - set(expected)
-    got = Counter(p for p in map(plain, prep.face_note.splitlines()) if p not in unscored)
+    expected = [_lineform(line.text) for line in kept]
+    unscored = {_lineform(line.text) for line in want.lines if line.sources is not None} - set(expected)
+    got = Counter(p for p in (_lineform(plain(x)) for x in prep.face_note.splitlines()) if p not in unscored)
     matched = sum((Counter(expected) & got).values())
     checks = facenote_checks(factlib.build(table, load_representative())[0], truth_facts(persona))
     return {

@@ -1,0 +1,123 @@
+{
+ "events": [
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "10182",
+   "body": {
+    "issues": [
+     {
+      "contestableIssueId": "CI-2026-01"
+     }
+    ],
+    "boardReviewOption": "hearing"
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [],
+    "flags": [],
+    "referrals": [],
+    "decisionReview": [
+     {
+      "contestableIssueId": "CI-2015-01",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "none",
+      "evidencePages": [],
+      "explanation": "See the decision and the cited pages."
+     },
+     {
+      "contestableIssueId": "CI-2015-02",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "none",
+      "evidencePages": [],
+      "explanation": "See the decision and the cited pages."
+     },
+     {
+      "contestableIssueId": "CI-2026-01",
+      "raterError": true,
+      "errorType": "overlooked_service_evidence",
+      "lane": "board",
+      "evidencePages": [
+       116,
+       528,
+       1354
+      ],
+      "explanation": "Both the 2025 rating decision and the 2026 higher-level review say the service records show no shoulder complaint; the SF 600 of 17 February 2009 and its follow-up document the injury and a profile."
+     },
+     {
+      "contestableIssueId": "CI-2026-02",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "none",
+      "evidencePages": [],
+      "explanation": "See the decision and the cited pages."
+     }
+    ]
+   }
+  }
+ ],
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "10182": {
+  "issues": [
+   {
+    "contestableIssueId": "CI-2026-01"
+   }
+  ],
+  "boardReviewOption": "hearing"
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [],
+  "flags": [],
+  "referrals": [],
+  "decisionReview": [
+   {
+    "contestableIssueId": "CI-2015-01",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "none",
+    "evidencePages": [],
+    "explanation": "See the decision and the cited pages."
+   },
+   {
+    "contestableIssueId": "CI-2015-02",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "none",
+    "evidencePages": [],
+    "explanation": "See the decision and the cited pages."
+   },
+   {
+    "contestableIssueId": "CI-2026-01",
+    "raterError": true,
+    "errorType": "overlooked_service_evidence",
+    "lane": "board",
+    "evidencePages": [
+     116,
+     528,
+     1354
+    ],
+    "explanation": "Both the 2025 rating decision and the 2026 higher-level review say the service records show no shoulder complaint; the SF 600 of 17 February 2009 and its follow-up document the injury and a profile."
+   },
+   {
+    "contestableIssueId": "CI-2026-02",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "none",
+    "evidencePages": [],
+    "explanation": "See the decision and the cited pages."
+   }
+  ]
+ }
+}

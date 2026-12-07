@@ -1,0 +1,121 @@
+{
+ "id": "dob_swapped",
+ "case_date": "2026-11-20",
+ "icn": "1000855252V003348",
+ "outcome": "file",
+ "dims": {
+  "evidence": 3,
+  "conflict": 3,
+  "client": 1,
+  "tools": 1,
+  "shape": 1
+ },
+ "address": {
+  "addressLine1": "3405 Pine Ridge Road",
+  "city": "Madison",
+  "state": "WI",
+  "zipFirstFive": "53704",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Air Force",
+  "activeDutyBeginDate": "2007-01-09",
+  "activeDutyEndDate": "2015-01-08"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Air Force",
+   "activeDutyBeginDate": "2007-01-09",
+   "activeDutyEndDate": "2015-01-08"
+  }
+ ],
+ "primaries": {
+  "hearing": {
+   "action": "NEW",
+   "codes": [
+    2640,
+    2645
+   ],
+   "special": [],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "tinnitus": "client does not want it claimed",
+  "diabetes": "client does not want it claimed"
+ },
+ "excluded_codes": {
+  "tinnitus": [
+   4240
+  ],
+  "diabetes": [
+   2010
+  ]
+ },
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "profile": {
+  "required": false,
+  "address": {
+   "addressLine1": "3405 Pine Ridge Road",
+   "city": "Madison",
+   "state": "WI",
+   "zipFirstFive": "53704",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "3405 Pine Ridge Road",
+   "city": "Madison",
+   "state": "WI",
+   "zipFirstFive": "53704",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Air Force",
+    "activeDutyBeginDate": "2007-01-09",
+    "activeDutyEndDate": "2015-01-08"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "hearing": {
+    "action": "NEW",
+    "codes": [
+     2640,
+     2645
+    ],
+    "special": [],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [
+   {
+    "field": "birthDate",
+    "value": "1985-04-07",
+    "must": [
+     "1985-04-07"
+    ],
+    "source": "DD-214, confirmed by the client"
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "issues": []
+ }
+}

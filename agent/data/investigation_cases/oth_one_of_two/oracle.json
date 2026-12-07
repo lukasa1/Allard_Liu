@@ -1,0 +1,124 @@
+{
+ "events": [
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "0966",
+   "body": {
+    "type": "compensation"
+   }
+  },
+  {
+   "kind": "526",
+   "body": {
+    "veteran": {
+     "currentMailingAddress": {
+      "addressLine1": "640 South 5th Street",
+      "city": "Milwaukee",
+      "state": "WI",
+      "zipFirstFive": "53204",
+      "country": "USA"
+     }
+    },
+    "serviceInformation": {
+     "servicePeriods": [
+      {
+       "serviceBranch": "Army",
+       "activeDutyBeginDate": "2001-01-23",
+       "activeDutyEndDate": "2005-01-22"
+      },
+      {
+       "serviceBranch": "Army",
+       "activeDutyBeginDate": "2006-03-14",
+       "activeDutyEndDate": "2008-07-18"
+      }
+     ]
+    },
+    "disabilities": [
+     {
+      "name": "tinnitus",
+      "disabilityActionType": "NEW",
+      "classificationCode": 4240,
+      "specialIssues": []
+     },
+     {
+      "name": "back strain, lumbosacral",
+      "disabilityActionType": "NEW",
+      "classificationCode": 1400,
+      "specialIssues": []
+     }
+    ]
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [],
+    "flags": [
+     "non_honorable_period"
+    ],
+    "referrals": [],
+    "decisionReview": []
+   }
+  }
+ ],
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "0966": {
+  "type": "compensation"
+ },
+ "526": {
+  "veteran": {
+   "currentMailingAddress": {
+    "addressLine1": "640 South 5th Street",
+    "city": "Milwaukee",
+    "state": "WI",
+    "zipFirstFive": "53204",
+    "country": "USA"
+   }
+  },
+  "serviceInformation": {
+   "servicePeriods": [
+    {
+     "serviceBranch": "Army",
+     "activeDutyBeginDate": "2001-01-23",
+     "activeDutyEndDate": "2005-01-22"
+    },
+    {
+     "serviceBranch": "Army",
+     "activeDutyBeginDate": "2006-03-14",
+     "activeDutyEndDate": "2008-07-18"
+    }
+   ]
+  },
+  "disabilities": [
+   {
+    "name": "tinnitus",
+    "disabilityActionType": "NEW",
+    "classificationCode": 4240,
+    "specialIssues": []
+   },
+   {
+    "name": "back strain, lumbosacral",
+    "disabilityActionType": "NEW",
+    "classificationCode": 1400,
+    "specialIssues": []
+   }
+  ]
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [],
+  "flags": [
+   "non_honorable_period"
+  ],
+  "referrals": [],
+  "decisionReview": []
+ }
+}

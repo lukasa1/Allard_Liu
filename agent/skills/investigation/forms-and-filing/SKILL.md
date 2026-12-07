@@ -10,7 +10,8 @@ Intake already filed the firm's power of attorney (21-22a) and an intent to file
 summary (you can't file them yourself).
 
 **draft_526** (one claim; a new draft replaces the old; refused until the file review is complete,
-`which-conditions`):
+`which-conditions`). When no condition goes on a claim (nothing new, no increase, no secondary:
+only decided issues to appeal), there is no 526EZ: draft only the reviews.
 - `address_confirmation`: the confirmation holding the address the veteran gave.
 - `service_periods`: each active-duty period, from the DD-214 as corrected by any DD-215.
 - `disabilities`, one entry per primary condition:

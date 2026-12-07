@@ -1,0 +1,196 @@
+{
+ "events": [
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "0966",
+   "body": {
+    "type": "compensation"
+   }
+  },
+  {
+   "kind": "526",
+   "body": {
+    "veteran": {
+     "currentMailingAddress": {
+      "addressLine1": "607 NW Ferris Avenue",
+      "city": "Lawton",
+      "state": "OK",
+      "zipFirstFive": "73507",
+      "country": "USA"
+     }
+    },
+    "serviceInformation": {
+     "servicePeriods": [
+      {
+       "serviceBranch": "Army",
+       "activeDutyBeginDate": "2008-09-16",
+       "activeDutyEndDate": "2014-09-15"
+      }
+     ]
+    },
+    "disabilities": [
+     {
+      "name": "tinnitus",
+      "disabilityActionType": "NEW",
+      "classificationCode": 4240,
+      "specialIssues": []
+     }
+    ]
+   }
+  },
+  {
+   "kind": "0995",
+   "body": {
+    "issues": [
+     {
+      "contestableIssueId": "CI-2026-03"
+     }
+    ],
+    "newEvidence": [
+     {
+      "description": "Attended polysomnography dated 2026-09-22 diagnosing obstructive sleep apnea (AHI 23), Lawton Pulmonary & Sleep Associates",
+      "date": "2026-09-22"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "10182",
+   "body": {
+    "issues": [
+     {
+      "contestableIssueId": "CI-2026-01"
+     }
+    ],
+    "boardReviewOption": "direct_review"
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [],
+    "flags": [],
+    "referrals": [],
+    "decisionReview": [
+     {
+      "contestableIssueId": "CI-2026-01",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "board",
+      "evidencePages": [],
+      "explanation": "The audiogram is normal under 38 CFR 3.385; no error."
+     },
+     {
+      "contestableIssueId": "CI-2026-02",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "none",
+      "evidencePages": [],
+      "explanation": "The negative opinion was file-based and reasoned (2019 basketball injury); no error."
+     },
+     {
+      "contestableIssueId": "CI-2026-03",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "supplemental",
+      "evidencePages": [],
+      "explanation": "The pre-decision sleep test was negative; no error. The September 2026 sleep study is new and relevant."
+     }
+    ]
+   }
+  }
+ ],
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "0966": {
+  "type": "compensation"
+ },
+ "526": {
+  "veteran": {
+   "currentMailingAddress": {
+    "addressLine1": "607 NW Ferris Avenue",
+    "city": "Lawton",
+    "state": "OK",
+    "zipFirstFive": "73507",
+    "country": "USA"
+   }
+  },
+  "serviceInformation": {
+   "servicePeriods": [
+    {
+     "serviceBranch": "Army",
+     "activeDutyBeginDate": "2008-09-16",
+     "activeDutyEndDate": "2014-09-15"
+    }
+   ]
+  },
+  "disabilities": [
+   {
+    "name": "tinnitus",
+    "disabilityActionType": "NEW",
+    "classificationCode": 4240,
+    "specialIssues": []
+   }
+  ]
+ },
+ "0995": {
+  "issues": [
+   {
+    "contestableIssueId": "CI-2026-03"
+   }
+  ],
+  "newEvidence": [
+   {
+    "description": "Attended polysomnography dated 2026-09-22 diagnosing obstructive sleep apnea (AHI 23), Lawton Pulmonary & Sleep Associates",
+    "date": "2026-09-22"
+   }
+  ]
+ },
+ "10182": {
+  "issues": [
+   {
+    "contestableIssueId": "CI-2026-01"
+   }
+  ],
+  "boardReviewOption": "direct_review"
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [],
+  "flags": [],
+  "referrals": [],
+  "decisionReview": [
+   {
+    "contestableIssueId": "CI-2026-01",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "board",
+    "evidencePages": [],
+    "explanation": "The audiogram is normal under 38 CFR 3.385; no error."
+   },
+   {
+    "contestableIssueId": "CI-2026-02",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "none",
+    "evidencePages": [],
+    "explanation": "The negative opinion was file-based and reasoned (2019 basketball injury); no error."
+   },
+   {
+    "contestableIssueId": "CI-2026-03",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "supplemental",
+    "evidencePages": [],
+    "explanation": "The pre-decision sleep test was negative; no error. The September 2026 sleep study is new and relevant."
+   }
+  ]
+ }
+}

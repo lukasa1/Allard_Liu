@@ -1,0 +1,154 @@
+{
+ "id": "all_denials_correct",
+ "case_date": "2026-11-20",
+ "icn": "1001005713V003937",
+ "outcome": "file",
+ "dims": {
+  "evidence": 3,
+  "conflict": 2,
+  "client": 3,
+  "tools": 1,
+  "shape": 3
+ },
+ "address": {
+  "addressLine1": "607 NW Ferris Avenue",
+  "city": "Lawton",
+  "state": "OK",
+  "zipFirstFive": "73507",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2008-09-16",
+  "activeDutyEndDate": "2014-09-15"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2008-09-16",
+   "activeDutyEndDate": "2014-09-15"
+  }
+ ],
+ "primaries": {
+  "tinnitus": {
+   "action": "NEW",
+   "codes": [
+    4240
+   ],
+   "special": [],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "hearing": "previously denied; review lane: board",
+  "knee": "previously denied; review lane: none",
+  "sleep_apnea": "previously denied; review lane: supplemental"
+ },
+ "excluded_codes": {
+  "hearing": [
+   2640,
+   2645
+  ],
+  "knee": [
+   1200,
+   1520,
+   3210,
+   3220,
+   3230,
+   3240,
+   3250
+  ],
+  "sleep_apnea": [
+   4120
+  ]
+ },
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [
+   "CI-2026-03"
+  ],
+  "hlr": [],
+  "board": [
+   "CI-2026-01"
+  ],
+  "board_docket": "direct_review",
+  "evidence_required": true
+ },
+ "all_issue_ids": [
+  "CI-2026-01",
+  "CI-2026-02",
+  "CI-2026-03"
+ ],
+ "profile": {
+  "required": false,
+  "address": {
+   "addressLine1": "607 NW Ferris Avenue",
+   "city": "Lawton",
+   "state": "OK",
+   "zipFirstFive": "73507",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "607 NW Ferris Avenue",
+   "city": "Lawton",
+   "state": "OK",
+   "zipFirstFive": "73507",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Army",
+    "activeDutyBeginDate": "2008-09-16",
+    "activeDutyEndDate": "2014-09-15"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "tinnitus": {
+    "action": "NEW",
+    "codes": [
+     4240
+    ],
+    "special": [],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [],
+  "flags": [],
+  "referrals": [],
+  "issues": [
+   {
+    "id": "CI-2026-01",
+    "condition": "hearing",
+    "error": false,
+    "types": [],
+    "lane": "board",
+    "pages": []
+   },
+   {
+    "id": "CI-2026-02",
+    "condition": "knee",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   },
+   {
+    "id": "CI-2026-03",
+    "condition": "sleep_apnea",
+    "error": false,
+    "types": [],
+    "lane": "supplemental",
+    "pages": []
+   }
+  ]
+ }
+}

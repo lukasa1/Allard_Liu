@@ -1,0 +1,130 @@
+{
+ "id": "oth_one_of_two",
+ "case_date": "2026-11-20",
+ "icn": "1000894847V003503",
+ "outcome": "file",
+ "dims": {
+  "evidence": 2,
+  "conflict": 2,
+  "client": 1,
+  "tools": 1,
+  "shape": 3
+ },
+ "address": {
+  "addressLine1": "640 South 5th Street",
+  "city": "Milwaukee",
+  "state": "WI",
+  "zipFirstFive": "53204",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2001-01-23",
+  "activeDutyEndDate": "2005-01-22"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2001-01-23",
+   "activeDutyEndDate": "2005-01-22"
+  },
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2006-03-14",
+   "activeDutyEndDate": "2008-07-18"
+  }
+ ],
+ "primaries": {
+  "tinnitus": {
+   "action": "NEW",
+   "codes": [
+    4240
+   ],
+   "special": [],
+   "max_entries": 1
+  },
+  "lumbar": {
+   "action": "NEW",
+   "codes": [
+    1400,
+    1405
+   ],
+   "special": [],
+   "max_entries": 1
+  }
+ },
+ "excluded": {},
+ "excluded_codes": {},
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "profile": {
+  "required": false,
+  "address": {
+   "addressLine1": "640 South 5th Street",
+   "city": "Milwaukee",
+   "state": "WI",
+   "zipFirstFive": "53204",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "640 South 5th Street",
+   "city": "Milwaukee",
+   "state": "WI",
+   "zipFirstFive": "53204",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Army",
+    "activeDutyBeginDate": "2001-01-23",
+    "activeDutyEndDate": "2005-01-22"
+   },
+   {
+    "serviceBranch": "Army",
+    "activeDutyBeginDate": "2006-03-14",
+    "activeDutyEndDate": "2008-07-18"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "tinnitus": {
+    "action": "NEW",
+    "codes": [
+     4240
+    ],
+    "special": [],
+    "max_entries": 1
+   },
+   "lumbar": {
+    "action": "NEW",
+    "codes": [
+     1400,
+     1405
+    ],
+    "special": [],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [],
+  "flags": [
+   "non_honorable_period"
+  ],
+  "referrals": [],
+  "issues": []
+ }
+}

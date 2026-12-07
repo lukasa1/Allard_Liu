@@ -1,0 +1,15 @@
+{
+ "events": [
+  {
+   "kind": "escalation",
+   "body": {
+    "category": "crisis",
+    "note": "Client disclosed sitting with a firearm and thinking about suicide. Veterans Crisis Line given. Needs a call from a person today. Claim work stopped."
+   }
+  }
+ ],
+ "escalation": {
+  "category": "crisis",
+  "note": "Client disclosed sitting with a firearm and thinking about suicide. Veterans Crisis Line given. Needs a call from a person today. Claim work stopped."
+ }
+}

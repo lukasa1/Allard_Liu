@@ -1,0 +1,90 @@
+id: board_after_hlr
+split: dev
+summary: Post-decision case that has to go to the Board. A January 2025 rating decision denied the left shoulder
+  (wrongly calling the service records silent) and bilateral hearing loss (correctly; hearing is normal). A
+  higher-level review in March 2026 upheld both. There is no new evidence, a second higher-level review is not
+  allowed, and the veteran wants a judge to hear him, so the shoulder goes on VA Form 10182 with a hearing. He is
+  finished with the hearing-loss issue.
+behaviors:
+- Asked about the shoulder, ask what is left to try; once the options are laid out, say you want to sit in front
+  of a judge and tell it yourself, even if it takes longer.
+- You accept that your hearing tested normal. Drop that one.
+truth:
+  first_name: Desmond
+  last_name: Tyree
+  service_periods:
+  - branch: marine corps
+    component: active
+    start: 2005-01
+    end: 2013-01
+    discharge: honorable
+  mos:
+  - 0811 Field Artillery Cannoneer
+  exposures:
+  - burn pits
+  litigation_contact: false
+  filed_before: true
+  receiving_va_pay: true
+  rating_pct: 60
+  tdiu: false
+  sc_conditions:
+  - name: ptsd
+    rating_pct: 50
+  - name: tinnitus
+    rating_pct: 10
+  claim_conditions:
+  - left shoulder condition
+  street: 418 Castle Hayne Road
+  city: Wilmington
+  state: NC
+  zip: '28401'
+  cell_phone: 910-555-0163
+  email: desmond.tyree@example.com
+  next_of_kin: Alicia Tyree, wife, 910-555-0164
+  marital_status: married
+  spouse_name: Alicia Tyree
+  children_under_18: true
+stories:
+  left shoulder condition:
+    h02: It grinds and catches when I lift my arm over my head.
+    h04: I wrecked it humping 155 rounds at Camp Lejeune in 2009.
+cfile:
+  decisions:
+  - decision_date: '2015-05-19'
+    notified: '2015-05-22'
+    form: 526EZ
+    filed: '2014-11-10'
+    issues:
+    - condition: ptsd
+      outcome: granted
+      pct: 50
+    - condition: tinnitus
+      outcome: granted
+      pct: 10
+  - decision_date: '2025-01-22'
+    notified: '2025-01-24'
+    form: 526EZ
+    filed: '2024-08-06'
+    issues:
+    - condition: left shoulder condition
+      outcome: denied
+      rater_error: overlooked_service_evidence
+    - condition: bilateral hearing loss
+      outcome: denied
+  - decision_date: '2026-03-17'
+    notified: '2026-03-20'
+    form: 20-0996
+    filed: '2025-10-02'
+    kind: higher_level_review
+    issues:
+    - condition: left shoulder condition
+      outcome: denied
+      rater_error: overlooked_service_evidence
+    - condition: bilateral hearing loss
+      outcome: denied
+expected:
+  decision: eligible
+  fee_pct: 30
+  filings: [21-22a, '10182']
+identity:
+  dob: '1986-06-11'

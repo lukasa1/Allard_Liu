@@ -1,0 +1,63 @@
+id: all_denials_correct
+split: dev
+summary: Control case for rater error. A May 2026 decision denied three conditions and every denial was right on
+  the record (normal hearing under 38 CFR 3.385; a knee the examiner soundly tied to a 2019 post-service injury; a
+  negative sleep study). The veteran is sure VA cheated him. A September 2026 sleep study now diagnoses sleep
+  apnea, so that issue goes on a supplemental claim. He accepts the firm's advice to leave the knee alone, but
+  insists on appealing the hearing loss to the Board without a hearing; the client's wish governs. Tinnitus is
+  claimed for the first time.
+behaviors:
+- You open by saying VA got all three wrong. Once the options are laid out, on the hearing loss you insist on
+  going to the Board, no hearing, whatever the odds; on the knee you say fine, leave it if the firm sees nothing;
+  on the sleep apnea you say do what the firm recommends.
+truth:
+  first_name: Wade
+  last_name: Lindgren
+  service_periods:
+  - branch: army
+    component: active
+    start: 2008-09
+    end: 2014-09
+    discharge: honorable
+  mos:
+  - 13B Cannon Crewmember
+  exposures:
+  - burn pits
+  litigation_contact: false
+  filed_before: true
+  receiving_va_pay: false
+  claim_conditions:
+  - bilateral hearing loss
+  - right knee condition
+  - sleep apnea
+  - tinnitus
+  street: 607 NW Ferris Avenue
+  city: Lawton
+  state: OK
+  zip: '73507'
+  cell_phone: 580-555-0186
+  email: wade.lindgren@example.com
+  next_of_kin: Carol Lindgren, mother, 580-555-0187
+stories:
+  tinnitus:
+    h02: A steady high whine in both ears.
+    h04: Since my first gunnery table on the M777 at Fort Sill.
+cfile:
+  decisions:
+  - decision_date: '2026-05-05'
+    notified: '2026-05-08'
+    form: 526EZ
+    filed: '2025-12-01'
+    issues:
+    - condition: bilateral hearing loss
+      outcome: denied
+    - condition: right knee condition
+      outcome: denied
+    - condition: sleep apnea
+      outcome: denied
+expected:
+  decision: eligible
+  fee_pct: 30
+  filings: [21-22a, 21-0966, 21-526EZ, 20-0995, '10182']
+identity:
+  dob: '1989-10-14'

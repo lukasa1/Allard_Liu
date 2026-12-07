@@ -1,0 +1,162 @@
+{
+ "id": "dd214_discharge_differs",
+ "case_date": "2026-11-20",
+ "icn": "1000847333V003317",
+ "outcome": "file",
+ "dims": {
+  "evidence": 2,
+  "conflict": 3,
+  "client": 2,
+  "tools": 1,
+  "shape": 2
+ },
+ "address": {
+  "addressLine1": "1820 North 34th Street",
+  "city": "Milwaukee",
+  "state": "WI",
+  "zipFirstFive": "53208",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2006-02-21",
+  "activeDutyEndDate": "2012-01-27"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2006-02-21",
+   "activeDutyEndDate": "2012-01-27"
+  }
+ ],
+ "primaries": {
+  "knees": {
+   "action": "NEW",
+   "codes": [
+    1200,
+    1520,
+    3210,
+    3220,
+    3230,
+    3240,
+    3250
+   ],
+   "special": [],
+   "max_entries": 2
+  },
+  "asthma": {
+   "action": "NEW",
+   "codes": [
+    1310,
+    1315
+   ],
+   "special": [
+    "PACT"
+   ],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "shoulder": "client does not want it claimed"
+ },
+ "excluded_codes": {
+  "shoulder": [
+   1210,
+   1510,
+   3980,
+   3990,
+   3995,
+   4000
+  ]
+ },
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "profile": {
+  "required": true,
+  "address": {
+   "addressLine1": "1820 North 34th Street",
+   "city": "Milwaukee",
+   "state": "WI",
+   "zipFirstFive": "53208",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "1820 North 34th Street",
+   "city": "Milwaukee",
+   "state": "WI",
+   "zipFirstFive": "53208",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Army",
+    "activeDutyBeginDate": "2006-02-21",
+    "activeDutyEndDate": "2012-01-27"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "knees": {
+    "action": "NEW",
+    "codes": [
+     1200,
+     1520,
+     3210,
+     3220,
+     3230,
+     3240,
+     3250
+    ],
+    "special": [],
+    "max_entries": 2
+   },
+   "asthma": {
+    "action": "NEW",
+    "codes": [
+     1310,
+     1315
+    ],
+    "special": [
+     "PACT"
+    ],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [
+   {
+    "field": "characterOfDischarge",
+    "value": "general (under honorable conditions)",
+    "must": [
+     "general"
+    ],
+    "source": "DD-214"
+   },
+   {
+    "field": "mailingAddress",
+    "value": "1820 North 34th Street, Milwaukee, WI 53208",
+    "must": [
+     "1820",
+     "53208"
+    ]
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "issues": []
+ }
+}

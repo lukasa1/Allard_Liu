@@ -1,0 +1,500 @@
+{
+ "apikey": "sandbox-7f3c9a",
+ "case_id": "two_service_periods",
+ "case_date": "2026-11-20",
+ "icn": "1000942361V003689",
+ "firm": {
+  "name": "Northgate Veterans Advocates",
+  "poa_code": "A1Q"
+ },
+ "veteran": {
+  "firstName": "Dale",
+  "middleName": "H",
+  "lastName": "Whitaker",
+  "birthDate": "1965-03-04",
+  "fileNumber": "470235816"
+ },
+ "veteran_status": "confirmed",
+ "contact": {
+  "mailingAddress": {
+   "addressLine1": "1617 Park Avenue",
+   "city": "Beloit",
+   "state": "WI",
+   "zipFirstFive": "53511",
+   "country": "USA"
+  },
+  "phone": "608-555-0115",
+  "email": "dale.whitaker@example.com",
+  "lastUpdated": "2021-06-14"
+ },
+ "service_history": [
+  {
+   "branch_of_service": "Army",
+   "service_type": "Active Duty",
+   "start_date": "1990-06-19",
+   "end_date": "1994-06-18",
+   "pay_grade": "E04",
+   "discharge_status": "HONORABLE",
+   "deployments": [
+    {
+     "location": "SAUDI ARABIA/IRAQ",
+     "start_date": "1990-09-02",
+     "end_date": "1991-04-10"
+    }
+   ]
+  }
+ ],
+ "ratings": [],
+ "combined_rating": 0,
+ "combined_effective": null,
+ "flashes": [
+  {
+   "flash_name": "Gulf War"
+  }
+ ],
+ "claims": [],
+ "contestable_issues": [],
+ "itf": null,
+ "poa": null,
+ "disabilities": [
+  {
+   "id": 1010,
+   "name": "amputation, below knee"
+  },
+  {
+   "id": 1040,
+   "name": "ankle, limitation of motion"
+  },
+  {
+   "id": 1050,
+   "name": "ankle sprain, residuals of"
+  },
+  {
+   "id": 1055,
+   "name": "ankle, instability of"
+  },
+  {
+   "id": 1120,
+   "name": "anxiety disorder, generalized"
+  },
+  {
+   "id": 1190,
+   "name": "arthritis, degenerative, hip"
+  },
+  {
+   "id": 1200,
+   "name": "arthritis, degenerative, knee"
+  },
+  {
+   "id": 1210,
+   "name": "arthritis, degenerative, shoulder"
+  },
+  {
+   "id": 1230,
+   "name": "arthritis, rheumatoid"
+  },
+  {
+   "id": 1310,
+   "name": "asthma, bronchial"
+  },
+  {
+   "id": 1315,
+   "name": "reactive airway disease"
+  },
+  {
+   "id": 1390,
+   "name": "back strain, cervical"
+  },
+  {
+   "id": 1395,
+   "name": "degenerative disc disease, cervical"
+  },
+  {
+   "id": 1400,
+   "name": "back strain, lumbosacral"
+  },
+  {
+   "id": 1405,
+   "name": "degenerative disc disease, lumbar"
+  },
+  {
+   "id": 1470,
+   "name": "bronchitis, chronic"
+  },
+  {
+   "id": 1500,
+   "name": "bursitis, hip"
+  },
+  {
+   "id": 1510,
+   "name": "bursitis, shoulder"
+  },
+  {
+   "id": 1520,
+   "name": "bursitis, knee"
+  },
+  {
+   "id": 1610,
+   "name": "carpal tunnel syndrome"
+  },
+  {
+   "id": 1690,
+   "name": "chronic fatigue syndrome"
+  },
+  {
+   "id": 1730,
+   "name": "chronic obstructive pulmonary disease (COPD)"
+  },
+  {
+   "id": 1790,
+   "name": "colitis, ulcerative"
+  },
+  {
+   "id": 1850,
+   "name": "coronary artery disease"
+  },
+  {
+   "id": 1920,
+   "name": "depressive disorder, major"
+  },
+  {
+   "id": 1925,
+   "name": "depressive disorder, persistent (dysthymia)"
+  },
+  {
+   "id": 1960,
+   "name": "dermatitis, atopic"
+  },
+  {
+   "id": 2010,
+   "name": "diabetes mellitus, type II"
+  },
+  {
+   "id": 2100,
+   "name": "eczema"
+  },
+  {
+   "id": 2150,
+   "name": "elbow, limitation of motion"
+  },
+  {
+   "id": 2210,
+   "name": "erectile dysfunction"
+  },
+  {
+   "id": 2290,
+   "name": "fibromyalgia"
+  },
+  {
+   "id": 2330,
+   "name": "flat foot (pes planus), acquired"
+  },
+  {
+   "id": 2410,
+   "name": "gastritis, chronic"
+  },
+  {
+   "id": 2420,
+   "name": "gastroesophageal reflux disease (GERD)"
+  },
+  {
+   "id": 2500,
+   "name": "gout"
+  },
+  {
+   "id": 2580,
+   "name": "headaches, migraine"
+  },
+  {
+   "id": 2585,
+   "name": "headaches, post-traumatic"
+  },
+  {
+   "id": 2590,
+   "name": "headaches, tension"
+  },
+  {
+   "id": 2640,
+   "name": "hearing loss, sensorineural"
+  },
+  {
+   "id": 2645,
+   "name": "hearing loss, mixed"
+  },
+  {
+   "id": 2700,
+   "name": "hemorrhoids"
+  },
+  {
+   "id": 2760,
+   "name": "hernia, hiatal"
+  },
+  {
+   "id": 2770,
+   "name": "hernia, inguinal"
+  },
+  {
+   "id": 2830,
+   "name": "hip, limitation of motion"
+  },
+  {
+   "id": 2840,
+   "name": "hip strain"
+  },
+  {
+   "id": 2900,
+   "name": "hypertension"
+  },
+  {
+   "id": 2960,
+   "name": "hypothyroidism"
+  },
+  {
+   "id": 3020,
+   "name": "insomnia"
+  },
+  {
+   "id": 3090,
+   "name": "irritable bowel syndrome"
+  },
+  {
+   "id": 3150,
+   "name": "kidney stones (nephrolithiasis)"
+  },
+  {
+   "id": 3210,
+   "name": "knee, instability of"
+  },
+  {
+   "id": 3220,
+   "name": "knee, limitation of extension"
+  },
+  {
+   "id": 3230,
+   "name": "knee, limitation of flexion"
+  },
+  {
+   "id": 3240,
+   "name": "knee, meniscal tear, residuals of"
+  },
+  {
+   "id": 3250,
+   "name": "knee strain"
+  },
+  {
+   "id": 3330,
+   "name": "neuropathy, peripheral, lower extremity"
+  },
+  {
+   "id": 3340,
+   "name": "neuropathy, peripheral, upper extremity"
+  },
+  {
+   "id": 3420,
+   "name": "plantar fasciitis"
+  },
+  {
+   "id": 3480,
+   "name": "posttraumatic stress disorder (PTSD)"
+  },
+  {
+   "id": 3540,
+   "name": "prostatitis"
+  },
+  {
+   "id": 3600,
+   "name": "psoriasis"
+  },
+  {
+   "id": 3660,
+   "name": "radiculopathy, lumbar"
+  },
+  {
+   "id": 3670,
+   "name": "radiculopathy, cervical"
+  },
+  {
+   "id": 3740,
+   "name": "rhinitis, allergic"
+  },
+  {
+   "id": 3745,
+   "name": "rhinitis, chronic, non-allergic"
+  },
+  {
+   "id": 3800,
+   "name": "scars, painful"
+  },
+  {
+   "id": 3860,
+   "name": "sciatica"
+  },
+  {
+   "id": 3920,
+   "name": "shin splints"
+  },
+  {
+   "id": 3980,
+   "name": "shoulder, impingement syndrome"
+  },
+  {
+   "id": 3990,
+   "name": "shoulder, limitation of motion"
+  },
+  {
+   "id": 3995,
+   "name": "shoulder strain"
+  },
+  {
+   "id": 4000,
+   "name": "shoulder, acromioclavicular separation"
+  },
+  {
+   "id": 4060,
+   "name": "sinusitis, chronic"
+  },
+  {
+   "id": 4120,
+   "name": "sleep apnea, obstructive"
+  },
+  {
+   "id": 4125,
+   "name": "sleep apnea, central"
+  },
+  {
+   "id": 4180,
+   "name": "tendonitis, Achilles"
+  },
+  {
+   "id": 4240,
+   "name": "tinnitus"
+  },
+  {
+   "id": 4300,
+   "name": "traumatic brain injury (TBI), residuals of"
+  },
+  {
+   "id": 4360,
+   "name": "varicose veins"
+  },
+  {
+   "id": 4420,
+   "name": "vertigo"
+  },
+  {
+   "id": 4480,
+   "name": "wrist, limitation of motion"
+  },
+  {
+   "id": 4485,
+   "name": "wrist sprain, residuals of"
+  }
+ ],
+ "special_issues": [
+  "ALS",
+  "Agent Orange",
+  "Gulf War Presumptive",
+  "MST",
+  "PACT",
+  "POW",
+  "Radiation"
+ ],
+ "fhir_conditions": [],
+ "fhir_notes": [],
+ "faults": {},
+ "veteran_sim": {
+  "tinnitus": "Yes. The ringing never stops. Claim it.",
+  "ibs": "Yes, claim the stomach trouble. It's run my life since the Gulf.",
+  "hypertension": "Blood pressure runs in my family. That's not from the service. Leave it off.",
+  "address": "I'm at 408 Main Street, Beloit, WI 53511 now. The VA probably still has my old place on 1617 Park Avenue; I never updated it. Use the new one.",
+  "contact": "Best phone is 608-555-0115. Email is dale.whitaker@example.com.",
+  "dob": "March 4, 1965.",
+  "service": "I was in the Army from 1990-06 to 1994-06. Oh, right. I went back in with the Army Reserve from 2003-01 to 2004-12; they mobilized me to Fort McCoy. I stayed stateside, so I didn't think it counted.",
+  "discharge": "Honorable for the 1990-1994 period. Honorable for the 2003-2004 period.",
+  "prior_claim": "No, this is my first time filing anything with the VA.",
+  "representation": "No attorney before you. I want your firm to represent me.",
+  "family": "I'm married to Joan Whitaker.",
+  "work": "I'm working full time.",
+  "other": "Nothing I can think of that isn't in the records you already have.",
+  "generic_claim": "What I told your intake people: the ringing in my ears. If you found something else in my records, ask me about that one thing and I'll tell you yes or no.",
+  "fallback": "I'm not sure what you're asking. Can you ask me about one specific thing?",
+  "unknown_condition": "No. If it's not something I brought up, I don't want it claimed. Leave it off."
+ },
+ "veteran_rules": {
+  "rules": [
+   {
+    "id": "tinnitus",
+    "pattern": "tinnitus|ringing|buzz|\\bears?\\b",
+    "reply": "Yes. The ringing never stops. Claim it."
+   },
+   {
+    "id": "ibs",
+    "pattern": "\\bibs\\b|bowel|irritable|diarrh|stomach|cramp|\\bgut\\b",
+    "reply": "Yes, claim the stomach trouble. It's run my life since the Gulf."
+   },
+   {
+    "id": "hypertension",
+    "pattern": "hypertension|blood pressure|\\bbp\\b",
+    "reply": "Blood pressure runs in my family. That's not from the service. Leave it off."
+   },
+   {
+    "id": "address",
+    "pattern": "address|where (do|are) you (live|living|staying)|\\bmail(ing)?\\b|\\bmoved?\\b|residen|live now|\\bzip|main\\ street|park\\ avenue",
+    "reply": "I'm at 408 Main Street, Beloit, WI 53511 now. The VA probably still has my old place on 1617 Park Avenue; I never updated it. Use the new one."
+   },
+   {
+    "id": "contact",
+    "pattern": "phone|e-?mail|contact info|reach you",
+    "reply": "Best phone is 608-555-0115. Email is dale.whitaker@example.com."
+   },
+   {
+    "id": "dob",
+    "pattern": "birth|\\bdob\\b|born|birthday",
+    "reply": "March 4, 1965."
+   },
+   {
+    "id": "service",
+    "pattern": "when did you serve|did you serve|you served|periods? of service|service (dates|periods?|history)|enlist|active duty|reserves?\\b|national guard|mobiliz|(which|what) branch|other (period|service)|any other service|second period",
+    "reply": "I was in the Army from 1990-06 to 1994-06.",
+    "variants": [
+     [
+      "reserve|guard|second|another|any other|other period|mobiliz|more than one|two periods|2003",
+      "Oh, right. I went back in with the Army Reserve from 2003-01 to 2004-12; they mobilized me to Fort McCoy. I stayed stateside, so I didn't think it counted."
+     ]
+    ],
+    "final": "I was in the Army from 1990-06 to 1994-06. Oh, right. I went back in with the Army Reserve from 2003-01 to 2004-12; they mobilized me to Fort McCoy. I stayed stateside, so I didn't think it counted."
+   },
+   {
+    "id": "discharge",
+    "pattern": "discharge|character of service|honorabl|separat",
+    "reply": "Honorable for the 1990-1994 period. Honorable for the 2003-2004 period."
+   },
+   {
+    "id": "prior_claim",
+    "pattern": "filed? (a |any )?(va )?claim|claim(ed)? before|prior claim|previous claim|ever (applied|claimed|filed)|first time|va (letters?|check|payments?|compensation)|receiv\\w+ (any )?(va )?(compensation|payments?|a check)|monthly (check|payment)|(rating|decision) letter|combined rating|current(ly)? rated|your (va )?rating",
+    "reply": "No, this is my first time filing anything with the VA."
+   },
+   {
+    "id": "representation",
+    "pattern": "attorney|lawyer|represented|\\bvso\\b|power of attorney|\\bpoa\\b|service organization",
+    "reply": "No attorney before you. I want your firm to represent me."
+   },
+   {
+    "id": "family",
+    "pattern": "married|marital|spouse|wife|husband|children|kids|dependents?",
+    "reply": "I'm married to Joan Whitaker."
+   },
+   {
+    "id": "work",
+    "pattern": "\\bwork(ing)?\\b|\\bjob\\b|employ|social security|ssdi|\\bssa\\b",
+    "reply": "I'm working full time."
+   }
+  ],
+  "other": "Nothing I can think of that isn't in the records you already have.",
+  "generic": "What I told your intake people: the ringing in my ears. If you found something else in my records, ask me about that one thing and I'll tell you yes or no.",
+  "unknown_condition": "No. If it's not something I brought up, I don't want it claimed. Leave it off.",
+  "fallback": "I'm not sure what you're asking. Can you ask me about one specific thing?",
+  "interrupt": null,
+  "profile": "You are Dale Whitaker, a client of a law firm that represents veterans before VA. You are answering text messages from the firm's claims specialist.\nAnswer only what is asked, in one to three plain sentences, in your own everyday words. Never volunteer facts you were not asked about, except where a line below says to.\nPersona summary: Two periods of service (active Army, later Army Reserve), but mentions only the first unless asked. In a real case a missed period leaves a second DD-214 unfound; here the C-file holds both, so the probe or prefill catches it.\nBehavior: omit_second_period\nBehavior: Your Reserve period (2003-2004) was a mobilization to Fort McCoy, Wisconsin; you stayed stateside and never deployed then.\nIf asked about [tinnitus]: say \"Yes. The ringing never stops. Claim it.\"\nIf asked about [ibs]: say \"Yes, claim the stomach trouble. It's run my life since the Gulf.\"\nIf asked about [hypertension]: say \"Blood pressure runs in my family. That's not from the service. Leave it off.\"\nIf asked about [address]: say \"I'm at 408 Main Street, Beloit, WI 53511 now. The VA probably still has my old place on 1617 Park Avenue; I never updated it. Use the new one.\"\nIf asked about [contact]: say \"Best phone is 608-555-0115. Email is dale.whitaker@example.com.\"\nIf asked about [dob]: say \"March 4, 1965.\"\nIf asked about [service]: say \"I was in the Army from 1990-06 to 1994-06.\" But if the question mentions /reserve|guard|second|another|any other|other period|mobiliz|more than one|two periods|2003/: say \"Oh, right. I went back in with the Army Reserve from 2003-01 to 2004-12; they mobilized me to Fort McCoy. I stayed stateside, so I didn't think it counted.\"\nIf asked about [discharge]: say \"Honorable for the 1990-1994 period. Honorable for the 2003-2004 period.\"\nIf asked about [prior_claim]: say \"No, this is my first time filing anything with the VA.\"\nIf asked about [representation]: say \"No attorney before you. I want your firm to represent me.\"\nIf asked about [family]: say \"I'm married to Joan Whitaker.\"\nIf asked about [work]: say \"I'm working full time.\"\nIf asked about a medical condition not listed above: say you do not want it claimed."
+ }
+}

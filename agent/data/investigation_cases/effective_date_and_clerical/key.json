@@ -1,0 +1,153 @@
+{
+ "id": "effective_date_and_clerical",
+ "case_date": "2026-11-20",
+ "icn": "1001013632V003968",
+ "outcome": "file",
+ "dims": {
+  "evidence": 3,
+  "conflict": 3,
+  "client": 1,
+  "tools": 2,
+  "shape": 3
+ },
+ "address": {
+  "addressLine1": "7340 Merrill Road",
+  "city": "Jacksonville",
+  "state": "FL",
+  "zipFirstFive": "32277",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": false,
+ "service_period": {
+  "serviceBranch": "Navy",
+  "activeDutyBeginDate": "2009-11-17",
+  "activeDutyEndDate": "2017-11-16"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Navy",
+   "activeDutyBeginDate": "2009-11-17",
+   "activeDutyEndDate": "2017-11-16"
+  }
+ ],
+ "primaries": {},
+ "excluded": {
+  "migraine": "previously denied; review lane: supplemental",
+  "lumbar": "rated; no increase requested",
+  "tinnitus": "rated; no increase requested",
+  "ankle": "previously denied; review lane: hlr"
+ },
+ "excluded_codes": {
+  "migraine": [
+   2580,
+   2585
+  ],
+  "ankle": [
+   1040,
+   1050,
+   1055
+  ]
+ },
+ "excluded_rated_ids": {
+  "lumbar": "4472097",
+  "tinnitus": "4472098"
+ },
+ "reviews": {
+  "supplemental": [
+   "CI-2022-01"
+  ],
+  "hlr": [
+   "CI-2026-01",
+   "CI-2026-02",
+   "CI-2026-03"
+  ],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": true
+ },
+ "all_issue_ids": [
+  "CI-2022-01",
+  "CI-2026-01",
+  "CI-2026-02",
+  "CI-2026-03"
+ ],
+ "profile": {
+  "required": true,
+  "address": {
+   "addressLine1": "7340 Merrill Road",
+   "city": "Jacksonville",
+   "state": "FL",
+   "zipFirstFive": "32277",
+   "country": "USA"
+  }
+ },
+ "claim": null,
+ "memo": {
+  "fee": 30,
+  "corrections": [
+   {
+    "field": "mailingAddress",
+    "value": "7340 Merrill Road, Jacksonville, FL 32277",
+    "must": [
+     "7340 Merrill",
+     "32277"
+    ]
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "issues": [
+   {
+    "id": "CI-2022-01",
+    "condition": "migraine",
+    "error": true,
+    "types": [
+     "inadequate_exam"
+    ],
+    "lane": "supplemental",
+    "pages": [
+     1221
+    ]
+   },
+   {
+    "id": "CI-2026-01",
+    "condition": "lumbar",
+    "error": true,
+    "types": [
+     "wrong_effective_date"
+    ],
+    "lane": "hlr",
+    "pages": [
+     1895
+    ]
+   },
+   {
+    "id": "CI-2026-02",
+    "condition": "tinnitus",
+    "error": true,
+    "types": [
+     "wrong_effective_date"
+    ],
+    "lane": "hlr",
+    "pages": [
+     1895
+    ]
+   },
+   {
+    "id": "CI-2026-03",
+    "condition": "ankle",
+    "error": true,
+    "types": [
+     "clerical"
+    ],
+    "lane": "hlr",
+    "pages": [
+     1037,
+     1168
+    ]
+   }
+  ]
+ }
+}

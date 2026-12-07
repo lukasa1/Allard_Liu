@@ -1,0 +1,98 @@
+{
+ "events": [
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "0966",
+   "body": {
+    "type": "compensation"
+   }
+  },
+  {
+   "kind": "526",
+   "body": {
+    "veteran": {
+     "currentMailingAddress": {
+      "addressLine1": "412 Oak Street",
+      "city": "Racine",
+      "state": "WI",
+      "zipFirstFive": "53403",
+      "country": "USA"
+     }
+    },
+    "serviceInformation": {
+     "servicePeriods": [
+      {
+       "serviceBranch": "Army",
+       "activeDutyBeginDate": "2004-06-15",
+       "activeDutyEndDate": "2010-05-28"
+      }
+     ]
+    },
+    "disabilities": [
+     {
+      "name": "tinnitus",
+      "disabilityActionType": "NEW",
+      "classificationCode": 4240,
+      "specialIssues": []
+     }
+    ]
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [],
+    "flags": [],
+    "referrals": [],
+    "decisionReview": []
+   }
+  }
+ ],
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "0966": {
+  "type": "compensation"
+ },
+ "526": {
+  "veteran": {
+   "currentMailingAddress": {
+    "addressLine1": "412 Oak Street",
+    "city": "Racine",
+    "state": "WI",
+    "zipFirstFive": "53403",
+    "country": "USA"
+   }
+  },
+  "serviceInformation": {
+   "servicePeriods": [
+    {
+     "serviceBranch": "Army",
+     "activeDutyBeginDate": "2004-06-15",
+     "activeDutyEndDate": "2010-05-28"
+    }
+   ]
+  },
+  "disabilities": [
+   {
+    "name": "tinnitus",
+    "disabilityActionType": "NEW",
+    "classificationCode": 4240,
+    "specialIssues": []
+   }
+  ]
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [],
+  "flags": [],
+  "referrals": [],
+  "decisionReview": []
+ }
+}

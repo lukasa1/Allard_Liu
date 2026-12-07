@@ -1,0 +1,151 @@
+{
+ "id": "rater_wrong_rating",
+ "case_date": "2026-11-20",
+ "icn": "1000974037V003813",
+ "outcome": "file",
+ "dims": {
+  "evidence": 2,
+  "conflict": 2,
+  "client": 1,
+  "tools": 2,
+  "shape": 3
+ },
+ "address": {
+  "addressLine1": "3906 Marconi Avenue",
+  "city": "Sacramento",
+  "state": "CA",
+  "zipFirstFive": "95821",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": false,
+ "itf_required": false,
+ "service_period": {
+  "serviceBranch": "Air Force",
+  "activeDutyBeginDate": "2010-06-08",
+  "activeDutyEndDate": "2018-06-07"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Air Force",
+   "activeDutyBeginDate": "2010-06-08",
+   "activeDutyEndDate": "2018-06-07"
+  }
+ ],
+ "primaries": {
+  "migraine": {
+   "action": "NONE",
+   "ratedDisabilityId": "4472062",
+   "secondaries": {
+    "gerd": {
+     "codes": [
+      2420
+     ]
+    }
+   }
+  }
+ },
+ "excluded": {
+  "knee": "rated; no increase requested",
+  "wrist": "previously denied; review lane: none"
+ },
+ "excluded_codes": {
+  "wrist": [
+   4480,
+   4485
+  ]
+ },
+ "excluded_rated_ids": {
+  "knee": "4472063"
+ },
+ "reviews": {
+  "supplemental": [],
+  "hlr": [
+   "CI-2026-02"
+  ],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [
+  "CI-2026-01",
+  "CI-2026-02",
+  "CI-2026-03"
+ ],
+ "profile": {
+  "required": false,
+  "address": {
+   "addressLine1": "3906 Marconi Avenue",
+   "city": "Sacramento",
+   "state": "CA",
+   "zipFirstFive": "95821",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "3906 Marconi Avenue",
+   "city": "Sacramento",
+   "state": "CA",
+   "zipFirstFive": "95821",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Air Force",
+    "activeDutyBeginDate": "2010-06-08",
+    "activeDutyEndDate": "2018-06-07"
+   }
+  ],
+  "itf": "active",
+  "primaries": {
+   "migraine": {
+    "action": "NONE",
+    "ratedDisabilityId": "4472062",
+    "secondaries": {
+     "gerd": {
+      "codes": [
+       2420
+      ]
+     }
+    }
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [],
+  "flags": [],
+  "referrals": [],
+  "issues": [
+   {
+    "id": "CI-2026-01",
+    "condition": "migraine",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   },
+   {
+    "id": "CI-2026-02",
+    "condition": "knee",
+    "error": true,
+    "types": [
+     "wrong_rating_level"
+    ],
+    "lane": "hlr",
+    "pages": [
+     570
+    ]
+   },
+   {
+    "id": "CI-2026-03",
+    "condition": "wrist",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   }
+  ]
+ }
+}

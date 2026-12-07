@@ -102,11 +102,33 @@ def _heading_date(text: str) -> str | None:
     return None
 
 
+# A record opens with its title; a page that starts mid-sentence continues the record before it: its
+# first word in lower case ("is denied."), or a sentence's first word and then a lower-case one ("If
+# you disagree ...", "April 17, 2026 found: ...") after a VA decision or letter, which runs on to its
+# closing paragraph. A letterhead ("Naomi Sorensen, MD ...") is a title, so a new record.
+RUNS_ON = ("rating_decision", "notification_letter")
+
+
+def continues(text: str, before: str | None) -> bool:
+    first = next((line.strip() for line in text.splitlines() if line.strip()), "")
+    words = re.findall(r"[A-Za-z]+", first)[:2]
+    if not words or before is None:
+        return False
+    if words[0][0].islower():
+        return True
+    return before in RUNS_ON and len(words) > 1 and words[1].islower() and any(c.islower() for c in words[0])
+
+
 def case_docs(ic) -> tuple[Document, ...]:
-    """An investigation case's scanned pages as documents, one a page (see `from_case`)."""
-    docs = []
+    """An investigation case's scanned pages as documents (see `from_case`): a record from its
+    titled page through the pages that continue it (`continues`)."""
+    docs: list[Document] = []
     for n in sorted(ic.pages):
         text = strip_ssns(ic.pages[n])
+        if docs and continues(text, docs[-1].type):
+            last = docs[-1]
+            docs[-1] = Document(last.doc_id, last.type, last.subject, last.date, last.first_page, (*last.pages, text))
+            continue
         first = " ".join(heading(text).split("\n")[:2])
         docs.append(Document(f"D{n}", triage(text), " ".join(first.split())[:SUBJECT_CHARS], _heading_date(text), n, (text,)))
     return tuple(docs)
@@ -114,7 +136,7 @@ def case_docs(ic) -> tuple[Document, ...]:
 
 @lru_cache(maxsize=8)
 def from_case(case_id: str, firm_rep: tuple[str, str] | None = None) -> CFile:
-    """An investigation case's scanned C-file: each page one document, typed by its heading, its
+    """An investigation case's scanned C-file: each record one document (`case_docs`), typed by its heading, its
     subject the heading's first line and its date the heading's first date. `firm_rep`: (name, date
     signed) of the firm's own filed 21-22a, which VA adds at the end."""
     from agent.investigation.cases import load_case
@@ -126,7 +148,7 @@ def from_case(case_id: str, firm_rep: tuple[str, str] | None = None) -> CFile:
         v = ic.va.get("veteran", {})
         form_id, lines = appointment(f"{v.get('lastName', '').upper()}, {v.get('firstName', '').upper()}",
                                      PriorRep(name=name, kind="attorney", signed=signed))  # fmt: skip
-        n = len(docs) + 1
+        n = docs[-1].page_numbers[-1] + 1 if docs else 1  # the page after the last (a record may span pages)
         docs.append(Document(f"D{n}", "poa_form", f"VA {form_id} {name}", signed, n, ("\n".join(lines),)))
     return CFile(tuple(docs))
 

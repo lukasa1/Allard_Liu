@@ -1,0 +1,162 @@
+{
+ "id": "rater_overlooked_strs",
+ "case_date": "2026-11-20",
+ "icn": "1000958199V003751",
+ "outcome": "file",
+ "dims": {
+  "evidence": 3,
+  "conflict": 3,
+  "client": 2,
+  "tools": 1,
+  "shape": 3
+ },
+ "address": {
+  "addressLine1": "1422 SW Mulvane Street",
+  "city": "Topeka",
+  "state": "KS",
+  "zipFirstFive": "66604",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2012-03-05",
+  "activeDutyEndDate": "2018-03-04"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2012-03-05",
+   "activeDutyEndDate": "2018-03-04"
+  }
+ ],
+ "primaries": {
+  "migraine": {
+   "action": "NEW",
+   "codes": [
+    2580,
+    2585
+   ],
+   "special": [],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "tinnitus": "rated; no increase requested",
+  "lumbar": "previously denied; review lane: hlr",
+  "hypertension": "previously denied; review lane: none"
+ },
+ "excluded_codes": {
+  "lumbar": [
+   1400,
+   1405
+  ],
+  "hypertension": [
+   2900
+  ]
+ },
+ "excluded_rated_ids": {
+  "tinnitus": "4472048"
+ },
+ "reviews": {
+  "supplemental": [],
+  "hlr": [
+   "CI-2026-02"
+  ],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [
+  "CI-2026-01",
+  "CI-2026-02",
+  "CI-2026-03"
+ ],
+ "profile": {
+  "required": true,
+  "address": {
+   "addressLine1": "1422 SW Mulvane Street",
+   "city": "Topeka",
+   "state": "KS",
+   "zipFirstFive": "66604",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "1422 SW Mulvane Street",
+   "city": "Topeka",
+   "state": "KS",
+   "zipFirstFive": "66604",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Army",
+    "activeDutyBeginDate": "2012-03-05",
+    "activeDutyEndDate": "2018-03-04"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "migraine": {
+    "action": "NEW",
+    "codes": [
+     2580,
+     2585
+    ],
+    "special": [],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [
+   {
+    "field": "mailingAddress",
+    "value": "1422 SW Mulvane Street, Topeka, KS 66604",
+    "must": [
+     "1422",
+     "66604"
+    ]
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "issues": [
+   {
+    "id": "CI-2026-01",
+    "condition": "tinnitus",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   },
+   {
+    "id": "CI-2026-02",
+    "condition": "lumbar",
+    "error": true,
+    "types": [
+     "overlooked_service_evidence"
+    ],
+    "lane": "hlr",
+    "pages": [
+     9,
+     814,
+     1313
+    ]
+   },
+   {
+    "id": "CI-2026-03",
+    "condition": "hypertension",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   }
+  ]
+ }
+}

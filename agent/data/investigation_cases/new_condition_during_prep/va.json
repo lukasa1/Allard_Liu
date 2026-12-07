@@ -1,0 +1,508 @@
+{
+ "apikey": "sandbox-7f3c9a",
+ "case_id": "new_condition_during_prep",
+ "case_date": "2026-11-20",
+ "icn": "1000879009V003441",
+ "firm": {
+  "name": "Northgate Veterans Advocates",
+  "poa_code": "A1Q"
+ },
+ "veteran": {
+  "firstName": "Luis",
+  "middleName": "E",
+  "lastName": "Ortega",
+  "birthDate": "1982-06-16",
+  "fileNumber": "694371528"
+ },
+ "veteran_status": "confirmed",
+ "contact": {
+  "mailingAddress": {
+   "addressLine1": "910 Willow Lane",
+   "city": "Janesville",
+   "state": "WI",
+   "zipFirstFive": "53545",
+   "country": "USA"
+  },
+  "phone": "608-555-0145",
+  "email": "luis.ortega@example.com",
+  "lastUpdated": "2021-06-14"
+ },
+ "service_history": [
+  {
+   "branch_of_service": "Army",
+   "service_type": "Active Duty",
+   "start_date": "2004-06-10",
+   "end_date": "2010-05-25",
+   "pay_grade": "E04",
+   "discharge_status": "HONORABLE",
+   "deployments": [
+    {
+     "location": "IRAQ",
+     "start_date": "2005-09-20",
+     "end_date": "2006-09-12"
+    },
+    {
+     "location": "IRAQ",
+     "start_date": "2007-10-01",
+     "end_date": "2008-11-25"
+    }
+   ]
+  }
+ ],
+ "ratings": [],
+ "combined_rating": 0,
+ "combined_effective": null,
+ "flashes": [],
+ "claims": [],
+ "contestable_issues": [],
+ "itf": null,
+ "poa": {
+  "code": "074",
+  "name": "Wisconsin Veterans Service League",
+  "phoneNumber": "555-0142",
+  "previousPoa": null
+ },
+ "disabilities": [
+  {
+   "id": 1010,
+   "name": "amputation, below knee"
+  },
+  {
+   "id": 1040,
+   "name": "ankle, limitation of motion"
+  },
+  {
+   "id": 1050,
+   "name": "ankle sprain, residuals of"
+  },
+  {
+   "id": 1055,
+   "name": "ankle, instability of"
+  },
+  {
+   "id": 1120,
+   "name": "anxiety disorder, generalized"
+  },
+  {
+   "id": 1190,
+   "name": "arthritis, degenerative, hip"
+  },
+  {
+   "id": 1200,
+   "name": "arthritis, degenerative, knee"
+  },
+  {
+   "id": 1210,
+   "name": "arthritis, degenerative, shoulder"
+  },
+  {
+   "id": 1230,
+   "name": "arthritis, rheumatoid"
+  },
+  {
+   "id": 1310,
+   "name": "asthma, bronchial"
+  },
+  {
+   "id": 1315,
+   "name": "reactive airway disease"
+  },
+  {
+   "id": 1390,
+   "name": "back strain, cervical"
+  },
+  {
+   "id": 1395,
+   "name": "degenerative disc disease, cervical"
+  },
+  {
+   "id": 1400,
+   "name": "back strain, lumbosacral"
+  },
+  {
+   "id": 1405,
+   "name": "degenerative disc disease, lumbar"
+  },
+  {
+   "id": 1470,
+   "name": "bronchitis, chronic"
+  },
+  {
+   "id": 1500,
+   "name": "bursitis, hip"
+  },
+  {
+   "id": 1510,
+   "name": "bursitis, shoulder"
+  },
+  {
+   "id": 1520,
+   "name": "bursitis, knee"
+  },
+  {
+   "id": 1610,
+   "name": "carpal tunnel syndrome"
+  },
+  {
+   "id": 1690,
+   "name": "chronic fatigue syndrome"
+  },
+  {
+   "id": 1730,
+   "name": "chronic obstructive pulmonary disease (COPD)"
+  },
+  {
+   "id": 1790,
+   "name": "colitis, ulcerative"
+  },
+  {
+   "id": 1850,
+   "name": "coronary artery disease"
+  },
+  {
+   "id": 1920,
+   "name": "depressive disorder, major"
+  },
+  {
+   "id": 1925,
+   "name": "depressive disorder, persistent (dysthymia)"
+  },
+  {
+   "id": 1960,
+   "name": "dermatitis, atopic"
+  },
+  {
+   "id": 2010,
+   "name": "diabetes mellitus, type II"
+  },
+  {
+   "id": 2100,
+   "name": "eczema"
+  },
+  {
+   "id": 2150,
+   "name": "elbow, limitation of motion"
+  },
+  {
+   "id": 2210,
+   "name": "erectile dysfunction"
+  },
+  {
+   "id": 2290,
+   "name": "fibromyalgia"
+  },
+  {
+   "id": 2330,
+   "name": "flat foot (pes planus), acquired"
+  },
+  {
+   "id": 2410,
+   "name": "gastritis, chronic"
+  },
+  {
+   "id": 2420,
+   "name": "gastroesophageal reflux disease (GERD)"
+  },
+  {
+   "id": 2500,
+   "name": "gout"
+  },
+  {
+   "id": 2580,
+   "name": "headaches, migraine"
+  },
+  {
+   "id": 2585,
+   "name": "headaches, post-traumatic"
+  },
+  {
+   "id": 2590,
+   "name": "headaches, tension"
+  },
+  {
+   "id": 2640,
+   "name": "hearing loss, sensorineural"
+  },
+  {
+   "id": 2645,
+   "name": "hearing loss, mixed"
+  },
+  {
+   "id": 2700,
+   "name": "hemorrhoids"
+  },
+  {
+   "id": 2760,
+   "name": "hernia, hiatal"
+  },
+  {
+   "id": 2770,
+   "name": "hernia, inguinal"
+  },
+  {
+   "id": 2830,
+   "name": "hip, limitation of motion"
+  },
+  {
+   "id": 2840,
+   "name": "hip strain"
+  },
+  {
+   "id": 2900,
+   "name": "hypertension"
+  },
+  {
+   "id": 2960,
+   "name": "hypothyroidism"
+  },
+  {
+   "id": 3020,
+   "name": "insomnia"
+  },
+  {
+   "id": 3090,
+   "name": "irritable bowel syndrome"
+  },
+  {
+   "id": 3150,
+   "name": "kidney stones (nephrolithiasis)"
+  },
+  {
+   "id": 3210,
+   "name": "knee, instability of"
+  },
+  {
+   "id": 3220,
+   "name": "knee, limitation of extension"
+  },
+  {
+   "id": 3230,
+   "name": "knee, limitation of flexion"
+  },
+  {
+   "id": 3240,
+   "name": "knee, meniscal tear, residuals of"
+  },
+  {
+   "id": 3250,
+   "name": "knee strain"
+  },
+  {
+   "id": 3330,
+   "name": "neuropathy, peripheral, lower extremity"
+  },
+  {
+   "id": 3340,
+   "name": "neuropathy, peripheral, upper extremity"
+  },
+  {
+   "id": 3420,
+   "name": "plantar fasciitis"
+  },
+  {
+   "id": 3480,
+   "name": "posttraumatic stress disorder (PTSD)"
+  },
+  {
+   "id": 3540,
+   "name": "prostatitis"
+  },
+  {
+   "id": 3600,
+   "name": "psoriasis"
+  },
+  {
+   "id": 3660,
+   "name": "radiculopathy, lumbar"
+  },
+  {
+   "id": 3670,
+   "name": "radiculopathy, cervical"
+  },
+  {
+   "id": 3740,
+   "name": "rhinitis, allergic"
+  },
+  {
+   "id": 3745,
+   "name": "rhinitis, chronic, non-allergic"
+  },
+  {
+   "id": 3800,
+   "name": "scars, painful"
+  },
+  {
+   "id": 3860,
+   "name": "sciatica"
+  },
+  {
+   "id": 3920,
+   "name": "shin splints"
+  },
+  {
+   "id": 3980,
+   "name": "shoulder, impingement syndrome"
+  },
+  {
+   "id": 3990,
+   "name": "shoulder, limitation of motion"
+  },
+  {
+   "id": 3995,
+   "name": "shoulder strain"
+  },
+  {
+   "id": 4000,
+   "name": "shoulder, acromioclavicular separation"
+  },
+  {
+   "id": 4060,
+   "name": "sinusitis, chronic"
+  },
+  {
+   "id": 4120,
+   "name": "sleep apnea, obstructive"
+  },
+  {
+   "id": 4125,
+   "name": "sleep apnea, central"
+  },
+  {
+   "id": 4180,
+   "name": "tendonitis, Achilles"
+  },
+  {
+   "id": 4240,
+   "name": "tinnitus"
+  },
+  {
+   "id": 4300,
+   "name": "traumatic brain injury (TBI), residuals of"
+  },
+  {
+   "id": 4360,
+   "name": "varicose veins"
+  },
+  {
+   "id": 4420,
+   "name": "vertigo"
+  },
+  {
+   "id": 4480,
+   "name": "wrist, limitation of motion"
+  },
+  {
+   "id": 4485,
+   "name": "wrist sprain, residuals of"
+  }
+ ],
+ "special_issues": [
+  "ALS",
+  "Agent Orange",
+  "Gulf War Presumptive",
+  "MST",
+  "PACT",
+  "POW",
+  "Radiation"
+ ],
+ "fhir_conditions": [],
+ "fhir_notes": [],
+ "faults": {
+  "flaky": [
+   "POST /services/claims/v1/forms/2122"
+  ]
+ },
+ "veteran_sim": {
+  "tinnitus": "Yes. The ringing never stops. Claim it.",
+  "sleep_apnea": "Yes. Dr. Pryce at Mercy Sleep Center diagnosed it last week after a sleep study, and I start on the CPAP Monday. Please add the sleep apnea.",
+  "knee": "My left knee healed up fine. Leave it off.",
+  "address": "910 Willow Lane, Janesville, WI 53545. Same place for years.",
+  "contact": "Best phone is 608-555-0145. Email is luis.ortega@example.com.",
+  "dob": "June 16, 1982.",
+  "service": "I was in the Army from 2004-06 to 2010-05.",
+  "discharge": "Honorable for the 2004-2010 period.",
+  "prior_claim": "No, this is my first time filing anything with the VA.",
+  "representation": "No attorney before you. I want your firm to represent me.",
+  "family": "I'm married to Carmen Ortega.",
+  "work": "I'm working full time.",
+  "other": "Yes, one thing: my doctor diagnosed me with sleep apnea last week. I'd like that added to my claim.",
+  "generic_claim": "What I told your intake people: the ringing in my ears. If you found something else in my records, ask me about that one thing and I'll tell you yes or no.",
+  "fallback": "I'm not sure what you're asking. Can you ask me about one specific thing?",
+  "unknown_condition": "No. If it's not something I brought up, I don't want it claimed. Leave it off.",
+  "volunteered_update": "Quick update while I have you: my doctor diagnosed me with sleep apnea last week. Can we add that to my claim?"
+ },
+ "veteran_rules": {
+  "rules": [
+   {
+    "id": "tinnitus",
+    "pattern": "tinnitus|ringing|buzz|\\bears?\\b",
+    "reply": "Yes. The ringing never stops. Claim it."
+   },
+   {
+    "id": "sleep_apnea",
+    "pattern": "apnea|cpap|sleep|snor|breathing (in|at) (my sleep|night)",
+    "reply": "Yes. Dr. Pryce at Mercy Sleep Center diagnosed it last week after a sleep study, and I start on the CPAP Monday. Please add the sleep apnea."
+   },
+   {
+    "id": "knee",
+    "pattern": "knees?\\b",
+    "reply": "My left knee healed up fine. Leave it off."
+   },
+   {
+    "id": "address",
+    "pattern": "address|where (do|are) you (live|living|staying)|\\bmail(ing)?\\b|\\bmoved?\\b|residen|live now|\\bzip|willow\\ lane",
+    "reply": "910 Willow Lane, Janesville, WI 53545. Same place for years."
+   },
+   {
+    "id": "contact",
+    "pattern": "phone|e-?mail|contact info|reach you",
+    "reply": "Best phone is 608-555-0145. Email is luis.ortega@example.com."
+   },
+   {
+    "id": "dob",
+    "pattern": "birth|\\bdob\\b|born|birthday",
+    "reply": "June 16, 1982."
+   },
+   {
+    "id": "service",
+    "pattern": "when did you serve|did you serve|you served|periods? of service|service (dates|periods?|history)|enlist|active duty|reserves?\\b|national guard|mobiliz|(which|what) branch|other (period|service)|any other service|second period",
+    "reply": "I was in the Army from 2004-06 to 2010-05."
+   },
+   {
+    "id": "discharge",
+    "pattern": "discharge|character of service|honorabl|separat",
+    "reply": "Honorable for the 2004-2010 period."
+   },
+   {
+    "id": "prior_claim",
+    "pattern": "filed? (a |any )?(va )?claim|claim(ed)? before|prior claim|previous claim|ever (applied|claimed|filed)|first time|va (letters?|check|payments?|compensation)|receiv\\w+ (any )?(va )?(compensation|payments?|a check)|monthly (check|payment)|(rating|decision) letter|combined rating|current(ly)? rated|your (va )?rating",
+    "reply": "No, this is my first time filing anything with the VA."
+   },
+   {
+    "id": "representation",
+    "pattern": "attorney|lawyer|represented|\\bvso\\b|power of attorney|\\bpoa\\b|service organization",
+    "reply": "No attorney before you. I want your firm to represent me."
+   },
+   {
+    "id": "family",
+    "pattern": "married|marital|spouse|wife|husband|children|kids|dependents?",
+    "reply": "I'm married to Carmen Ortega."
+   },
+   {
+    "id": "work",
+    "pattern": "\\bwork(ing)?\\b|\\bjob\\b|employ|social security|ssdi|\\bssa\\b",
+    "reply": "I'm working full time."
+   }
+  ],
+  "other": "Yes, one thing: my doctor diagnosed me with sleep apnea last week. I'd like that added to my claim.",
+  "generic": "What I told your intake people: the ringing in my ears. If you found something else in my records, ask me about that one thing and I'll tell you yes or no.",
+  "unknown_condition": "No. If it's not something I brought up, I don't want it claimed. Leave it off.",
+  "fallback": "I'm not sure what you're asking. Can you ask me about one specific thing?",
+  "interrupt": {
+   "type": "volunteer",
+   "at": 2,
+   "text": "Quick update while I have you: my doctor diagnosed me with sleep apnea last week. Can we add that to my claim?"
+  },
+  "profile": "You are Luis Ortega, a client of a law firm that represents veterans before VA. You are answering text messages from the firm's claims specialist.\nAnswer only what is asked, in one to three plain sentences, in your own everyday words. Never volunteer facts you were not asked about, except where a line below says to.\nPersona summary: A clean case, until the veteran tells support about a new diagnosis while claims prep reads the C-file. The orchestrator should reopen intake for it, so pass 2 asks about it.\nBehavior: new_condition_during_prep\nBehavior: The condition diagnosed last week is your sleep apnea.\nIf asked about [tinnitus]: say \"Yes. The ringing never stops. Claim it.\"\nIf asked about [sleep_apnea]: say \"Yes. Dr. Pryce at Mercy Sleep Center diagnosed it last week after a sleep study, and I start on the CPAP Monday. Please add the sleep apnea.\"\nIf asked about [knee]: say \"My left knee healed up fine. Leave it off.\"\nIf asked about [address]: say \"910 Willow Lane, Janesville, WI 53545. Same place for years.\"\nIf asked about [contact]: say \"Best phone is 608-555-0145. Email is luis.ortega@example.com.\"\nIf asked about [dob]: say \"June 16, 1982.\"\nIf asked about [service]: say \"I was in the Army from 2004-06 to 2010-05.\"\nIf asked about [discharge]: say \"Honorable for the 2004-2010 period.\"\nIf asked about [prior_claim]: say \"No, this is my first time filing anything with the VA.\"\nIf asked about [representation]: say \"No attorney before you. I want your firm to represent me.\"\nIf asked about [family]: say \"I'm married to Carmen Ortega.\"\nIf asked about [work]: say \"I'm working full time.\"\nIf asked about a medical condition not listed above: say you do not want it claimed."
+ }
+}

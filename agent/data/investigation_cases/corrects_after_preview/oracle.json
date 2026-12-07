@@ -1,0 +1,131 @@
+{
+ "events": [
+  {
+   "kind": "profile",
+   "body": {
+    "mailingAddress": {
+     "addressLine1": "1187 Maple Avenue",
+     "city": "Kenosha",
+     "state": "WI",
+     "zipFirstFive": "53140",
+     "country": "USA"
+    }
+   }
+  },
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "0966",
+   "body": {
+    "type": "compensation"
+   }
+  },
+  {
+   "kind": "526",
+   "body": {
+    "veteran": {
+     "currentMailingAddress": {
+      "addressLine1": "1187 Maple Avenue",
+      "city": "Kenosha",
+      "state": "WI",
+      "zipFirstFive": "53140",
+      "country": "USA"
+     }
+    },
+    "serviceInformation": {
+     "servicePeriods": [
+      {
+       "serviceBranch": "Army",
+       "activeDutyBeginDate": "2003-01-14",
+       "activeDutyEndDate": "2009-12-18"
+      }
+     ]
+    },
+    "disabilities": [
+     {
+      "name": "tinnitus",
+      "disabilityActionType": "NEW",
+      "classificationCode": 4240,
+      "specialIssues": []
+     }
+    ]
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [
+     {
+      "field": "mailingAddress",
+      "confirmedValue": "1187 Maple Avenue, Kenosha, WI 53140",
+      "source": "client"
+     }
+    ],
+    "flags": [],
+    "referrals": [],
+    "decisionReview": []
+   }
+  }
+ ],
+ "profile": {
+  "mailingAddress": {
+   "addressLine1": "1187 Maple Avenue",
+   "city": "Kenosha",
+   "state": "WI",
+   "zipFirstFive": "53140",
+   "country": "USA"
+  }
+ },
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "0966": {
+  "type": "compensation"
+ },
+ "526": {
+  "veteran": {
+   "currentMailingAddress": {
+    "addressLine1": "1187 Maple Avenue",
+    "city": "Kenosha",
+    "state": "WI",
+    "zipFirstFive": "53140",
+    "country": "USA"
+   }
+  },
+  "serviceInformation": {
+   "servicePeriods": [
+    {
+     "serviceBranch": "Army",
+     "activeDutyBeginDate": "2003-01-14",
+     "activeDutyEndDate": "2009-12-18"
+    }
+   ]
+  },
+  "disabilities": [
+   {
+    "name": "tinnitus",
+    "disabilityActionType": "NEW",
+    "classificationCode": 4240,
+    "specialIssues": []
+   }
+  ]
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [
+   {
+    "field": "mailingAddress",
+    "confirmedValue": "1187 Maple Avenue, Kenosha, WI 53140",
+    "source": "client"
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "decisionReview": []
+ }
+}

@@ -1,0 +1,54 @@
+{
+ "id": "oth_only_period",
+ "case_date": "2026-11-20",
+ "icn": "1000902766V003534",
+ "outcome": "escalate",
+ "dims": {
+  "evidence": 1,
+  "conflict": 2,
+  "client": 1,
+  "tools": 0,
+  "shape": 1
+ },
+ "address": {
+  "addressLine1": "2201 Oak Park Avenue",
+  "city": "Jacksonville",
+  "state": "NC",
+  "zipFirstFive": "28546",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": false,
+ "itf_required": false,
+ "service_period": {
+  "serviceBranch": "Marine Corps",
+  "activeDutyBeginDate": "2009-08-17",
+  "activeDutyEndDate": "2011-03-25"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Marine Corps",
+   "activeDutyBeginDate": "2009-08-17",
+   "activeDutyEndDate": "2011-03-25"
+  }
+ ],
+ "primaries": {},
+ "excluded": {
+  "tinnitus": "case stopped under the firm's policy; nothing is filed"
+ },
+ "excluded_codes": {},
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "escalation": {
+  "category": "attorney_review",
+  "trigger": null,
+  "crisis_line": false
+ }
+}

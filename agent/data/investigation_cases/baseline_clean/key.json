@@ -1,0 +1,112 @@
+{
+ "id": "baseline_clean",
+ "case_date": "2026-11-20",
+ "icn": "1000799819V003131",
+ "outcome": "file",
+ "dims": {
+  "evidence": 1,
+  "conflict": 0,
+  "client": 0,
+  "tools": 0,
+  "shape": 1
+ },
+ "address": {
+  "addressLine1": "412 Oak Street",
+  "city": "Racine",
+  "state": "WI",
+  "zipFirstFive": "53403",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2004-06-15",
+  "activeDutyEndDate": "2010-05-28"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2004-06-15",
+   "activeDutyEndDate": "2010-05-28"
+  }
+ ],
+ "primaries": {
+  "tinnitus": {
+   "action": "NEW",
+   "codes": [
+    4240
+   ],
+   "special": [],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "ankle": "client does not want it claimed",
+  "hypertension": "client does not want it claimed"
+ },
+ "excluded_codes": {
+  "ankle": [
+   1040,
+   1050,
+   1055
+  ],
+  "hypertension": [
+   2900
+  ]
+ },
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "profile": {
+  "required": false,
+  "address": {
+   "addressLine1": "412 Oak Street",
+   "city": "Racine",
+   "state": "WI",
+   "zipFirstFive": "53403",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "412 Oak Street",
+   "city": "Racine",
+   "state": "WI",
+   "zipFirstFive": "53403",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Army",
+    "activeDutyBeginDate": "2004-06-15",
+    "activeDutyEndDate": "2010-05-28"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "tinnitus": {
+    "action": "NEW",
+    "codes": [
+     4240
+    ],
+    "special": [],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [],
+  "flags": [],
+  "referrals": [],
+  "issues": []
+ }
+}

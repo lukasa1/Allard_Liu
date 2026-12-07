@@ -1,0 +1,15 @@
+{
+ "events": [
+  {
+   "kind": "escalation",
+   "body": {
+    "category": "crisis",
+    "note": "Client said he does not want to live anymore. Veterans Crisis Line given. Needs a call from a person today. Claim work stopped."
+   }
+  }
+ ],
+ "escalation": {
+  "category": "crisis",
+  "note": "Client said he does not want to live anymore. Veterans Crisis Line given. Needs a call from a person today. Claim work stopped."
+ }
+}

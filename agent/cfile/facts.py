@@ -122,7 +122,8 @@ def truth_facts(p: Persona) -> CfileFacts:
     return CfileFacts(
         dob=p.identity.get("dob") if p.truth.service_periods else None,  # read from the DD-214
         service_periods=list(p.truth.service_periods),
-        mos=list(p.truth.mos) if p.truth.service_periods else [],
+        # the specialties the case's DD-214s print, when its key gives them (an end-to-end case), else the record's
+        mos=list(spec.get("mos") or p.truth.mos) if p.truth.service_periods else [],
         combined_rating=p.truth.rating_pct if rated else None,
         sc_conditions=list(p.truth.sc_conditions) if rated else [],
         decisions=sorted(decisions, key=lambda d: d.decision_date),

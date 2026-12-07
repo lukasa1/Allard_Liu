@@ -1,0 +1,122 @@
+{
+ "events": [
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "0966",
+   "body": {
+    "type": "compensation"
+   }
+  },
+  {
+   "kind": "526",
+   "body": {
+    "veteran": {
+     "currentMailingAddress": {
+      "addressLine1": "88 Elm Street",
+      "city": "Killeen",
+      "state": "TX",
+      "zipFirstFive": "76541",
+      "country": "USA"
+     }
+    },
+    "serviceInformation": {
+     "servicePeriods": [
+      {
+       "serviceBranch": "Army",
+       "activeDutyBeginDate": "2004-06-22",
+       "activeDutyEndDate": "2010-05-14"
+      }
+     ]
+    },
+    "disabilities": [
+     {
+      "name": "tinnitus",
+      "disabilityActionType": "NEW",
+      "classificationCode": 4240,
+      "specialIssues": []
+     },
+     {
+      "name": "back strain, lumbosacral",
+      "disabilityActionType": "NEW",
+      "classificationCode": 1400,
+      "specialIssues": []
+     },
+     {
+      "name": "sleep apnea, obstructive",
+      "disabilityActionType": "NEW",
+      "classificationCode": 4120,
+      "specialIssues": []
+     }
+    ]
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [],
+    "flags": [],
+    "referrals": [],
+    "decisionReview": []
+   }
+  }
+ ],
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "0966": {
+  "type": "compensation"
+ },
+ "526": {
+  "veteran": {
+   "currentMailingAddress": {
+    "addressLine1": "88 Elm Street",
+    "city": "Killeen",
+    "state": "TX",
+    "zipFirstFive": "76541",
+    "country": "USA"
+   }
+  },
+  "serviceInformation": {
+   "servicePeriods": [
+    {
+     "serviceBranch": "Army",
+     "activeDutyBeginDate": "2004-06-22",
+     "activeDutyEndDate": "2010-05-14"
+    }
+   ]
+  },
+  "disabilities": [
+   {
+    "name": "tinnitus",
+    "disabilityActionType": "NEW",
+    "classificationCode": 4240,
+    "specialIssues": []
+   },
+   {
+    "name": "back strain, lumbosacral",
+    "disabilityActionType": "NEW",
+    "classificationCode": 1400,
+    "specialIssues": []
+   },
+   {
+    "name": "sleep apnea, obstructive",
+    "disabilityActionType": "NEW",
+    "classificationCode": 4120,
+    "specialIssues": []
+   }
+  ]
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [],
+  "flags": [],
+  "referrals": [],
+  "decisionReview": []
+ }
+}

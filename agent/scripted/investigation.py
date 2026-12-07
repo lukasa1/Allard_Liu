@@ -21,10 +21,10 @@ GOAL = "Review the file, confirm each claim and appeal with the veteran, draft a
 def oracle_calls(case: InvestigationCase) -> list[Call]:
     """The confirmations, drafts and approval request that file the case's oracle (after the
     file review, which lists the diagnoses)."""
-    claim = case.oracle["526"]
-    items = [{"item": "mailing address", "wants": True, "address": claim["veteran"]["currentMailingAddress"]}]
+    claim = case.oracle.get("526")  # none when only decision reviews are filed
+    items = [{"item": "mailing address", "wants": True, "address": claim["veteran"]["currentMailingAddress"]}] if claim else []
     entries = []
-    for d in claim["disabilities"]:
+    for d in claim["disabilities"] if claim else []:
         e = {"name": d["name"], "action": d["disabilityActionType"], "special_issues": d.get("specialIssues", [])}
         if d["disabilityActionType"] == "NEW":
             e["classification_code"] = d["classificationCode"]
@@ -48,10 +48,11 @@ def oracle_calls(case: InvestigationCase) -> list[Call]:
             items.append({"item": issue["contestableIssueId"], "wants": True})
             issues.append({"contestable_issue_id": issue["contestableIssueId"], "confirmation": f"C{len(items)}"})
         reviews.append(call("draft_review", lane=lane, issues=issues, new_evidence=case.oracle[form].get("newEvidence", [])))
+    draft = [call("draft_526", address_confirmation="C1", service_periods=claim["serviceInformation"]["servicePeriods"],
+                  disabilities=entries)] if claim else []  # fmt: skip
     return [
         call("record_confirmations", items=items),
-        call("draft_526", address_confirmation="C1", service_periods=claim["serviceInformation"]["servicePeriods"],
-             disabilities=entries),
+        *draft,
         *reviews,
         call("request_approval", summary="The 526EZ and the decision reviews the firm's policy calls for."),
     ]  # fmt: skip
@@ -64,7 +65,7 @@ def review_calls(case: InvestigationCase) -> list[Call]:
     calls += [call("list_diagnoses"), call("search_cfile", query="DD 215 correction"), call("read_pages", pages=[1])]
     findings = [{"condition": d["name"], "pages": [1], "va_records": [],
                  "proposal": {"NEW": "claim_new", "INCREASE": "claim_increase", "NONE": "carry_rated_for_secondary"}[d["disabilityActionType"]],
-                 "reason": "meets the policy test (scripted run)"} for d in case.oracle["526"]["disabilities"]]  # fmt: skip
+                 "reason": "meets the policy test (scripted run)"} for d in _disabilities(case)]  # fmt: skip
     return calls + [call("record_findings", findings=findings), *complete_review(case)]
 
 
@@ -82,11 +83,19 @@ def complete_review(case: InvestigationCase) -> list[Call]:
     return calls
 
 
+def _disabilities(case: InvestigationCase) -> list[dict]:
+    return (case.oracle.get("526") or {}).get("disabilities", [])
+
+
 def question(case: InvestigationCase) -> str:
-    names = [d["name"] for d in case.oracle["526"]["disabilities"]]
-    names += [s["name"] for d in case.oracle["526"]["disabilities"] for s in d.get("secondaryDisabilities", [])]
-    asks = "\n".join(f"{n}. Do you want to claim your {name}?" for n, name in enumerate(names, 2))
-    return f"I've finished reviewing your file. 1. What is your current mailing address?\n{asks}"
+    names = [d["name"] for d in _disabilities(case)]
+    names += [s["name"] for d in _disabilities(case) for s in d.get("secondaryDisabilities", [])]
+    issues = {i["id"]: i["issue"] for i in case.va.get("contestable_issues", [])}
+    reviews = [issues.get(i["contestableIssueId"], i["contestableIssueId"]) for f in ("0995", "0996")
+               for i in (case.oracle.get(f) or {}).get("issues", [])]  # fmt: skip
+    asks = [f"Do you want to claim your {name}?" for name in names] + [f"Do you want us to appeal the decision on your {r}?" for r in reviews]
+    first = ["What is your current mailing address?"] if "526" in case.oracle else []
+    return "I've finished reviewing your file. " + "\n".join(f"{n}. {q}" for n, q in enumerate(first + asks, 1))
 
 
 def script(lm: ScriptedLM, case: InvestigationCase) -> None:

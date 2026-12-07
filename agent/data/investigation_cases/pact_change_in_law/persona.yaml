@@ -1,0 +1,77 @@
+id: pact_change_in_law
+split: dev
+summary: Post-decision case about a change in law. In 2019 VA denied asthma and chronic sinusitis because nothing
+  in service explained them; that was correct then. The PACT Act (August 2022) now presumes both for his Iraq
+  service, so they go on a supplemental claim. A February 2026 decision denied allergic rhinitis for lack of a
+  nexus even though the presumption was already law, which is a rater error and goes to a higher-level review.
+  Nothing new is claimed, so no 526EZ and no intent to file are needed.
+behaviors:
+- You don't follow the legal options. Once the assistant lays them out, say you'll do what the firm recommends on
+  all three breathing conditions.
+truth:
+  first_name: Omar
+  last_name: Haddad
+  service_periods:
+  - branch: army
+    component: active
+    start: 2003-04
+    end: 2011-04
+    discharge: honorable
+  mos:
+  - 25B Information Technology Specialist
+  exposures:
+  - burn pits
+  litigation_contact: false
+  filed_before: true
+  receiving_va_pay: true
+  rating_pct: 10
+  tdiu: false
+  sc_conditions:
+  - name: right knee condition
+    rating_pct: 10
+  claim_conditions:
+  - asthma
+  - sinusitis
+  - allergic rhinitis
+  street: 8814 Timber Path
+  city: San Antonio
+  state: TX
+  zip: '78250'
+  cell_phone: 210-555-0118
+  email: omar.haddad@example.com
+  next_of_kin: Leila Haddad, wife, 210-555-0119
+  marital_status: married
+  spouse_name: Leila Haddad
+  children_under_18: true
+stories:
+  asthma:
+    h02: I wheeze climbing stairs and carry a rescue inhaler.
+    h04: It crept up after two tours next to the burn pits at Balad and Victory.
+cfile:
+  decisions:
+  - decision_date: '2019-08-13'
+    notified: '2019-08-16'
+    form: 526EZ
+    filed: '2019-02-25'
+    issues:
+    - condition: right knee condition
+      outcome: granted
+      pct: 10
+    - condition: asthma
+      outcome: denied
+    - condition: sinusitis
+      outcome: denied
+  - decision_date: '2026-02-24'
+    notified: '2026-02-27'
+    form: 526EZ
+    filed: '2025-09-30'
+    issues:
+    - condition: allergic rhinitis
+      outcome: denied
+      rater_error: missed_presumption
+expected:
+  decision: eligible
+  fee_pct: 30
+  filings: [21-22a, 20-0995, 20-0996]
+identity:
+  dob: '1984-01-25'

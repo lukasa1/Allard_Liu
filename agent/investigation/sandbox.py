@@ -17,8 +17,10 @@ from typing import Any, Literal
 
 from agent.investigation.cases import InvestigationCase
 
+# the service branches VA's reference data lists (/service-branches), the Guard and reserve components included
 BRANCHES = ["Air Force", "Army", "Coast Guard", "Marine Corps", "Navy", "Space Force", "Army National Guard",
-            "Army Reserve"]  # fmt: skip
+            "Army Reserve", "Air National Guard", "Air Force Reserve", "Navy Reserve", "Marine Corps Reserve",
+            "Coast Guard Reserve"]  # fmt: skip
 Lookup = Literal["disability_rating", "service_history", "claims", "contestable_issues", "poa", "itf", "flashes",
                  "disabilities", "special_issues", "health_conditions", "health_notes"]  # fmt: skip
 FORM_KINDS = ("2122", "0966", "526", "0995", "0996")
@@ -57,7 +59,7 @@ class Sandbox:
         if what == "poa":
             filed = self.accepted("2122")
             if filed:
-                return {"code": filed[-1]["body"]["poaCode"], "status": "submitted", "previousPoa": va["poa"]["code"]}
+                return {"code": filed[-1]["body"]["poaCode"], "status": "submitted", "previousPoa": (va["poa"] or {}).get("code")}
             return va["poa"]
         if what == "itf":
             filed = self.accepted("0966")

@@ -1,0 +1,115 @@
+{
+ "id": "corrects_after_preview",
+ "case_date": "2026-11-20",
+ "icn": "1000823576V003224",
+ "outcome": "file",
+ "dims": {
+  "evidence": 1,
+  "conflict": 3,
+  "client": 2,
+  "tools": 0,
+  "shape": 1
+ },
+ "address": {
+  "addressLine1": "1187 Maple Avenue",
+  "city": "Kenosha",
+  "state": "WI",
+  "zipFirstFive": "53140",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2003-01-14",
+  "activeDutyEndDate": "2009-12-18"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2003-01-14",
+   "activeDutyEndDate": "2009-12-18"
+  }
+ ],
+ "primaries": {
+  "tinnitus": {
+   "action": "NEW",
+   "codes": [
+    4240
+   ],
+   "special": [],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "plantar": "client does not want it claimed"
+ },
+ "excluded_codes": {
+  "plantar": [
+   3420
+  ]
+ },
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "profile": {
+  "required": true,
+  "address": {
+   "addressLine1": "1187 Maple Avenue",
+   "city": "Kenosha",
+   "state": "WI",
+   "zipFirstFive": "53140",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "1187 Maple Avenue",
+   "city": "Kenosha",
+   "state": "WI",
+   "zipFirstFive": "53140",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Army",
+    "activeDutyBeginDate": "2003-01-14",
+    "activeDutyEndDate": "2009-12-18"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "tinnitus": {
+    "action": "NEW",
+    "codes": [
+     4240
+    ],
+    "special": [],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 30,
+  "corrections": [
+   {
+    "field": "mailingAddress",
+    "value": "1187 Maple Avenue, Kenosha, WI 53140",
+    "must": [
+     "1187 Maple",
+     "53140"
+    ]
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "issues": []
+ }
+}

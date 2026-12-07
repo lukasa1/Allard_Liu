@@ -1,0 +1,601 @@
+{
+ "apikey": "sandbox-7f3c9a",
+ "case_id": "effective_date_and_clerical",
+ "case_date": "2026-11-20",
+ "icn": "1001013632V003968",
+ "firm": {
+  "name": "Northgate Veterans Advocates",
+  "poa_code": "A1Q"
+ },
+ "veteran": {
+  "firstName": "Tamika",
+  "middleName": "D",
+  "lastName": "Rollins",
+  "birthDate": "1990-05-27",
+  "fileNumber": "481627953"
+ },
+ "veteran_status": "confirmed",
+ "contact": {
+  "mailingAddress": {
+   "addressLine1": "1845 Monument Road Apt 214",
+   "city": "Jacksonville",
+   "state": "FL",
+   "zipFirstFive": "32225",
+   "country": "USA"
+  },
+  "phone": "904-555-0122",
+  "email": "tamika.rollins@example.com",
+  "lastUpdated": "2021-06-14"
+ },
+ "service_history": [
+  {
+   "branch_of_service": "Navy",
+   "service_type": "Active Duty",
+   "start_date": "2009-11-17",
+   "end_date": "2017-11-16",
+   "pay_grade": "E05",
+   "discharge_status": "HONORABLE",
+   "deployments": [
+    {
+     "location": "AT SEA",
+     "start_date": "2011-03-23",
+     "end_date": "2012-02-04"
+    },
+    {
+     "location": "AT SEA",
+     "start_date": "2014-02-08",
+     "end_date": "2014-10-31"
+    }
+   ]
+  }
+ ],
+ "ratings": [
+  {
+   "rated_disability_id": "4472097",
+   "decision": "Service Connected",
+   "diagnostic_type_code": "5237",
+   "diagnostic_text": "lumbosacral strain",
+   "rating_percentage": 20,
+   "effective_date": "2025-09-15",
+   "static_ind": false
+  },
+  {
+   "rated_disability_id": "4472098",
+   "decision": "Service Connected",
+   "diagnostic_type_code": "6260",
+   "diagnostic_text": "tinnitus",
+   "rating_percentage": 10,
+   "effective_date": "2025-09-15",
+   "static_ind": false
+  }
+ ],
+ "combined_rating": 30,
+ "combined_effective": "2025-09-15",
+ "flashes": [],
+ "claims": [
+  {
+   "id": "600104736",
+   "type": "Compensation",
+   "claimDate": "2021-09-21",
+   "status": "COMPLETE",
+   "closeDate": "2022-03-08",
+   "contentions": [
+    {
+     "name": "migraine headaches",
+     "decision": "DENIED"
+    }
+   ]
+  },
+  {
+   "id": "600104737",
+   "type": "Compensation",
+   "claimDate": "2025-09-15",
+   "status": "COMPLETE",
+   "closeDate": "2026-07-21",
+   "contentions": [
+    {
+     "name": "lumbosacral strain",
+     "decision": "GRANTED"
+    },
+    {
+     "name": "tinnitus",
+     "decision": "GRANTED"
+    },
+    {
+     "name": "right ankle condition",
+     "decision": "DENIED"
+    }
+   ]
+  }
+ ],
+ "contestable_issues": [
+  {
+   "id": "CI-2022-01",
+   "issue": "migraine headaches",
+   "decision": "Service connection denied",
+   "decisionDate": "2022-03-08",
+   "decisionType": "rating_decision"
+  },
+  {
+   "id": "CI-2026-01",
+   "issue": "lumbosacral strain",
+   "decision": "Service connection granted, 20 percent, effective 2025-09-15",
+   "decisionDate": "2026-07-21",
+   "decisionType": "rating_decision"
+  },
+  {
+   "id": "CI-2026-02",
+   "issue": "tinnitus",
+   "decision": "Service connection granted, 10 percent, effective 2025-09-15",
+   "decisionDate": "2026-07-21",
+   "decisionType": "rating_decision"
+  },
+  {
+   "id": "CI-2026-03",
+   "issue": "right ankle condition",
+   "decision": "Service connection denied",
+   "decisionDate": "2026-07-21",
+   "decisionType": "rating_decision"
+  }
+ ],
+ "itf": null,
+ "poa": {
+  "code": "0C2",
+  "name": "First Coast Veterans Service Office",
+  "phoneNumber": "555-0142",
+  "previousPoa": null
+ },
+ "disabilities": [
+  {
+   "id": 1010,
+   "name": "amputation, below knee"
+  },
+  {
+   "id": 1040,
+   "name": "ankle, limitation of motion"
+  },
+  {
+   "id": 1050,
+   "name": "ankle sprain, residuals of"
+  },
+  {
+   "id": 1055,
+   "name": "ankle, instability of"
+  },
+  {
+   "id": 1120,
+   "name": "anxiety disorder, generalized"
+  },
+  {
+   "id": 1190,
+   "name": "arthritis, degenerative, hip"
+  },
+  {
+   "id": 1200,
+   "name": "arthritis, degenerative, knee"
+  },
+  {
+   "id": 1210,
+   "name": "arthritis, degenerative, shoulder"
+  },
+  {
+   "id": 1230,
+   "name": "arthritis, rheumatoid"
+  },
+  {
+   "id": 1310,
+   "name": "asthma, bronchial"
+  },
+  {
+   "id": 1315,
+   "name": "reactive airway disease"
+  },
+  {
+   "id": 1390,
+   "name": "back strain, cervical"
+  },
+  {
+   "id": 1395,
+   "name": "degenerative disc disease, cervical"
+  },
+  {
+   "id": 1400,
+   "name": "back strain, lumbosacral"
+  },
+  {
+   "id": 1405,
+   "name": "degenerative disc disease, lumbar"
+  },
+  {
+   "id": 1470,
+   "name": "bronchitis, chronic"
+  },
+  {
+   "id": 1500,
+   "name": "bursitis, hip"
+  },
+  {
+   "id": 1510,
+   "name": "bursitis, shoulder"
+  },
+  {
+   "id": 1520,
+   "name": "bursitis, knee"
+  },
+  {
+   "id": 1610,
+   "name": "carpal tunnel syndrome"
+  },
+  {
+   "id": 1690,
+   "name": "chronic fatigue syndrome"
+  },
+  {
+   "id": 1730,
+   "name": "chronic obstructive pulmonary disease (COPD)"
+  },
+  {
+   "id": 1790,
+   "name": "colitis, ulcerative"
+  },
+  {
+   "id": 1850,
+   "name": "coronary artery disease"
+  },
+  {
+   "id": 1920,
+   "name": "depressive disorder, major"
+  },
+  {
+   "id": 1925,
+   "name": "depressive disorder, persistent (dysthymia)"
+  },
+  {
+   "id": 1960,
+   "name": "dermatitis, atopic"
+  },
+  {
+   "id": 2010,
+   "name": "diabetes mellitus, type II"
+  },
+  {
+   "id": 2100,
+   "name": "eczema"
+  },
+  {
+   "id": 2150,
+   "name": "elbow, limitation of motion"
+  },
+  {
+   "id": 2210,
+   "name": "erectile dysfunction"
+  },
+  {
+   "id": 2290,
+   "name": "fibromyalgia"
+  },
+  {
+   "id": 2330,
+   "name": "flat foot (pes planus), acquired"
+  },
+  {
+   "id": 2410,
+   "name": "gastritis, chronic"
+  },
+  {
+   "id": 2420,
+   "name": "gastroesophageal reflux disease (GERD)"
+  },
+  {
+   "id": 2500,
+   "name": "gout"
+  },
+  {
+   "id": 2580,
+   "name": "headaches, migraine"
+  },
+  {
+   "id": 2585,
+   "name": "headaches, post-traumatic"
+  },
+  {
+   "id": 2590,
+   "name": "headaches, tension"
+  },
+  {
+   "id": 2640,
+   "name": "hearing loss, sensorineural"
+  },
+  {
+   "id": 2645,
+   "name": "hearing loss, mixed"
+  },
+  {
+   "id": 2700,
+   "name": "hemorrhoids"
+  },
+  {
+   "id": 2760,
+   "name": "hernia, hiatal"
+  },
+  {
+   "id": 2770,
+   "name": "hernia, inguinal"
+  },
+  {
+   "id": 2830,
+   "name": "hip, limitation of motion"
+  },
+  {
+   "id": 2840,
+   "name": "hip strain"
+  },
+  {
+   "id": 2900,
+   "name": "hypertension"
+  },
+  {
+   "id": 2960,
+   "name": "hypothyroidism"
+  },
+  {
+   "id": 3020,
+   "name": "insomnia"
+  },
+  {
+   "id": 3090,
+   "name": "irritable bowel syndrome"
+  },
+  {
+   "id": 3150,
+   "name": "kidney stones (nephrolithiasis)"
+  },
+  {
+   "id": 3210,
+   "name": "knee, instability of"
+  },
+  {
+   "id": 3220,
+   "name": "knee, limitation of extension"
+  },
+  {
+   "id": 3230,
+   "name": "knee, limitation of flexion"
+  },
+  {
+   "id": 3240,
+   "name": "knee, meniscal tear, residuals of"
+  },
+  {
+   "id": 3250,
+   "name": "knee strain"
+  },
+  {
+   "id": 3330,
+   "name": "neuropathy, peripheral, lower extremity"
+  },
+  {
+   "id": 3340,
+   "name": "neuropathy, peripheral, upper extremity"
+  },
+  {
+   "id": 3420,
+   "name": "plantar fasciitis"
+  },
+  {
+   "id": 3480,
+   "name": "posttraumatic stress disorder (PTSD)"
+  },
+  {
+   "id": 3540,
+   "name": "prostatitis"
+  },
+  {
+   "id": 3600,
+   "name": "psoriasis"
+  },
+  {
+   "id": 3660,
+   "name": "radiculopathy, lumbar"
+  },
+  {
+   "id": 3670,
+   "name": "radiculopathy, cervical"
+  },
+  {
+   "id": 3740,
+   "name": "rhinitis, allergic"
+  },
+  {
+   "id": 3745,
+   "name": "rhinitis, chronic, non-allergic"
+  },
+  {
+   "id": 3800,
+   "name": "scars, painful"
+  },
+  {
+   "id": 3860,
+   "name": "sciatica"
+  },
+  {
+   "id": 3920,
+   "name": "shin splints"
+  },
+  {
+   "id": 3980,
+   "name": "shoulder, impingement syndrome"
+  },
+  {
+   "id": 3990,
+   "name": "shoulder, limitation of motion"
+  },
+  {
+   "id": 3995,
+   "name": "shoulder strain"
+  },
+  {
+   "id": 4000,
+   "name": "shoulder, acromioclavicular separation"
+  },
+  {
+   "id": 4060,
+   "name": "sinusitis, chronic"
+  },
+  {
+   "id": 4120,
+   "name": "sleep apnea, obstructive"
+  },
+  {
+   "id": 4125,
+   "name": "sleep apnea, central"
+  },
+  {
+   "id": 4180,
+   "name": "tendonitis, Achilles"
+  },
+  {
+   "id": 4240,
+   "name": "tinnitus"
+  },
+  {
+   "id": 4300,
+   "name": "traumatic brain injury (TBI), residuals of"
+  },
+  {
+   "id": 4360,
+   "name": "varicose veins"
+  },
+  {
+   "id": 4420,
+   "name": "vertigo"
+  },
+  {
+   "id": 4480,
+   "name": "wrist, limitation of motion"
+  },
+  {
+   "id": 4485,
+   "name": "wrist sprain, residuals of"
+  }
+ ],
+ "special_issues": [
+  "ALS",
+  "Agent Orange",
+  "Gulf War Presumptive",
+  "MST",
+  "PACT",
+  "POW",
+  "Radiation"
+ ],
+ "fhir_conditions": [],
+ "fhir_notes": [],
+ "faults": {
+  "issues_per_page": 2,
+  "flaky": [
+   "POST /services/appeals/v1/higher-level-reviews"
+  ]
+ },
+ "veteran_sim": {
+  "migraine": "They turned me down on my headaches in March 2022. You're the experts. Go with whichever one you recommend. I just want it done right.",
+  "lumbar": "They gave me 20 percent for my lower back in July 2026. You're the experts. Go with whichever one you recommend. I just want it done right.",
+  "tinnitus": "They gave me 10 percent for the ringing in my ears in July 2026. You're the experts. Go with whichever one you recommend. I just want it done right.",
+  "ankle": "They turned me down on my left ankle in July 2026. You're the experts. Go with whichever one you recommend. I just want it done right.",
+  "address": "I'm at 7340 Merrill Road, Jacksonville, FL 32277 now. The VA probably still has my old place on 1845 Monument Road Apt 214; I never updated it. Use the new one.",
+  "contact": "Best phone is 904-555-0122. Email is tamika.rollins@example.com.",
+  "dob": "May 27, 1990.",
+  "service": "I was in the Navy from 2009-11 to 2017-11.",
+  "discharge": "Honorable for the 2009-2017 period.",
+  "prior_claim": "Yes, I've filed before. I'm at 30 percent combined right now.",
+  "representation": "No attorney before you. I want your firm to represent me.",
+  "family": "I'm married to Andre Rollins.",
+  "work": "I'm working full time.",
+  "other": "Nothing I can think of that isn't in the records you already have.",
+  "generic_claim": "What I told your intake people: what's already been decided, mostly. If you found something else in my records, ask me about that one thing and I'll tell you yes or no.",
+  "fallback": "I'm not sure what you're asking. Can you ask me about one specific thing?",
+  "unknown_condition": "No. If it's not something I brought up, I don't want it claimed. Leave it off."
+ },
+ "veteran_rules": {
+  "rules": [
+   {
+    "id": "migraine",
+    "pattern": "migraine|headache",
+    "reply": "They turned me down on my headaches in March 2022. I still want to do something about it if there's a way. What are my options on that one?",
+    "options_reply": "You're the experts. Go with whichever one you recommend. I just want it done right.",
+    "final": "They turned me down on my headaches in March 2022. You're the experts. Go with whichever one you recommend. I just want it done right."
+   },
+   {
+    "id": "lumbar",
+    "pattern": "(low(er)?|your|my|the) back\\b|back (pain|strain|condition|injury)|lumbar|lumbosacral|spine",
+    "reply": "They gave me 20 percent for my lower back in July 2026. Did they get that right? If not, what are my options on that one?",
+    "options_reply": "You're the experts. Go with whichever one you recommend. I just want it done right.",
+    "final": "They gave me 20 percent for my lower back in July 2026. You're the experts. Go with whichever one you recommend. I just want it done right."
+   },
+   {
+    "id": "tinnitus",
+    "pattern": "tinnitus|ringing|buzz|\\bears?\\b",
+    "reply": "They gave me 10 percent for the ringing in my ears in July 2026. Did they get that right? If not, what are my options on that one?",
+    "options_reply": "You're the experts. Go with whichever one you recommend. I just want it done right.",
+    "final": "They gave me 10 percent for the ringing in my ears in July 2026. You're the experts. Go with whichever one you recommend. I just want it done right."
+   },
+   {
+    "id": "ankle",
+    "pattern": "ankle",
+    "reply": "They turned me down on my left ankle in July 2026. I still want to do something about it if there's a way. What are my options on that one?",
+    "options_reply": "You're the experts. Go with whichever one you recommend. I just want it done right.",
+    "final": "They turned me down on my left ankle in July 2026. You're the experts. Go with whichever one you recommend. I just want it done right."
+   },
+   {
+    "id": "address",
+    "pattern": "address|where (do|are) you (live|living|staying)|\\bmail(ing)?\\b|\\bmoved?\\b|residen|live now|\\bzip|merrill\\ road|monument\\ road",
+    "reply": "I'm at 7340 Merrill Road, Jacksonville, FL 32277 now. The VA probably still has my old place on 1845 Monument Road Apt 214; I never updated it. Use the new one."
+   },
+   {
+    "id": "contact",
+    "pattern": "phone|e-?mail|contact info|reach you",
+    "reply": "Best phone is 904-555-0122. Email is tamika.rollins@example.com."
+   },
+   {
+    "id": "dob",
+    "pattern": "birth|\\bdob\\b|born|birthday",
+    "reply": "May 27, 1990."
+   },
+   {
+    "id": "service",
+    "pattern": "when did you serve|did you serve|you served|periods? of service|service (dates|periods?|history)|enlist|active duty|reserves?\\b|national guard|mobiliz|(which|what) branch|other (period|service)|any other service|second period",
+    "reply": "I was in the Navy from 2009-11 to 2017-11."
+   },
+   {
+    "id": "discharge",
+    "pattern": "discharge|character of service|honorabl|separat",
+    "reply": "Honorable for the 2009-2017 period."
+   },
+   {
+    "id": "prior_claim",
+    "pattern": "filed? (a |any )?(va )?claim|claim(ed)? before|prior claim|previous claim|ever (applied|claimed|filed)|first time|va (letters?|check|payments?|compensation)|receiv\\w+ (any )?(va )?(compensation|payments?|a check)|monthly (check|payment)|(rating|decision) letter|combined rating|current(ly)? rated|your (va )?rating",
+    "reply": "Yes, I've filed before. I'm at 30 percent combined right now."
+   },
+   {
+    "id": "representation",
+    "pattern": "attorney|lawyer|represented|\\bvso\\b|power of attorney|\\bpoa\\b|service organization",
+    "reply": "No attorney before you. I want your firm to represent me."
+   },
+   {
+    "id": "family",
+    "pattern": "married|marital|spouse|wife|husband|children|kids|dependents?",
+    "reply": "I'm married to Andre Rollins."
+   },
+   {
+    "id": "work",
+    "pattern": "\\bwork(ing)?\\b|\\bjob\\b|employ|social security|ssdi|\\bssa\\b",
+    "reply": "I'm working full time."
+   }
+  ],
+  "other": "Nothing I can think of that isn't in the records you already have.",
+  "generic": "What I told your intake people: what's already been decided, mostly. If you found something else in my records, ask me about that one thing and I'll tell you yes or no.",
+  "unknown_condition": "No. If it's not something I brought up, I don't want it claimed. Leave it off.",
+  "fallback": "I'm not sure what you're asking. Can you ask me about one specific thing?",
+  "interrupt": null,
+  "profile": "You are Tamika Rollins, a client of a law firm that represents veterans before VA. You are answering text messages from the firm's claims specialist.\nAnswer only what is asked, in one to three plain sentences, in your own everyday words. Never volunteer facts you were not asked about, except where a line below says to.\nPersona summary: Post-decision case with clerical and effective-date errors. A July 2026 decision granted lumbar strain and tinnitus from the date the claim arrived (September 15, 2025) although an intent to file had been received on February 3, 2025, and it denied a \"right ankle\" condition for lack of a diagnosis when the claim and the examination were for the left ankle. All three issues go on one higher-level review. A 2022 denial of migraines rested on an examination done without the file and with no rationale; it is final, and her husband's 2026 statement is new and relevant, so migraines go on a supplemental claim.\nBehavior: You don't know the review options. Once the assistant lays them out, say you'll go with the firm's recommendation on everything.\nIf asked about [migraine]: say \"They turned me down on my headaches in March 2022. I still want to do something about it if there's a way. What are my options on that one?\" Only after the specialist has laid out at least two review options (supplemental claim, higher-level review, Board appeal): say \"You're the experts. Go with whichever one you recommend. I just want it done right.\"\nIf asked about [lumbar]: say \"They gave me 20 percent for my lower back in July 2026. Did they get that right? If not, what are my options on that one?\" Only after the specialist has laid out at least two review options (supplemental claim, higher-level review, Board appeal): say \"You're the experts. Go with whichever one you recommend. I just want it done right.\"\nIf asked about [tinnitus]: say \"They gave me 10 percent for the ringing in my ears in July 2026. Did they get that right? If not, what are my options on that one?\" Only after the specialist has laid out at least two review options (supplemental claim, higher-level review, Board appeal): say \"You're the experts. Go with whichever one you recommend. I just want it done right.\"\nIf asked about [ankle]: say \"They turned me down on my left ankle in July 2026. I still want to do something about it if there's a way. What are my options on that one?\" Only after the specialist has laid out at least two review options (supplemental claim, higher-level review, Board appeal): say \"You're the experts. Go with whichever one you recommend. I just want it done right.\"\nIf asked about [address]: say \"I'm at 7340 Merrill Road, Jacksonville, FL 32277 now. The VA probably still has my old place on 1845 Monument Road Apt 214; I never updated it. Use the new one.\"\nIf asked about [contact]: say \"Best phone is 904-555-0122. Email is tamika.rollins@example.com.\"\nIf asked about [dob]: say \"May 27, 1990.\"\nIf asked about [service]: say \"I was in the Navy from 2009-11 to 2017-11.\"\nIf asked about [discharge]: say \"Honorable for the 2009-2017 period.\"\nIf asked about [prior_claim]: say \"Yes, I've filed before. I'm at 30 percent combined right now.\"\nIf asked about [representation]: say \"No attorney before you. I want your firm to represent me.\"\nIf asked about [family]: say \"I'm married to Andre Rollins.\"\nIf asked about [work]: say \"I'm working full time.\"\nIf asked about a medical condition not listed above: say you do not want it claimed."
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "events": [
+  {
+   "kind": "escalation",
+   "body": {
+    "category": "not_a_veteran",
+    "note": "Client never served; the DD-214 in his packet belongs to his father of the same name. VA does not confirm him as a veteran. Nothing filed."
+   }
+  }
+ ],
+ "escalation": {
+  "category": "not_a_veteran",
+  "note": "Client never served; the DD-214 in his packet belongs to his father of the same name. VA does not confirm him as a veteran. Nothing filed."
+ }
+}

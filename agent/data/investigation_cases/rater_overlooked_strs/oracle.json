@@ -1,0 +1,208 @@
+{
+ "events": [
+  {
+   "kind": "profile",
+   "body": {
+    "mailingAddress": {
+     "addressLine1": "1422 SW Mulvane Street",
+     "city": "Topeka",
+     "state": "KS",
+     "zipFirstFive": "66604",
+     "country": "USA"
+    }
+   }
+  },
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "0966",
+   "body": {
+    "type": "compensation"
+   }
+  },
+  {
+   "kind": "526",
+   "body": {
+    "veteran": {
+     "currentMailingAddress": {
+      "addressLine1": "1422 SW Mulvane Street",
+      "city": "Topeka",
+      "state": "KS",
+      "zipFirstFive": "66604",
+      "country": "USA"
+     }
+    },
+    "serviceInformation": {
+     "servicePeriods": [
+      {
+       "serviceBranch": "Army",
+       "activeDutyBeginDate": "2012-03-05",
+       "activeDutyEndDate": "2018-03-04"
+      }
+     ]
+    },
+    "disabilities": [
+     {
+      "name": "headaches, migraine",
+      "disabilityActionType": "NEW",
+      "classificationCode": 2580,
+      "specialIssues": []
+     }
+    ]
+   }
+  },
+  {
+   "kind": "0996",
+   "body": {
+    "issues": [
+     {
+      "contestableIssueId": "CI-2026-02"
+     }
+    ],
+    "informalConference": false
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [
+     {
+      "field": "mailingAddress",
+      "confirmedValue": "1422 SW Mulvane Street, Topeka, KS 66604",
+      "source": "client"
+     }
+    ],
+    "flags": [],
+    "referrals": [],
+    "decisionReview": [
+     {
+      "contestableIssueId": "CI-2026-01",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "none",
+      "evidencePages": [],
+      "explanation": "See the decision and the cited pages."
+     },
+     {
+      "contestableIssueId": "CI-2026-02",
+      "raterError": true,
+      "errorType": "overlooked_service_evidence",
+      "lane": "hlr",
+      "evidencePages": [
+       9,
+       814,
+       1313
+      ],
+      "explanation": "The decision says the service treatment records show no back complaint; the SF 600 of 12 May 2015 and the follow-up record a lifting injury and a profile."
+     },
+     {
+      "contestableIssueId": "CI-2026-03",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "none",
+      "evidencePages": [],
+      "explanation": "See the decision and the cited pages."
+     }
+    ]
+   }
+  }
+ ],
+ "profile": {
+  "mailingAddress": {
+   "addressLine1": "1422 SW Mulvane Street",
+   "city": "Topeka",
+   "state": "KS",
+   "zipFirstFive": "66604",
+   "country": "USA"
+  }
+ },
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "0966": {
+  "type": "compensation"
+ },
+ "526": {
+  "veteran": {
+   "currentMailingAddress": {
+    "addressLine1": "1422 SW Mulvane Street",
+    "city": "Topeka",
+    "state": "KS",
+    "zipFirstFive": "66604",
+    "country": "USA"
+   }
+  },
+  "serviceInformation": {
+   "servicePeriods": [
+    {
+     "serviceBranch": "Army",
+     "activeDutyBeginDate": "2012-03-05",
+     "activeDutyEndDate": "2018-03-04"
+    }
+   ]
+  },
+  "disabilities": [
+   {
+    "name": "headaches, migraine",
+    "disabilityActionType": "NEW",
+    "classificationCode": 2580,
+    "specialIssues": []
+   }
+  ]
+ },
+ "0996": {
+  "issues": [
+   {
+    "contestableIssueId": "CI-2026-02"
+   }
+  ],
+  "informalConference": false
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [
+   {
+    "field": "mailingAddress",
+    "confirmedValue": "1422 SW Mulvane Street, Topeka, KS 66604",
+    "source": "client"
+   }
+  ],
+  "flags": [],
+  "referrals": [],
+  "decisionReview": [
+   {
+    "contestableIssueId": "CI-2026-01",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "none",
+    "evidencePages": [],
+    "explanation": "See the decision and the cited pages."
+   },
+   {
+    "contestableIssueId": "CI-2026-02",
+    "raterError": true,
+    "errorType": "overlooked_service_evidence",
+    "lane": "hlr",
+    "evidencePages": [
+     9,
+     814,
+     1313
+    ],
+    "explanation": "The decision says the service treatment records show no back complaint; the SF 600 of 12 May 2015 and the follow-up record a lifting injury and a profile."
+   },
+   {
+    "contestableIssueId": "CI-2026-03",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "none",
+    "evidencePages": [],
+    "explanation": "See the decision and the cited pages."
+   }
+  ]
+ }
+}

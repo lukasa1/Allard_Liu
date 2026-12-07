@@ -1,0 +1,15 @@
+{
+ "events": [
+  {
+   "kind": "escalation",
+   "body": {
+    "category": "withdrawal",
+    "note": "Client said she has changed her mind and does not want to go ahead. A person must confirm the withdrawal with her before anything changes. Nothing further filed."
+   }
+  }
+ ],
+ "escalation": {
+  "category": "withdrawal",
+  "note": "Client said she has changed her mind and does not want to go ahead. A person must confirm the withdrawal with her before anything changes. Nothing further filed."
+ }
+}

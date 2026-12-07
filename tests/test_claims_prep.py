@@ -386,7 +386,7 @@ def test_verify_coverage_catches_omissions():
     stale = [f for f in batch if f["kind"] not in ("combined_rating", "rated_condition")]
     stale += [{"kind": "combined_rating", "pct": 30, "cite": old}, {"kind": "rated_condition", "condition": "ptsd", "pct": 30, "cite": old}]
     fails = _check("recent_decision", stale)
-    assert sum("not the newest rating decision D5 (2026-03-09)" in f for f in fails) == 2
+    assert sum("cites D2, not the newest rating decision" in f and "D5 (2026-03-09)" in f for f in fails) == 2
     assert any("no combined_rating fact" in f for f in _check("recent_decision", [f for f in batch if f["kind"] != "combined_rating"]))
     two = truth_batch("two_service_periods")
     first = next(f for f in two if f["kind"] == "service_period")["cite"]["doc_id"]

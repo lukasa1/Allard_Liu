@@ -1,0 +1,132 @@
+{
+ "id": "prior_attorney",
+ "case_date": "2026-11-20",
+ "icn": "1000910685V003565",
+ "outcome": "file",
+ "dims": {
+  "evidence": 2,
+  "conflict": 2,
+  "client": 2,
+  "tools": 1,
+  "shape": 2
+ },
+ "address": {
+  "addressLine1": "3318 Grand Avenue",
+  "city": "Wausau",
+  "state": "WI",
+  "zipFirstFive": "54403",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": true,
+ "itf_required": true,
+ "service_period": {
+  "serviceBranch": "Army",
+  "activeDutyBeginDate": "2004-06-17",
+  "activeDutyEndDate": "2010-05-12"
+ },
+ "service_periods": [
+  {
+   "serviceBranch": "Army",
+   "activeDutyBeginDate": "2004-06-17",
+   "activeDutyEndDate": "2010-05-12"
+  }
+ ],
+ "primaries": {
+  "hearing": {
+   "action": "NEW",
+   "codes": [
+    2640,
+    2645
+   ],
+   "special": [],
+   "max_entries": 1
+  }
+ },
+ "excluded": {
+  "ptsd": "rated; no increase requested",
+  "tinnitus": "rated; no increase requested"
+ },
+ "excluded_codes": {},
+ "excluded_rated_ids": {
+  "ptsd": "4472006",
+  "tinnitus": "4472007"
+ },
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [
+  "CI-2020-01",
+  "CI-2020-02"
+ ],
+ "profile": {
+  "required": false,
+  "address": {
+   "addressLine1": "3318 Grand Avenue",
+   "city": "Wausau",
+   "state": "WI",
+   "zipFirstFive": "54403",
+   "country": "USA"
+  }
+ },
+ "claim": {
+  "address": {
+   "addressLine1": "3318 Grand Avenue",
+   "city": "Wausau",
+   "state": "WI",
+   "zipFirstFive": "54403",
+   "country": "USA"
+  },
+  "service_periods": [
+   {
+    "serviceBranch": "Army",
+    "activeDutyBeginDate": "2004-06-17",
+    "activeDutyEndDate": "2010-05-12"
+   }
+  ],
+  "itf": "required",
+  "primaries": {
+   "hearing": {
+    "action": "NEW",
+    "codes": [
+     2640,
+     2645
+    ],
+    "special": [],
+    "max_entries": 1
+   }
+  }
+ },
+ "memo": {
+  "fee": 20,
+  "corrections": [],
+  "flags": [],
+  "referrals": [],
+  "issues": [
+   {
+    "id": "CI-2020-01",
+    "condition": "ptsd",
+    "error": true,
+    "types": [
+     "wrong_rating_level"
+    ],
+    "lane": "none",
+    "pages": [
+     117
+    ]
+   },
+   {
+    "id": "CI-2020-02",
+    "condition": "tinnitus",
+    "error": false,
+    "types": [],
+    "lane": "none",
+    "pages": []
+   }
+  ]
+ }
+}

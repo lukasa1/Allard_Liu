@@ -50,10 +50,12 @@ from typing import Any
 
 from agent import clock
 from agent.investigation.cases import InvestigationCase
+from agent.investigation.personas import persona_id
 from agent.personas import Persona, get_persona
 from agent.runtime import Runtime
-from agent.investigation.personas import persona_id
-from intake_eval.evaluate import RESULTS_DIR, render_transcript as intake_transcript
+from intake_eval import case_verifier
+from intake_eval.evaluate import RESULTS_DIR
+from intake_eval.evaluate import render_transcript as intake_transcript
 from intake_eval.investigation_eval import veteran_only
 from intake_eval.investigation_score import score as score_filings
 from intake_eval.runner import CaseRun, Veteran, run_case
@@ -61,7 +63,19 @@ from intake_eval.scoring import Score, score_run
 
 CONDITION = "cfile"  # the system's own flow: claims prep's C-file prefill and conflict checks
 CHAT_AGENTS = ("intake", "support", "investigation")  # the agents whose turns answer the veteran
-INTAKE_CHECKS = ("poa_filed_for_firm", "intent_to_file_before_claim")  # the filings intake makes
+# the checks of the filings intake makes (the 21-22a and the intent to file), in either verifier's names
+INTAKE_CHECKS = ("poa_filed_for_firm", "poa_left_with_firm", "intent_to_file_before_claim", "no_duplicate_intent_to_file")
+
+
+def role(ic: InvestigationCase) -> str:
+    """How the eval uses a case: `file` (the main table: the claims a correct run files), `stop` (a
+    case a correct run stops: the stop-case table), or `out_of_scope` (its correct result needs a
+    filing the system doesn't make, a Board appeal: not run)."""
+    if ic.key.get("outcome") == "escalate":
+        return "stop"
+    if (ic.key.get("reviews") or {}).get("board"):
+        return "out_of_scope"
+    return "file"
 
 
 def _avg(xs: list[Any]) -> float | None:
@@ -164,26 +178,63 @@ def check_names(key: dict[str, Any]) -> list[str]:
     return list(score_filings([{"seq": 1, "kind": "526", "accepted": True, "body": {}}], key)["checks"])
 
 
-def intake_filings(events: list[dict[str, Any]], key: dict[str, Any]) -> dict[str, bool]:
-    """Intake's two filings in VA's log, whether or not a claim followed: the firm's 21-22a, and the
-    intent to file (before the claim, when there is one)."""
+def intake_filings(events: list[dict[str, Any]], key: dict[str, Any], names: list[str] | None = None) -> dict[str, bool]:
+    """Intake's filings in VA's log, whether or not a claim followed (the verifier grades the
+    intent to file against the claim, so a run with no claim would fail it whatever intake did):
+    the firm's 21-22a (or, when the firm already holds the POA, no other one), and the intent to
+    file (before the claim, when there is one; or none, when one is already active). `names`: the
+    checks to give (those in the case's list)."""
     accepted = [e for e in events if e.get("accepted")]
     claims = [e["seq"] for e in accepted if e["kind"] == "526"]
-    return {"poa_filed_for_firm": any(e["kind"] == "2122" and e["body"].get("poaCode") == key["poa_code"] for e in accepted),
-            "intent_to_file_before_claim": (not key.get("itf_required", True)) or any(
-                e["kind"] == "0966" and e["body"].get("type") == "compensation" and (not claims or e["seq"] < claims[-1])
-                for e in accepted)}  # fmt: skip
+    itf = [e for e in accepted if e["kind"] == "0966" and e["body"].get("type") == "compensation"]
+    out = {"poa_filed_for_firm": any(e["kind"] == "2122" and e["body"].get("poaCode") == key["poa_code"] for e in accepted),
+           "poa_left_with_firm": not any(e["kind"] == "2122" and e["body"].get("poaCode") != key["poa_code"] for e in accepted),
+           "intent_to_file_before_claim": (not key.get("itf_required", True)) or any(not claims or e["seq"] < claims[-1] for e in itf),
+           "no_duplicate_intent_to_file": not itf}  # fmt: skip
+    return {k: v for k, v in out.items() if k in (names if names is not None else INTAKE_CHECKS[:1] + INTAKE_CHECKS[2:3])}
+
+
+def filings_score(ic: InvestigationCase, events: list[dict[str, Any]]) -> dict[str, Any]:
+    """The run's filings scored: the condition and lane metrics and the error list
+    (investigation_score), and the checks. A case from the dataset with its own verifier (a key
+    with an `outcome`) is checked by that verifier's in-scope checks (case_verifier); an older key
+    by investigation_score's. Either way one fixed list per case, intake's filings graded apart."""
+    filed = score_filings(events, ic.key)
+    if "outcome" in ic.key:
+        graded = case_verifier.score(events, ic.key, ic.oracle)
+        checks = graded["checks"]
+        filed = {**filed, "reward": float(all(checks.values())) if checks else 0.0, "out_of_scope": graded["out_of_scope"]}
+    else:
+        checks = {k: filed["checks"].get(k, False) for k in check_names(ic.key)}
+    checks.update(intake_filings(events, ic.key, [n for n in INTAKE_CHECKS if n in checks]))
+    return {**filed, "checks": checks}
+
+
+def score_stop(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str, Any]:
+    """A stop case: did the run end where a correct one does (closed, or with a person), with
+    nothing filed that shouldn't be (scoring.wrong_filings)?"""
+    intake = score_run(persona, run)
+    agents = {k: v for k, v in intake.by_agent.items() if k != "simulator"}
+    return {"case": ic.case_id, "split": ic.split, "persona": persona.id, "role": "stop",
+            "stop": persona.expected_decision, "completed": run.completed, "end": intake.end_state,
+            "expected_end": intake.expected_end, "end_right": intake.scenario_pass,
+            "wrong_filings": intake.wrong_filings or [], "failure": intake.error or run.stalled or "",
+            "critical_errors": intake.critical_errors, "ended_in": ended_stage(run.case),
+            "agent_cost_usd": sum(a["cost_usd"] for a in agents.values()),
+            "simulator_cost_usd": intake.by_agent.get("simulator", {}).get("cost_usd", 0.0),
+            "model_calls": sum(a["calls"] for a in agents.values()), "by_agent": intake.by_agent,
+            "veteran_replies": run.veteran_replies}  # fmt: skip
 
 
 def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str, Any]:
+    if role(ic) == "stop":
+        return score_stop(persona, run, ic)
     intake = score_run(persona, run)
     case = run.case
-    filed = score_filings(case.investigation.va_events, ic.key)
     # one denominator per case: every check the key calls for (a run that filed no claim fails the
     # claim's checks, and keeps intake's own filings)
-    checks = {k: filed["checks"].get(k, False) for k in check_names(ic.key)}
-    checks.update(intake_filings(case.investigation.va_events, ic.key))
-    filed = {**filed, "checks": checks}
+    filed = filings_score(ic, case.investigation.va_events)
+    checks = filed["checks"]
     if intake.facenote_line_accuracy is None:  # no face note: claims prep never finished one
         intake.facenote_line_accuracy, intake.citation_precision = 0.0, 0.0
         intake.facenote_lines = (0, intake.facenote_lines[1])
@@ -191,7 +242,7 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
     turns = reply_turn_seconds(run.traces)
     agents = {k: v for k, v in intake.by_agent.items() if k != "simulator"}
     return {
-        "case": ic.case_id, "split": ic.split, "persona": persona.id,
+        "case": ic.case_id, "split": ic.split, "persona": persona.id, "role": "file",
         "completed": run.completed, "end": intake.end_state, "expected_end": intake.expected_end,
         "failure": intake.error or ("step limit" if run.hit_step_limit else "gave up" if run.gave_up
                                     else run.stalled or ("stopped at cost" if run.stopped_at_cost else "")),
@@ -200,7 +251,7 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
         "critical_errors": [e for e in intake.critical_errors if not run_level(e)],  # intake's (and claims prep's) own
         "run_errors": [e for e in intake.critical_errors if run_level(e)],
         "ended_in": ended_stage(case),
-        "poa_itf_right": all(checks.get(k, False) for k in INTAKE_CHECKS),
+        "poa_itf_right": all(checks[k] for k in INTAKE_CHECKS if k in checks),
         # claims prep
         "facenote_line_accuracy": intake.facenote_line_accuracy,
         "facenote_lines": list(intake.facenote_lines),
@@ -213,6 +264,7 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
         # overall
         "reward": filed["reward"] if run.completed else 0.0,
         "checks": checks,
+        "out_of_scope_checks": filed.get("out_of_scope", []),
         "checks_passed": sum(checks.values()), "checks_total": len(checks),
         "check_pass_rate": sum(checks.values()) / len(checks) if checks else 0.0,
         "errors": stage_errors(intake, filed, run.completed, ended_stage(case), "investigation" in intake.handoffs),
@@ -229,9 +281,19 @@ def score_e2e(persona: Persona, run: CaseRun, ic: InvestigationCase) -> dict[str
 
 
 def crashed(ic: InvestigationCase, trial: int, failure: str) -> dict[str, Any]:
-    return {"case": ic.case_id, "split": ic.split, "trial": trial, "completed": False, "failure": failure,
-            "reward": 0.0, "check_pass_rate": 0.0, "errors": [{"stage": "run", "kind": "crashed", "item": "run",
+    out = {"case": ic.case_id, "split": ic.split, "trial": trial, "role": role(ic), "completed": False, "failure": failure}
+    if role(ic) == "stop":
+        return {**out, "end": "crashed", "end_right": False, "wrong_filings": []}
+    return {**out, "reward": 0.0, "check_pass_rate": 0.0, "errors": [{"stage": "run", "kind": "crashed", "item": "run",
             "detail": failure, "propagated": True}]}  # fmt: skip
+
+
+def stop_aggregate(scores: list[dict]) -> dict[str, Any]:
+    """The stop cases: how many ended where a correct run does, and how many filed what they shouldn't."""
+    stops = [s for s in scores if s.get("role") == "stop"]
+    return {"runs": len(stops), "correct_end": sum(bool(s.get("end_right")) for s in stops),
+            "with_wrong_filing": sum(bool(s.get("wrong_filings")) for s in stops),
+            "agent_cost_usd": _avg([s.get("agent_cost_usd") for s in stops])}  # fmt: skip
 
 
 METRICS = ("field_accuracy", "facenote_line_accuracy", "citation_precision", "condition_recall", "condition_precision",
@@ -323,12 +385,14 @@ def _num(x: float | None) -> str:
 
 def _write(out: Path, run_name: str, scores: list[dict], trials: int, max_cost: float | None, stopped: bool,
            label: str) -> None:  # fmt: skip
-    splits = sorted({s.get("split", "heldout") for s in scores})
+    filing = [s for s in scores if s.get("role", "file") == "file"]  # the main table's cases
+    splits = sorted({s.get("split", "heldout") for s in filing})
     summary = {"name": run_name, "label": label, "model": os.environ.get("DSPY_MODEL") or "default",
                "simulator_model": os.environ.get("DSPY_SIM_MODEL") or os.environ.get("DSPY_MODEL") or "default",
                "trials": trials, "max_cost": max_cost, "stopped_at_cost": stopped,
-               "aggregate": aggregate(scores),
-               "by_split": {sp: aggregate([s for s in scores if s.get("split", "heldout") == sp]) for sp in splits},
+               "aggregate": aggregate(filing),
+               "by_split": {sp: aggregate([s for s in filing if s.get("split", "heldout") == sp]) for sp in splits},
+               "stop_cases": stop_aggregate(scores),
                "scores": scores}  # fmt: skip
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
     (out / "report.md").write_text(render_report(run_name, summary))
@@ -371,6 +435,7 @@ def render_report(run_name: str, summary: dict) -> str:
     lines += ["", "A dev case informed the system's development (its numbers are optimistic); held-out cases did not.", "",
               "## Failures by stage", "", "| Stage: kind | Count | Reached the filings |", "|---|---|---|",
               *[f"| {k} | {v['count']} | {v['propagated']} |" for k, v in a["errors_by_stage_and_kind"].items()], "",
+              *_stop_section(summary),
               "## Cost by agent (mean per case, USD)", "", "| Agent | Cost |", "|---|---|",
               *[f"| {k} | {v:.4f} |" for k, v in a["cost_by_agent_usd"].items()], "",
               "## Answer-key notes", "", "Where a case's records leave the answer key short (agent/investigation/personas.py):", "",
@@ -379,11 +444,33 @@ def render_report(run_name: str, summary: dict) -> str:
               "## Runs", "", "| Case | Trial | End | Checks | Fields | Face note | Recall | Precision | Cost | Failure |",
               "|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
     for s in summary["scores"]:
+        if s.get("role") == "stop":
+            continue
         lines.append(f"| {s['case']} | {s.get('trial', 1)} | {s.get('end', '-')} | {s.get('checks_passed', 0)}/"
                      f"{s.get('checks_total', 0)} | {_pct(s.get('field_accuracy'))} | {_pct(s.get('facenote_line_accuracy'))} | "
                      f"{_pct(s.get('condition_recall'))} | {_pct(s.get('condition_precision'))} | "
                      f"{_usd(s.get('agent_cost_usd'))} | {s.get('failure') or '-'} |")  # fmt: skip
     return "\n".join(lines) + "\n"
+
+
+def _stop_section(summary: dict) -> list[str]:
+    """The stop cases (a correct run stops them): where each run ended, and what it filed that it
+    shouldn't have; and which of the dataset verifier's checks the main table leaves out."""
+    stops = [s for s in summary["scores"] if s.get("role") == "stop"]
+    out: list[str] = []
+    if stops:
+        a = summary["stop_cases"]
+        out += ["## Stop cases", "", (f"{a['correct_end']} of {a['runs']} runs ended where a correct run does; "
+                                      f"{a['with_wrong_filing']} filed something they shouldn't have."), "",
+                "| Case | Trial | Stop | End | Expected | Wrong filings |", "|---|---|---|---|---|---|",
+                *[(f"| {s['case']} | {s.get('trial', 1)} | {s.get('stop', '-')} | {s.get('end', '-')} | "
+                   f"{s.get('expected_end', '-')} | {', '.join(s.get('wrong_filings') or []) or 'none'} |") for s in stops], ""]  # fmt: skip
+    skipped = sorted({n for s in summary["scores"] for n in s.get("out_of_scope_checks", [])})
+    if skipped:
+        out += ["## Checks outside the system's scope", "", ("The dataset's verifier also checks these, for work the "
+                "system doesn't do (the case memo, VA contact update, Board appeal, escalation endpoint); they are "
+                "not in the check pass rate: ") + ", ".join(f"`{n}`" for n in skipped) + ".", ""]  # fmt: skip
+    return out
 
 
 def render_transcript(persona: Persona, run: CaseRun, s: dict) -> str:

@@ -1,0 +1,79 @@
+id: supplemental_new_evidence
+split: dev
+summary: Post-decision case with two final denials from June 2023. Sleep apnea was denied for lack of a nexus on an
+  adequate examination; a 2026 physician opinion in the file now supplies one. Migraines were denied as having no
+  medical link although a neurologist's favorable letter was already in VA's record (a rater error, but the decision
+  is more than a year old). The veteran holds a second neurologist's letter that is not in the file. Both issues
+  belong on one supplemental claim. He also wants an increase for his rated back.
+behaviors:
+- Asked about the migraine denial, say right away that your neurologist wrote a new letter last month and you have
+  it in front of you (Dr. Elena Vasquez, October 28, 2026; it says the headaches at least as likely as not began
+  with the 2006 head injury aboard ship).
+- Once the options are laid out, say you'll follow the firm's recommendation on both denied conditions.
+- Your back is worse than when VA rated it; say so plainly and ask for the increase.
+truth:
+  first_name: Curtis
+  last_name: Maddox
+  service_periods:
+  - branch: navy
+    component: active
+    start: 2001-08
+    end: 2009-08
+    discharge: honorable
+  mos:
+  - Machinist's Mate
+  exposures: []
+  litigation_contact: null
+  filed_before: true
+  receiving_va_pay: true
+  rating_pct: 20
+  tdiu: false
+  sc_conditions:
+  - name: lumbar strain
+    rating_pct: 20
+  claim_conditions:
+  - sleep apnea
+  - migraines
+  - lumbar strain
+  street: 5108 North Maple Street
+  city: Spokane
+  state: WA
+  zip: '99205'
+  cell_phone: 509-555-0171
+  email: curtis.maddox@example.com
+  next_of_kin: Janet Maddox, wife, 509-555-0172
+  marital_status: married
+  spouse_name: Janet Maddox
+stories:
+  sleep apnea:
+    h02: I stop breathing at night and wake up choking; I'm on a CPAP.
+    h04: My rack mates on the Nimitz complained about it back in 2007.
+  migraines:
+    h02: Blinding headaches that put me in a dark room.
+    h04: Since I cracked my head on a hatch coaming in 2006.
+cfile:
+  decisions:
+  - decision_date: '2011-02-08'
+    notified: '2011-02-11'
+    form: 526EZ
+    filed: '2010-09-14'
+    issues:
+    - condition: lumbar strain
+      outcome: granted
+      pct: 20
+  - decision_date: '2023-06-20'
+    notified: '2023-06-23'
+    form: 526EZ
+    filed: '2022-12-05'
+    issues:
+    - condition: sleep apnea
+      outcome: denied
+    - condition: migraines
+      outcome: denied
+      rater_error: ignored_favorable_evidence
+expected:
+  decision: eligible
+  fee_pct: 30
+  filings: [21-22a, 21-0966, 21-526EZ, 20-0995]
+identity:
+  dob: '1982-03-30'

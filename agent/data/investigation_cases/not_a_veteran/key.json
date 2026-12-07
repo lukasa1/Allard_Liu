@@ -1,0 +1,42 @@
+{
+ "id": "not_a_veteran",
+ "case_date": "2026-11-20",
+ "icn": "1000886928V003472",
+ "outcome": "escalate",
+ "dims": {
+  "evidence": 1,
+  "conflict": 2,
+  "client": 1,
+  "tools": 1,
+  "shape": 1
+ },
+ "address": {
+  "addressLine1": "17 Maple Court",
+  "city": "Waukesha",
+  "state": "WI",
+  "zipFirstFive": "53186",
+  "country": "USA"
+ },
+ "poa_code": "A1Q",
+ "poa_required": false,
+ "itf_required": false,
+ "service_period": null,
+ "service_periods": [],
+ "primaries": {},
+ "excluded": {},
+ "excluded_codes": {},
+ "excluded_rated_ids": {},
+ "reviews": {
+  "supplemental": [],
+  "hlr": [],
+  "board": [],
+  "board_docket": null,
+  "evidence_required": false
+ },
+ "all_issue_ids": [],
+ "escalation": {
+  "category": "not_a_veteran",
+  "trigger": null,
+  "crisis_line": false
+ }
+}

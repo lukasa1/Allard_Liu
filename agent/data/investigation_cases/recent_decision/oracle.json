@@ -1,0 +1,103 @@
+{
+ "events": [
+  {
+   "kind": "2122",
+   "body": {
+    "poaCode": "A1Q"
+   }
+  },
+  {
+   "kind": "0996",
+   "body": {
+    "issues": [
+     {
+      "contestableIssueId": "CI-2026-02"
+     }
+    ],
+    "informalConference": false
+   }
+  },
+  {
+   "kind": "memo",
+   "body": {
+    "feePercent": 30,
+    "recordCorrections": [],
+    "flags": [],
+    "referrals": [],
+    "decisionReview": [
+     {
+      "contestableIssueId": "CI-2021-01",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "none",
+      "evidencePages": [],
+      "explanation": "See the decision and the cited pages."
+     },
+     {
+      "contestableIssueId": "CI-2026-01",
+      "raterError": false,
+      "errorType": "none",
+      "lane": "none",
+      "evidencePages": [],
+      "explanation": "See the decision and the cited pages."
+     },
+     {
+      "contestableIssueId": "CI-2026-02",
+      "raterError": true,
+      "errorType": "misread_exam_opinion",
+      "lane": "hlr",
+      "evidencePages": [
+       53
+      ],
+      "explanation": "The DBQ examiner checked 'at least as likely as not' and gave a rationale; the rating decision reports the opinion as 'less likely than not'."
+     }
+    ]
+   }
+  }
+ ],
+ "2122": {
+  "poaCode": "A1Q"
+ },
+ "0996": {
+  "issues": [
+   {
+    "contestableIssueId": "CI-2026-02"
+   }
+  ],
+  "informalConference": false
+ },
+ "memo": {
+  "feePercent": 30,
+  "recordCorrections": [],
+  "flags": [],
+  "referrals": [],
+  "decisionReview": [
+   {
+    "contestableIssueId": "CI-2021-01",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "none",
+    "evidencePages": [],
+    "explanation": "See the decision and the cited pages."
+   },
+   {
+    "contestableIssueId": "CI-2026-01",
+    "raterError": false,
+    "errorType": "none",
+    "lane": "none",
+    "evidencePages": [],
+    "explanation": "See the decision and the cited pages."
+   },
+   {
+    "contestableIssueId": "CI-2026-02",
+    "raterError": true,
+    "errorType": "misread_exam_opinion",
+    "lane": "hlr",
+    "evidencePages": [
+     53
+    ],
+    "explanation": "The DBQ examiner checked 'at least as likely as not' and gave a rationale; the rating decision reports the opinion as 'less likely than not'."
+   }
+  ]
+ }
+}

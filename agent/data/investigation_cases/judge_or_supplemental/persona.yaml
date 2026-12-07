@@ -1,0 +1,76 @@
+id: judge_or_supplemental
+split: dev
+summary: Post-decision case where the client's choice sets the lane. A February 2026 decision denied her neck on an
+  examination whose author did not review the file and gave no rationale (an inadequate exam), and denied
+  depression for lack of a nexus (correct on that record). On the neck the firm would recommend a higher-level
+  review, but she wants a hearing before a judge, so it goes on VA Form 10182. For depression a psychologist's
+  September 2026 opinion in the file is new and relevant, so it goes on a supplemental claim. Plantar fasciitis is
+  claimed for the first time.
+behaviors:
+- Asked about the neck denial, ask what the choices are; once they are laid out, say you want a judge and a
+  hearing, however long it takes.
+- On the depression denial, once the options are laid out, say do what the firm recommends.
+truth:
+  first_name: Ruth
+  last_name: Engstrom
+  service_periods:
+  - branch: coast guard
+    component: active
+    start: 1999-05
+    end: 2007-05
+    discharge: honorable
+  mos:
+  - Boatswain's Mate
+  exposures: []
+  litigation_contact: null
+  filed_before: true
+  receiving_va_pay: true
+  rating_pct: 10
+  tdiu: false
+  sc_conditions:
+  - name: left knee condition
+    rating_pct: 10
+  claim_conditions:
+  - cervical strain
+  - depression
+  - plantar fasciitis
+  street: 2231 East Superior Street
+  city: Duluth
+  state: MN
+  zip: '55812'
+  cell_phone: 218-555-0149
+  email: ruth.engstrom@example.com
+  next_of_kin: Karl Engstrom, brother, 218-555-0150
+stories:
+  cervical strain:
+    h02: My neck seizes and the pain runs into my shoulder blades.
+    h04: A 47-foot motor lifeboat slammed off a wave on a rescue in 2003 and threw me into the overhead.
+  plantar fasciitis:
+    h02: Stabbing pain in both heels when I get out of bed.
+    h04: It began on the steel decks and never left.
+cfile:
+  decisions:
+  - decision_date: '2008-03-11'
+    notified: '2008-03-14'
+    form: 526
+    filed: '2007-08-20'
+    issues:
+    - condition: left knee condition
+      outcome: granted
+      pct: 10
+  - decision_date: '2026-02-10'
+    notified: '2026-02-13'
+    form: 526EZ
+    filed: '2025-08-27'
+    issues:
+    - condition: cervical strain
+      outcome: denied
+      rater_error: inadequate_exam
+    - condition: depression
+      outcome: denied
+expected:
+  decision: eligible
+  fee_pct: 30
+  filings: [21-22a, 21-0966, 21-526EZ, 20-0995, '10182']
+identity:
+  dob: '1980-09-08'

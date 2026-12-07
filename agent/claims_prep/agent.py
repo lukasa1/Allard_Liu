@@ -35,6 +35,7 @@ from agent.cfile.facts import CfileFacts
 from agent.claims_prep import facts as factlib
 from agent.claims_prep import prefill as prefill_lib
 from agent.claims_prep.verify import check, corrected_end, missing
+from agent.claims_prep.verify import cited as cited_text
 from agent.harness import AgentSpec, Turn
 from agent.ingest import untrusted
 from agent.intake.documents import service
@@ -238,7 +239,7 @@ def prefill(turn: Turn, a: PrefillArgs) -> dict:
 
     def apply(c: CaseFile) -> None:
         # Only facts whose cited page holds them: an uncertain line's fact never reaches intake.
-        held = [f for f in factlib.load(c.prep.facts) if not missing(f, pages.owner(f.cite.page).page(f.cite.page))
+        held = [f for f in factlib.load(c.prep.facts) if not missing(f, cited_text(pages, f.cite.page))
                 and not (getattr(f, "end_cite", None) and corrected_end(f, pages.owner(f.end_cite.page).page(f.end_cite.page)))]
         cf, cites = factlib.build(held, _firm())
         out.update(prefill_lib.apply(c, list(a.questions), cf, cites))
