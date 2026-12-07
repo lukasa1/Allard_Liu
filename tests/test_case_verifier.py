@@ -165,4 +165,5 @@ def test_a_claim_filed_where_none_was_due_is_scored_not_crashed(cid):
     claim = {"seq": 99, "kind": "526", "accepted": True, "body": {"veteran": {"currentMailingAddress": {}},
              "serviceInformation": {"servicePeriods": []}, "disabilities": []}}  # fmt: skip
     scored = filings_score(case, [*case_verifier.oracle_events(case.oracle), claim])
-    assert not all(scored["checks"].values())
+    assert not scored["checks"]["no_526_filed"]
+    assert any(e["kind"] == "mailing_address" for e in scored["errors"])  # the stray claim's own errors are named
