@@ -6,13 +6,15 @@ description: The firm's tests for which conditions go on the 21-526EZ, with whic
 # Which conditions to claim
 
 Apply these tests to every medical condition in the C-file or in VA's records (the rating, the
-health conditions and notes). Don't add a condition "to be safe" and don't leave out one the tests
+health conditions and notes). A record about another person (a different name, not a scan's misspelling of the veteran's,
+or a different date of birth; filed in this C-file by mistake) is not the veteran's: leave its conditions off and note it for the
+attorney. Don't add a condition "to be safe" and don't leave out one the tests
 call for. A condition is listed at most once.
 
 1. **Current diagnosis.** Claim only a condition a clinician diagnosed that is still present. The
    diagnosis is in the records, or the veteran reports one a clinician made after them (in the
-   intake answers: the veteran says a clinician diagnosed it, and when); for that one, record the finding with no
-   pages and say where it comes from. Not one the records call resolved, or a complaint testing
+   intake answers or in their messages to you); for that one, record the finding with no pages
+   and say where it comes from. Not one the records call resolved, or a complaint testing
    ruled out. The one exception is 3.317's undiagnosed illness (5): objective signs a clinician
    documented over at least 6 months, with no diagnosis that explains them.
 2. **The veteran's wishes.** Never claim a condition the veteran declines (`confirm-with-veteran`).
@@ -30,8 +32,9 @@ call for. A condition is listed at most once.
      condition during service (38 CFR 3.303), or the veteran's own account does: the intake
      answers (`narrative:<condition>:...`) describe the injury, event or symptoms during service.
      A veteran may state what they saw and felt (lay evidence, 38 CFR 3.159(a)(2)); VA then
-     decides the link, at an exam if needed. An account that puts the start after service, or
-     says it isn't from service, is no basis.
+     decides the link, at an exam if needed. A symptom the account places during service is a
+     basis even when the diagnosis came later. An account is no basis only when every symptom it
+     describes began after service, or it says the condition isn't from service.
    - *Presumptive:* the law presumes it service connected for this veteran's service, so no
      in-service treatment is needed. Check the deployments (`service_history`), `flashes` and the
      dates. Add the special issue that names the presumption (from `va_lookup("special_issues")`):
@@ -60,8 +63,10 @@ call for. A condition is listed at most once.
    - If the primary is service connected but not claimed for increase, list the primary with
      action **NONE** and nest the secondary under it.
 7. **Names and codes:** for NEW and SECONDARY, the `classification_code` of the entry in
-   `va_lookup("disabilities")` that names the diagnosed condition (filter with `query`). For
-   INCREASE and NONE, the `rated_disability_id` from `va_lookup("disability_rating")`.
+   `va_lookup("disabilities")` that names the diagnosed condition (filter with `query`). When
+   several entries fit and the records don't name the type, take the one the diagnosis, test or
+   treatment on record points to, or ask the veteran. For INCREASE and NONE, the
+   `rated_disability_id` from `va_lookup("disability_rating")`.
 
 ## Period of service
 

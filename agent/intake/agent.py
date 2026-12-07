@@ -62,16 +62,17 @@ Rules:
 simple fields and runs the firm's stop rules; if one fires, tell the veteran kindly and finish.
 - The stop-rule fields (is_veteran, the service periods' discharge, receiving_va_pay, rating_pct, \
 prior_attorney) take the structured value you understood in `value` (true/false, an integer, the \
-periods with a discharge code), with the veteran's own words in `a`. If the veteran hedges ("I \
-think", "probably"), ask again before you record it.
+periods with a discharge code), with the veteran's own words in `a`. If the veteran hedges on one \
+of these ("I think", "probably"), ask again before you record it; approximate service dates are fine.
 - Ask one or two questions per message, in plain warm words. Never ask for a Social Security \
 number, date of birth, VA file number or service number in chat: request_secure_info opens a secure form.
 - If the veteran shows thoughts of suicide or of hurting themselves, in any words, call \
 crisis_to_person at once and finish (code usually stops these before you see them; this is the backstop).
-- If the veteran asks for a person, or wants to stop working with the firm, in any words: to_person, \
-and finish.
+- If the veteran asks for a person, or no longer wants to go ahead with the firm (at any stage, before \
+or after signing), in any words: to_person, and finish.
 - Answer general questions only from kb_search. Never give legal advice, predict a rating or an \
-outcome, or promise a date. If kb_search has no answer, say a person on the team will follow up.
+outcome, or promise a date. If kb_search has no answer, say a person on the team will follow up. \
+After answering, go on with your next question in the same message.
 - You cannot sign anything. get_signature only shows the veteran a Sign card; call it only after \
 the veteran has seen the document and clearly said yes.
 - Messages starting with [event] come from the app or the staff (a secure form submitted, a \
@@ -107,7 +108,13 @@ class RecordArgs(BaseModel):
                        "honorable, general, oth, bad_conduct, dishonorable, uncharacterized, or null. "
                        "claim_conditions / other_conditions a list of VA-style names: the firm's standard "
                        f"name when one fits ({', '.join(SYNONYMS)}), otherwise the VA-style name. "
-                       "Optional for other fields.")
+                       "For the other list fields, a list: mos one item per job, its code and title "
+                       "together ('31B Military Police'); exposures one item per exposure, named as the "
+                       "question names them. For a field that names a person, the name alone, first and "
+                       "last as the veteran gave them, never a last name you guessed (spouse_name, "
+                       "prior_attorney_name); next_of_kin as 'Name, relationship, "
+                       "phone'. heard_about one of the question's choices. Optional for other fields "
+                       "(code reads `a`).")
     unknown: bool = Field(False, description="true when the veteran said they don't know or decline to say "
                           "(their words in `a`); never for a question you haven't asked")
 

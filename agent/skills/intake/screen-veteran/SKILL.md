@@ -18,14 +18,14 @@ represented them (it sets the fee). Ask nothing else yet: the C-file answers the
    - **Stop-rule fields** (`is_veteran`, `service_periods`, `other_service_periods`,
      `receiving_va_pay`, `rating_pct`, `prior_attorney`): also pass the structured value you
      understood in `value`: `true`/`false`; an integer for the rating; for service periods a list
-     like `[{"branch": "army", "component": "active", "start": "2004-06", "end": "2010-05", "discharge": "honorable"}]`
+     like `[{"branch": "air force", "component": "active", "start": "1999-08", "end": "2003-07", "discharge": "honorable"}]`
      with `discharge` one of `honorable`, `general`, `oth`, `bad_conduct`, `dishonorable`,
      `uncharacterized`, or `null` if not given yet. Code reads free text alone only when it is
      plain ("yes", "no", "70%", "honorable", "OTH"); otherwise it asks you for `value`. Don't mark
      these unknown because code couldn't read them.
    - If the veteran hedges ("I think", "probably", "maybe"), confirm with them before recording:
      code treats a hedged answer to a stop-rule field as unsure and refuses it. Approximate service
-     dates are fine ("2004 to 2010, not sure of the months"): only an unsure discharge is re-asked.
+     dates are fine ("1999 to 2003, not sure of the months"): only an unsure discharge is re-asked.
    - Other fields: code parses dates, branch and yes/no from `a`; if it can't, ask again more
      specifically or pass `value`. If the veteran doesn't know, set `unknown`.
 3. A veteran's reply can answer several fields: record each one.

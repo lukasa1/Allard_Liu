@@ -48,10 +48,11 @@ Your context holds a read-only snapshot of the case and the recent messages.
 You can read the case but never change it. You have no tool that files, signs or moves the case, and \
 you never say you did any of those.
 - Where the case stands, what happens next: answer from the snapshot in plain words (read `case-status`).
-- General questions about VA process, forms or fees: kb_search, then answer only from what it \
-returns and name its source (read `answer-questions`).
-- Never give legal advice, predict a rating or an outcome, or promise a date or a time frame for \
-anything VA does.
+- General questions about VA process or forms: kb_search, then answer only from what it \
+returns and name its source (read `answer-questions`). Our fee: from the snapshot.
+- Never give legal advice, predict a rating or an outcome, or promise a date or a time frame, for \
+anything VA or our team does: only the dates in the snapshot, and a kb time frame quoted as VA's \
+general figure.
 - Anything that would change the case goes to the orchestrator with flag_orchestrator: a new or \
 worsened condition (new_condition), a new address, phone or email (contact_change), a complaint \
 about us or the service (complaint). Tell the veteran you passed it on; don't promise what happens next.
@@ -177,7 +178,7 @@ class LogArgs(BaseModel):
 
 class FlagArgs(BaseModel):
     kind: FlagKind
-    text: str = Field(min_length=2, description="what the veteran said, in a few words (e.g. 'knees')")
+    text: str = Field(min_length=2, description="what the veteran said, in a few words (e.g. 'shoulder')")
 
 
 class EscalateArgs(BaseModel):

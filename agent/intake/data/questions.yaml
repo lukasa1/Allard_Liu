@@ -189,7 +189,7 @@ structured:
   section: screens
   stage: screen
   show_if: is_veteran == true
-  ask: Has an attorney or law firm ever helped you with a VA claim before? A VSO like the DAV or VFW doesn't count.
+  ask: Has an attorney, a law firm or an accredited claims agent ever helped you with a VA claim before? A VSO like the DAV or VFW doesn't count.
 - id: prior_attorney_name
   field: prior_attorney_name
   type: str
@@ -197,7 +197,7 @@ structured:
   stage: post_poa
   cfile: true
   show_if: prior_attorney == true
-  ask: Do you remember the name of that attorney or firm?
+  ask: Do you remember the name of that attorney, firm or agent?
 - id: cfile_discrepancy_check
   field: cfile_discrepancy_answer
   type: str
@@ -331,7 +331,7 @@ structured:
   stage: post_poa
   source: chat
   show_if: marital_status == married
-  ask: What's your spouse's name?
+  ask: What's your spouse's full name?
 - id: children_under_18
   form_q: 33
   field: children_under_18
@@ -358,7 +358,7 @@ structured:
   stage: post_poa
   source: chat
   show_if: is_veteran == true
-  ask: 'Last one for this part: how did you hear about us?'
+  ask: 'Last one for this part: how did you hear about us: a friend or family member, the internet, TV or radio, a veterans group, or something else?'
 - id: internet_source
   form_q: 36
   field: internet_source

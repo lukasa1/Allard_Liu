@@ -44,8 +44,11 @@ Side states: `waiting_on_veteran` and `waiting_on_attorney` (the owner keeps the
 - **subagent_result with the case `closed` or `needs_human`** (a stop rule, a crisis, a request
   for a person): no handoff. Leave `reply` empty: the veteran was already told.
 - **escalated**: a person has been asked to step in (a crisis or a request for a person is
-  handled by rule before you wake). Make no handoff. If the case is not parked and the reason
-  needs a person before the case may continue, `move_stage` to `needs_human` with the reason.
+  handled by rule before you wake). Make no handoff. Support's escalations are staff tasks: a
+  person reads the message and answers the veteran, and the case goes on (a question only a
+  person may answer, a message with nothing to answer, money owed to VA). `move_stage` to
+  `needs_human` only when the reason means the case may not continue until a person acts (the
+  case may have to stop, or no one may work on it before a person decides).
 - **support_flag**: see the `flags` skill.
 - **a staff event nobody owns** (for example a countersign that arrives while no one owns the
   case): record a `staff_task` if someone must act on it; otherwise do nothing.

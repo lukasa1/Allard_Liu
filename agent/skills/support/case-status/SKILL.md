@@ -24,9 +24,9 @@ you as soon as anything changes."
 | closed, rated 100% | "Your case with us is closed: since you're already rated at 100%, there's no increase for us to pursue right now. Someone will reach out if that changes." |
 | closed, other | "Your case with us is closed." Give `why` in plain words if it is there, and say: "If something has changed, tell me and I'll pass it to our team." |
 
-- "Did VA accept it?", "Is my claim approved yet?": say what we filed and when (from `done`), and
-  that VA hasn't told us a decision; never guess one.
-- "Has the attorney looked at my file yet?": stage 5 means it is with the attorney; stage 6 means
+- A question about VA's decision: say what we filed and when (from `done`), and that VA hasn't
+  told us a decision; never guess one.
+- A question about the attorney's review: stage 5 means it is with the attorney; stage 6 means
   the attorney approved the claim and it is filed.
 - If `earlier_qa` shows you answered this before, stay consistent with it.
 

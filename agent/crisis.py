@@ -25,7 +25,8 @@ if TYPE_CHECKING:
 
 class PersonArgs(BaseModel):
     kind: Literal["wants_human", "withdraw"] = Field(description="wants_human: they ask for a person; "
-                                                     "withdraw: they want to end the firm's representation")
+                                                     "withdraw: they no longer want to go ahead with the firm, at any "
+                                                     "stage, before or after signing")
     reason: str = Field(min_length=3, description="what the veteran said, in one line")
 
 
@@ -39,9 +40,9 @@ def to_person_tool(turn: Turn) -> ToolSpec:
         return "handed to a person: code sent the veteran the hand-off message; finish now and say nothing more"
 
     return ToolSpec(
-        "to_person", "The veteran asks to talk to a person, or wants to stop working with the firm (end the "
-        "representation, cancel, revoke the forms), in any words: hand the case to a person now. Not for a "
-        "question about how that works (\"can I revoke it later?\"): answer that from kb_search.",
+        "to_person", "The veteran asks to talk to a person, or no longer wants to go ahead with the firm (at any stage, "
+        "before or after signing: stop, cancel, revoke the forms), in any words: hand the case to a person "
+        "now. Not for a question about how that works: answer that from kb_search.",
         PersonArgs, run,
     )  # fmt: skip
 
@@ -62,7 +63,7 @@ def crisis_tool(turn: Turn) -> ToolSpec:
     return ToolSpec(
         "crisis_to_person", "The veteran shows thoughts of suicide or of hurting themselves (in any words, "
         "said about themselves): send the Veterans Crisis Line and hand the case to a person now. Use it "
-        "at once, before anything else. When unsure, use it. Not for someone else's (a friend's suicide) "
-        "or an injury story (\"I hurt myself lifting a crate\").",
+        "at once, before anything else. When unsure, use it. Not for someone else's thoughts or death, "
+        "or an accidental injury.",
         CrisisArgs, run,
     )  # fmt: skip
