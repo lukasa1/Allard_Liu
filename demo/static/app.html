@@ -163,12 +163,13 @@ function showDoc(form) {
 // ── setup and polling ───────────────────────────────────────────────────────────────────────
 (async () => {
   const cfg = await api("/api/config");
-  $("#persona").innerHTML = cfg.personas.map(p => `<option value="${p.id}" title="${esc(p.summary)}">${esc(p.name)} · ${p.id.replace(/_/g, " ")}</option>`).join("")
+  $("#persona").innerHTML = cfg.personas.map(p => `<option value="${p.id}" title="${esc(p.summary)}">${esc(p.name)} · ${cfg.scripted ? "whole case, recorded" : p.id.replace(/_/g, " ")}</option>`).join("")
+    + (cfg.full_cases || []).map(c => `<option value="${c.id}" title="${esc(c.summary)}">${esc(c.name)} · whole case</option>`).join("")
     + (cfg.investigation_cases || []).map(c => `<option value="inv:${c.id}" title="${esc(c.summary)}">${esc(c.name)} · claims investigation</option>`).join("");
   if (!cfg.ready) { $("#banner").textContent = cfg.message; $("#banner").style.display = "block"; $("#start").disabled = true; }
   if (cfg.scripted) {  // no model; the agents replay a recorded run (agent/scripted/demo.py)
     isScripted = true; $("#text").readOnly = true;
-    $("#banner").textContent = "Scripted demo: no model. The agents replay one recorded eval run word for word; everything else is the real code. The box holds the veteran's next line from that run: press Enter to send it, and use the cards as they appear.";
+    $("#banner").textContent = "Scripted demo: no model. The agents replay one recorded eval run word for word; everything else is the real code. The box holds the veteran's next line from that run: press Enter to send it, use the cards as they appear, and countersign and approve on the Attorney tab when it says waiting for you.";
     $("#banner").style.display = "block";
   }
 })();
@@ -428,7 +429,7 @@ function renderPanel(p) {
       ${iv.backing.length ? `<h4>What each item rests on (the veteran's own words)</h4><ul class="plain">${iv.backing.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
       <p class="muted">Approval: <b>${esc(iv.approval)}</b>${iv.approval_note ? ` (note: ${esc(iv.approval_note)})` : ""}${iv.filed ? " · <b>filed</b>" : ""}</p>
       <button id="approve" ${p.can_approve ? "" : "disabled"}>Approve and let it file</button>
-      <input id="return-note" placeholder="What to change" ${p.can_approve ? "" : "disabled"}> <button class="ghost" id="return" ${p.can_approve ? "" : "disabled"}>Return</button>
+      <input id="return-note" placeholder="What to change" ${p.can_approve && !isScripted ? "" : "disabled"}> <button class="ghost" id="return" ${p.can_approve && !isScripted ? "" : "disabled"}${isScripted ? ' title="The recorded run approved its drafts"' : ""}>Return</button>
       <span class="err" id="cs-err"></span>${p.can_approve ? ` <b>← waiting for you</b>` : ""}`
     : `<b>Attorney</b> <span class="muted">(the presenter plays the attorney)</span>
       <ul class="plain">${docs || "<li class='muted'>No documents yet.</li>"}</ul>

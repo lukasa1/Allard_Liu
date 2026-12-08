@@ -6,12 +6,17 @@ Run:  uv run intake serve        then open http://localhost:8000
 
 It needs OPENROUTER_API_KEY. Without the key the page still loads and says to set it; every
 case endpoint answers 503 with the same message. `intake serve --scripted` needs no key:
-it plays one scripted case (agent/scripted/demo.py) on the same runtime with no model.
+it plays one recorded whole case (agent/scripted/demo.py) on the same runtime with no model, from
+the veteran's first message to the filed claims.
 
-The demo plays one synthetic test veteran, live or scripted: Hector Alvarez (recent_decision; its
-synthetic C-file is what claims prep pulls). Live, it can also open a claims-investigation case
-(agent/data/investigation_cases): the case starts at stage 5, with intake's filings done, and the
-orchestrator hands it to claims investigation; the staff panel approves or returns its drafts. Chat as the veteran. Agents reach the page only through the outbox, which the page polls
+Live, the demo plays one synthetic test veteran, Hector Alvarez (recent_decision; its synthetic
+C-file is what claims prep pulls), and can also open a claims-investigation case
+(agent/data/investigation_cases) two ways: the whole case, as the end-to-end eval runs it (the
+case's veteran from his first message, through intake and claims prep on the case's scanned C-file,
+to claims investigation and the filings), or investigation only, starting at stage 5 with intake's
+filings done. Either way the staff panel approves or returns claims investigation's drafts. Live
+cases run on the real clock, not the eval's pinned one (each case's records are dated as of its
+case date). Chat as the veteran. Agents reach the page only through the outbox, which the page polls
 (GET /api/cases/<id>/updates?since=<seq>), so a reply from a background turn (the orchestrator's
 wake, claims prep's return, pass 2's first question) shows up without the veteran typing.
 
@@ -43,14 +48,12 @@ from agent.investigation import agent as inv_agent
 from agent.investigation.cases import case_ids, load_case
 from agent.personas import get_persona
 from agent.runtime import Runtime, make_runtime
-from agent.scripted.demo import (
-    PERSONA as DEMO_PERSONA,  # the one test veteran the demo plays, live or scripted
-)
 from poa_skill.service import FORMS, WorkflowError
 
 config.load_env()
 app = FastAPI(title="VA claims agent demo")
 STATIC = Path(__file__).parent / "static"
+DEMO_PERSONA = "recent_decision"  # the live demo's own test veteran (scripted: the story's)
 NO_KEY = ("Set OPENROUTER_API_KEY (in your shell or the repo's .env) and restart the server: the "
           "demo's agents run on Claude Haiku 5.5 through OpenRouter.")  # fmt: skip
 STAFF = "Attorney (demo staff panel)"
@@ -138,9 +141,17 @@ def index():
 def get_config(rt: MaybeRuntime):
     out = {"ready": rt is not None, "message": None if rt else NO_KEY, "attorney": documents.attorney_name(),
            "scripted": scripted()}  # fmt: skip
-    p = get_persona(DEMO_PERSONA)
-    out["personas"] = [{"id": p.id, "name": p.display_name, "summary": p.summary}]
+    if scripted():
+        from agent.scripted import demo
+
+        p = get_persona(demo.story().persona)
+        out["personas"] = [{"id": p.id, "name": p.display_name, "summary": "The recorded whole case, replayed with "
+                            "no model: intake, claims prep and claims investigation, to the filed claims."}]  # fmt: skip
+    else:
+        p = get_persona(DEMO_PERSONA)
+        out["personas"] = [{"id": p.id, "name": p.display_name, "summary": p.summary}]
     out["investigation_cases"] = [] if scripted() else [_icase_summary(i) for i in demo_cases()]
+    out["full_cases"] = [] if scripted() else [_full_summary(i) for i in demo_cases()]
     return out
 
 
@@ -159,6 +170,12 @@ def _icase_summary(case_id: str) -> dict:
             "summary": "Claims investigation: intake is done; review the C-file, confirm each claim, file."}  # fmt: skip
 
 
+def _full_summary(case_id: str) -> dict:
+    p = get_persona(f"e2e-{case_id}")
+    return {"id": p.id, "name": p.display_name,
+            "summary": "The whole case: intake, claims prep and claims investigation, to the filed claim."}  # fmt: skip
+
+
 class NewCase(BaseModel):
     persona_id: str | None = None
     investigation_case: str | None = None
@@ -166,23 +183,29 @@ class NewCase(BaseModel):
 
 @app.post("/api/cases")
 def new_case(body: NewCase, rt: Live):
+    if scripted():  # one case at a time: a new case starts the story over
+        from agent.scripted import demo
+
+        story = demo.story()
+        if body.persona_id != story.persona or body.investigation_case is not None:
+            raise HTTPException(409, f"The scripted demo plays its recorded case only ({story.persona!r}).")
+        with _SCRIPTED_SEND:  # one Start at a time, and no send in between: the seeded IDs are global
+            rt.wait_until_idle()
+            rt = _fresh_scripted_runtime()
+            story.load(rt.harness.lm)
+            return {"case_id": rt.open_case(story.persona, investigation_case=story.investigation_case).case_id}
     if body.investigation_case is not None:
-        if scripted():
-            raise HTTPException(409, "The scripted demo plays the intake case only.")
         if body.investigation_case not in demo_cases():  # a case that files: the ones the page lists
             raise HTTPException(404, f"no investigation case {body.investigation_case!r}")
         case = inv_agent.imported_case(load_case(body.investigation_case))
         return {"case_id": rt.import_case(case, "subagent_result", inv_agent.INTAKE_DONE, actor="intake").case_id}
+    if body.persona_id and body.persona_id.startswith("e2e-"):  # the whole case, as the e2e eval runs it
+        if body.persona_id.removeprefix("e2e-") not in demo_cases():
+            raise HTTPException(404, f"no end-to-end case {body.persona_id!r}")
+        persona = get_persona(body.persona_id)
+        return {"case_id": rt.open_case(persona.id, investigation_case=persona.investigation_case).case_id}
     if body.persona_id != DEMO_PERSONA:
         raise HTTPException(404, f"the demo plays {DEMO_PERSONA!r} only")
-    if scripted():  # one case at a time: a new case starts the story over
-        from agent.scripted import demo
-
-        with _SCRIPTED_SEND:  # one Start at a time, and no send in between: the seeded IDs are global
-            rt.wait_until_idle()
-            rt = _fresh_scripted_runtime()
-            demo.story().load(rt.harness.lm)
-            return {"case_id": rt.open_case(body.persona_id).case_id}
     return {"case_id": rt.open_case(body.persona_id).case_id}
 
 
@@ -232,7 +255,7 @@ def suggest(case_id: str, rt: Live):
         raise HTTPException(409, f"Wait: {running} is still working.")
     if scripted():  # the story's line for the reply last shown; none once the chat left the script
         return {"text": _scripted_line(rt, case_id)}
-    if case.investigation_case:  # the eval's topic veteran: the case's scripted answers, no model
+    if case.investigation_case and not case.persona_id:  # investigation only: the eval's topic veteran, no model
         from intake_eval.investigation_veteran import TopicVeteran
 
         chat = [e.data for e in rt.store.events(case_id, types=("message",))]
@@ -262,7 +285,7 @@ def character(case_id: str, rt: Live):
     from intake_eval.simulator import character_card
 
     case = _case(rt, case_id)
-    if case.investigation_case:
+    if case.investigation_case and not case.persona_id:  # investigation only: no persona, the case's topics
         ic = load_case(case.investigation_case)
         v = ic.va["veteran"]
         rows = [[k.replace("_", " "), line] for k, line in ic.va["veteran_sim"].items()]
@@ -385,6 +408,8 @@ def approve_filings(case_id: str, rt: Live):
 @app.post("/api/cases/{case_id}/return")
 def return_filings(case_id: str, body: ReturnNote, rt: Live):
     """The attorney sends the drafts back with a note."""
+    if scripted():  # the recorded run approved its drafts: a return has no recorded answer
+        raise HTTPException(409, "The scripted demo replays an approval: press Approve.")
     if _case(rt, case_id).owner != "investigation":
         raise HTTPException(409, "Claims investigation isn't working this case now (a person may have it).")
     if not body.note.strip():

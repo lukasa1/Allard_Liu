@@ -42,8 +42,9 @@ The demo is a web page with two halves:
 - **Right: the firm's internal side.** Tabs: Attorney (you countersign here), Case, Answers, Face
   note, Event log.
 
-The page plays one synthetic veteran, Hector Alvarez. Above the chat, **You are playing…** lists
-his facts, so you know what to answer.
+The page plays one synthetic veteran, Monique Baptiste, through the whole case: intake, claims
+prep and claims investigation, from her first message to the filed claims. Above the chat, **You
+are playing…** lists her facts, so you know what to answer.
 
 ```bash
 uv run intake serve --scripted
@@ -56,14 +57,20 @@ uv run intake serve --scripted
    - **signature:** draw it, or press **Type** to type your name;
    - **Sign:** click it.
 4. When the Attorney tab says **waiting for you**, press **Countersign both documents**.
-5. The documents are then filed, and claims prep reads the C-file. Keep pressing Enter
-   through the last questions.
-6. The case ends at **stage 5, ready for attorney review**. The **Face note** tab shows the
-   result, each line with the C-file page it came from.
+5. Intake files the 21-22a and the intent to file and faxes the fee agreement, and claims prep reads the scanned C-file and
+   writes the face note (the **Face note** tab, each line with the C-file page it came from).
+   Keep pressing Enter through intake's last questions.
+6. Claims investigation reviews the file and asks about the address and each item. When the
+   Attorney tab says **waiting for you** again, press **Approve and let it file**.
+7. The case ends at **stage 6**: a 21-526EZ (a secondary claim) and a 20-0996 higher-level review
+   are filed.
 
-The agents replay one recorded eval run (`recent_decision` in `results/midpoint`) word for word: every
-model output comes from that run, so the box takes only the run's next line. Everything else (tools,
-guards, documents, PDFs, the face-note verifier) is the real code.
+The agents replay one recorded eval run word for word: DeepSeek V4.1 Flash on this case in the
+end-to-end eval reported in the paper (trial 2 of 3, all 10 checks passed). Every model output comes
+from that run, so the box takes only the run's next line, and the dates and confirmation codes
+are the run's. Everything else (tools, guards, documents, PDFs, the face-note verifier, claims
+investigation's drafts and filings) is the real code. The knowledge base is an offline FAQ here;
+the agents' replies are the run's, which quote the live web search.
 
 ## 2. The eval results
 
@@ -213,6 +220,14 @@ model, so you can type anything:
 
 The grey suggestion in the chat box is written by the eval's simulated veteran (Tab takes it).
 Live replies take about 5 to 15 seconds.
+
+The veteran list also has every claims-investigation case two ways:
+- **whole case:** the end-to-end eval's veteran from the first message, through intake and claims
+  prep on the case's scanned C-file (about 2,250 pages), to claims investigation; on the Attorney
+  tab, press **Approve and let it file** when its drafts are ready. Allow 30 to 50 minutes;
+- **claims investigation:** the same case from stage 5, with intake's filings already done.
+
+Both run on the real clock, while each case's records are dated as of its own case date.
 
 ## 6. Rerun the eval
 

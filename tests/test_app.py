@@ -2,6 +2,7 @@
 the whole demo flow as a presenter clicks it, the outbox polling, and the no-key page."""
 
 import io
+import json
 import threading
 
 import pypdf
@@ -249,19 +250,24 @@ def scripted_demo(monkeypatch, tmp_path):
 
 
 def _play_scripted(c, get_rt, signature_uri):
-    """The presenter: send the line in the box, use each card as it appears, countersign."""
+    """The presenter: send the line in the box, use each card as it appears, countersign, approve.
+    The eval's runner tries cards and the attorney before the veteran's reply; in this story the
+    box is empty whenever a card or the attorney is waiting, so either order plays the same."""
     from agent.scripted import demo
 
-    cid = c.post("/api/cases", json={"persona_id": demo.PERSONA}).json()["case_id"]
+    cid = c.post("/api/cases", json={"persona_id": demo.story().persona}).json()["case_id"]
     rt = get_rt()
     rt.wait_until_idle()
     d, used = Demo(c, rt, cid), set()
     for _ in range(200):
+        rt.wait_until_idle()  # a card, the countersign or the approval wakes a background turn
         d.poll()
         if (line := d.post("/suggest")["text"]):
             d.say(line)
             continue
-        cards = [o for o in d.seen if o["kind"] == "card" and o["seq"] not in used]
+        # as the eval's runner does, a newer card of a kind replaces an older one not yet used
+        latest = {o["payload"]["type"]: o for o in d.seen if o["kind"] == "card"}
+        cards = sorted((o for o in latest.values() if o["seq"] not in used), key=lambda o: o["seq"])
         p = d.panel()
         if cards:
             used.add(cards[0]["seq"])
@@ -272,6 +278,8 @@ def _play_scripted(c, get_rt, signature_uri):
                 d.post("/signature", {"data_uri": signature_uri})
             elif card["type"] == "sign_button":
                 d.post(f"/sign/{card['form']}", {k: card[k] for k in ("consent_text", "document_id", "version")})
+        elif p["can_approve"]:
+            d.post("/approve")
         elif p["side_state"] == "waiting_on_attorney":
             d.post("/countersign")
         else:
@@ -281,18 +289,20 @@ def _play_scripted(c, get_rt, signature_uri):
 
 def test_the_scripted_demo_replays_the_recorded_run_word_for_word(scripted_demo, signature_uri):
     """No key, no model: the agents answer with the recorded run's model outputs, so the chat is
-    the run's chat, the face note verifies, and the dates and confirmation codes are the run's."""
+    the run's chat from the first message to the filed claims, the face note verifies, and the
+    dates and confirmation codes are the run's."""
     from agent.scripted import demo
 
     c, get_rt = scripted_demo
     d, p, rt = _play_scripted(c, get_rt, signature_uri)
     chat = [{"from": e.data["from"], "text": e.data["text"]} for e in rt.store.events(d.id, types=("message",))]
     assert chat == demo.story().chat
-    assert (p["stage"], p["owner"], p["prep"]["verified"]) == (5, None, True)
-    assert any(line.startswith("   DEADLINE TO FILE AMA APPEAL 03/13/27") for line in p["face_note"])
+    assert (p["stage"], p["owner"], p["prep"]["verified"]) == (6, None, True)
     case = rt.store.get_case(d.id)
-    said = " ".join(m["text"] for m in chat)
-    assert all(f.confirmation in said for f in case.filings.values() if f.confirmation)
+    assert case.investigation.filed and case.investigation.approval == "approved"
+    recorded = json.loads(demo.STORY.read_text())["filings"]
+    assert {form: f.confirmation for form, f in case.filings.items()} == recorded
+    assert set(recorded) == {"21-22a", "itf", "fee_agreement", "526EZ", "0996"}
     assert rt.harness.lm.unused() == {} and p["cost"]["total"] == 0  # no model ran
     assert d.post("/suggest") == {"text": ""}  # the story is over: nothing to send
     rt.message(d.id, "Thank you.")  # past the recording (only a drifted replay gets here): a fixed note
@@ -304,7 +314,7 @@ def test_the_scripted_demo_takes_only_the_next_recorded_line(scripted_demo):
     """The box holds the recorded line for the reply on screen; anything else is refused."""
     from agent.scripted import demo
     c, get_rt = scripted_demo
-    cid = c.post("/api/cases", json={"persona_id": demo.PERSONA}).json()["case_id"]
+    cid = c.post("/api/cases", json={"persona_id": demo.story().persona}).json()["case_id"]
     rt = get_rt()
     rt.wait_until_idle()
     d = Demo(c, rt, cid)
@@ -316,11 +326,24 @@ def test_the_scripted_demo_takes_only_the_next_recorded_line(scripted_demo):
     rt.store.append_event(cid, "message", {"from": "veteran", "to": "intake", "text": "hm"}, actor="veteran")
     assert d.post("/suggest") == {"text": ""}  # the veteran spoke last: nothing to answer yet
     # Start case again: the story starts over on a clean store (the replay reuses the run's case id)
-    r = c.post("/api/cases", json={"persona_id": demo.PERSONA})
+    r = c.post("/api/cases", json={"persona_id": demo.story().persona})
     assert r.status_code == 200 and r.json()["case_id"] == cid
     rt = get_rt()
     rt.wait_until_idle()
     assert Demo(c, rt, cid).post("/suggest") == {"text": demo.story().veteran[0]}
+
+
+def test_the_scripted_demo_plays_its_recorded_case_only(scripted_demo):
+    """Scripted, the page offers the story's veteran only; other cases and a return are refused."""
+    from agent.scripted import demo
+
+    c, get_rt = scripted_demo
+    assert [p["id"] for p in c.get("/api/config").json()["personas"]] == [demo.story().persona]
+    assert c.post("/api/cases", json={"persona_id": "recent_decision"}).status_code == 409
+    assert c.post("/api/cases", json={"investigation_case": demo.story().investigation_case}).status_code == 409
+    cid = c.post("/api/cases", json={"persona_id": demo.story().persona}).json()["case_id"]
+    get_rt().wait_until_idle()
+    assert c.post(f"/api/cases/{cid}/return", json={"note": "Change it."}).status_code == 409
 
 
 def test_the_character_tab_shows_who_the_presenter_plays(client, rt, lm, monkeypatch):
@@ -379,6 +402,22 @@ def test_a_claims_investigation_case_through_the_http_api(client, rt, lm):
     p = d.panel()
     assert p["stage"] == 6 and p["investigation"]["filed"] and "526EZ" in p["filings"] and not p["can_approve"]
     assert any("filed with VA" in o["payload"].get("text", "") for o in d.poll() + d.seen if o["kind"] == "message")
+
+
+def test_a_whole_case_opens_with_its_persona_and_its_investigation_case(client, rt, lm):
+    """The whole case: the end-to-end eval's veteran from stage 1, with the case's C-file and VA
+    records, so it runs on to claims investigation. The character card is the persona's."""
+    cfg = client.get("/api/config").json()
+    assert {"id": "e2e-delgado", "name": "Marcus Delgado"}.items() <= cfg["full_cases"][0].items()
+    assert client.post("/api/cases", json={"persona_id": "e2e-nobody"}).status_code == 404
+    lm.turn("orchestrator", final())
+    r = client.post("/api/cases", json={"persona_id": "e2e-delgado"})
+    assert r.status_code == 200, r.text
+    rt.wait_until_idle()
+    case = rt.store.get_case(r.json()["case_id"])
+    assert (case.persona_id, case.investigation_case, case.stage) == ("e2e-delgado", "delgado", 1)
+    ch = client.get(f"/api/cases/{case.case_id}/character").json()
+    assert ch["name"] == "Marcus Delgado" and ch["secure"]
 
 
 def test_staff_can_t_approve_drafts_once_a_person_has_the_case(client, rt, lm):
