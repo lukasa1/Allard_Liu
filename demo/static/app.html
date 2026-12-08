@@ -422,23 +422,25 @@ function renderPanel(p) {
   const support = p.events.filter(e => ["support_log", "support_flag", "escalated"].includes(e.type));
   const pr = p.prep, iv = p.investigation;
   const drafts = iv.drafts.map(l => `<div>${esc(l)}</div>`).join("");
-  const staffHtml = iv.available
-    ? `<b>Attorney</b> <span class="muted">(the presenter plays the attorney)</span>
-      <h4>Claims investigation's drafts</h4><div class="note">${drafts || "<span class='muted'>No drafts yet.</span>"}</div>
+  // a whole case shows intake's documents, then claims investigation's drafts once it is at stage 5;
+  // an investigation-only case (no persona: intake's filings were imported) shows the drafts only
+  const invOnly = iv.available && !p.persona_id, invShown = iv.available && (invOnly || p.stage >= 5);
+  const docsHtml = `<ul class="plain">${docs || "<li class='muted'>No documents yet.</li>"}</ul>
+      <button id="countersign" style="margin-top:6px" ${p.can_countersign ? "" : "disabled"}>Countersign both documents</button>
+      <span class="err" id="cs-err"></span>${p.can_countersign ? ` <b>← waiting for you</b>` : ""}`;
+  const invHtml = `<h4>Claims investigation's drafts</h4><div class="note">${drafts || "<span class='muted'>No drafts yet.</span>"}</div>
       ${iv.request_summary ? `<h4>Its summary for you</h4><p>${esc(iv.request_summary)}</p>` : ""}
       ${iv.backing.length ? `<h4>What each item rests on (the veteran's own words)</h4><ul class="plain">${iv.backing.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
       <p class="muted">Approval: <b>${esc(iv.approval)}</b>${iv.approval_note ? ` (note: ${esc(iv.approval_note)})` : ""}${iv.filed ? " · <b>filed</b>" : ""}</p>
       <button id="approve" ${p.can_approve ? "" : "disabled"}>Approve and let it file</button>
       <input id="return-note" placeholder="What to change" ${p.can_approve && !isScripted ? "" : "disabled"}> <button class="ghost" id="return" ${p.can_approve && !isScripted ? "" : "disabled"}${isScripted ? ' title="The recorded run approved its drafts"' : ""}>Return</button>
-      <span class="err" id="cs-err"></span>${p.can_approve ? ` <b>← waiting for you</b>` : ""}`
-    : `<b>Attorney</b> <span class="muted">(the presenter plays the attorney)</span>
-      <ul class="plain">${docs || "<li class='muted'>No documents yet.</li>"}</ul>
-      <button id="countersign" style="margin-top:6px" ${p.can_countersign ? "" : "disabled"}>Countersign both documents</button>
-      <span class="err" id="cs-err"></span>${p.can_countersign ? ` <b>← waiting for you</b>` : ""}`;
+      <span class="err" id="inv-err"></span>${p.can_approve ? ` <b>← waiting for you</b>` : ""}`;
+  const staffHtml = `<b>Attorney</b> <span class="muted">(the presenter plays the attorney)</span>
+      ${invOnly ? "" : docsHtml}${invShown ? invHtml : ""}`;
   // only when it changed: a re-render every poll would wipe a note the attorney is typing
   const staffChanged = staffHtml !== $("#staff").dataset.html;
   if (staffChanged) { $("#staff").innerHTML = staffHtml; $("#staff").dataset.html = staffHtml; }
-  $("#docrow").hidden = $("#pdf").hidden = iv.available;  // no 21-22a or fee agreement on these cases
+  $("#docrow").hidden = $("#pdf").hidden = invOnly;  // an investigation-only case has no 21-22a or fee agreement here
   const findings = iv.findings.map(f => `<li><span class="src">${esc(f.proposal.replace(/_/g, " "))}</span> ${esc(f.condition)}${f.secondary_to ? ` (under ${esc(f.secondary_to)})` : ""}${f.pages.length ? ` · p. ${esc(f.pages.join(", "))}` : ""}: ${esc(f.reason)}</li>`).join("");
   const confirms = iv.confirmations.map(c => `<li><span class="src">${c.wants ? "yes" : "no"}</span> ${esc(c.item)}${c.address ? `: ${esc(Object.values(c.address).join(", "))}` : ""}</li>`).join("");
   $("#pane-answers").innerHTML = `<p class="muted">The case file's answers; the tag is each one's source (the veteran's chat, the secure form or a C-file page).</p><dl class="kv">${answers || "<dt class='muted'>Nothing yet.</dt>"}</dl>`;
@@ -447,9 +449,9 @@ function renderPanel(p) {
     <dl class="kv"><dt>owner</dt><dd>${esc(p.owner || "none")}${p.running.length ? ` · running: ${esc(p.running.join(", "))}` : ""}</dd>
       <dt>side state</dt><dd>${esc(p.side_state || "none")}${p.side_reason ? ` (${esc(p.side_reason)})` : ""}</dd>
       <dt>goal</dt><dd>${esc(p.goal || "")}</dd>
-      ${iv.available ? `<dt>claims investigation</dt><dd>${iv.pages_read} C-file pages read · ${iv.findings.length} findings · ${iv.confirmations.length} confirmations · approval ${esc(iv.approval)}${iv.filed ? " · filed" : ""}</dd>`
-        : `<dt>claims prep</dt><dd>${pr.pulled ? `C-file pulled · ${pr.pages_read} pages read · ${pr.facts} facts · verified ${pr.verified}${pr.uncertain.length ? ` · ${pr.uncertain.length} uncertain` : ""} · prefill ${pr.prefill_done ? "done" : "not yet"}` : "not started"}</dd>`}</dl>
-    ${iv.available ? `<h4>File review (findings)</h4><ul class="plain">${findings || "<li class='muted'>None yet.</li>"}</ul>
+      ${invOnly ? "" : `<dt>claims prep</dt><dd>${pr.pulled ? `C-file pulled · ${pr.pages_read} pages read · ${pr.facts} facts · verified ${pr.verified}${pr.uncertain.length ? ` · ${pr.uncertain.length} uncertain` : ""} · prefill ${pr.prefill_done ? "done" : "not yet"}` : "not started"}</dd>`}
+      ${invShown ? `<dt>claims investigation</dt><dd>${iv.pages_read} C-file pages read · ${iv.findings.length} findings · ${iv.confirmations.length} confirmations · approval ${esc(iv.approval)}${iv.filed ? " · filed" : ""}</dd>` : ""}</dl>
+    ${invShown ? `<h4>File review (findings)</h4><ul class="plain">${findings || "<li class='muted'>None yet.</li>"}</ul>
     <h4>The veteran's confirmations</h4><ul class="plain">${confirms || "<li class='muted'>None yet.</li>"}</ul>` : ""}
     <h4>Orchestrator decisions</h4><div>${p.decisions.map(ev).join("") || "<p class='muted'>None yet.</p>"}</div>
     <h4>Filings (simulated)</h4><ul class="plain">${filings || "<li class='muted'>None yet.</li>"}</ul>
@@ -459,16 +461,16 @@ function renderPanel(p) {
   if ((p.can_countersign && !(panel_prev && panel_prev.can_countersign)) || (p.can_approve && !(panel_prev && panel_prev.can_approve))) showTab("attorney");
   if (staffChanged && $("#countersign")) $("#countersign").onclick = async (e) => {
     e.target.disabled = true;
-    try { await api(casePath("/countersign"), {}); poll(); } catch (err) { $("#cs-err").textContent = err.message; }
+    try { await api(casePath("/countersign"), {}); poll(); } catch (err) { $("#cs-err").textContent = err.message; e.target.disabled = false; }
   };
   if (staffChanged && $("#approve")) $("#approve").onclick = async (e) => {
     e.target.disabled = true;
-    try { await api(casePath("/approve"), {}); poll(); } catch (err) { $("#cs-err").textContent = err.message; e.target.disabled = false; }
+    try { await api(casePath("/approve"), {}); poll(); } catch (err) { $("#inv-err").textContent = err.message; e.target.disabled = false; }
   };
   if (staffChanged && $("#return")) $("#return").onclick = async (e) => {
-    const note = $("#return-note").value.trim(); if (!note) { $("#cs-err").textContent = "Say what to change."; return; }
+    const note = $("#return-note").value.trim(); if (!note) { $("#inv-err").textContent = "Say what to change."; return; }
     e.target.disabled = true;
-    try { await api(casePath("/return"), {note}); poll(); } catch (err) { $("#cs-err").textContent = err.message; e.target.disabled = false; }
+    try { await api(casePath("/return"), {note}); poll(); } catch (err) { $("#inv-err").textContent = err.message; e.target.disabled = false; }
   };
   $("#pane-events").innerHTML = p.events.map(ev).join("") || "<p class='muted'>No events yet.</p>";
   if (p.face_note.length) {
