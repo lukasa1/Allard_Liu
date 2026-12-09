@@ -48,7 +48,8 @@ def _conditions(text: str) -> list[str]:
 
 
 def unpriced(simulator: bool = True) -> list[str]:
-    """The configured model slugs with no price in config.PRICES: their calls are traced at $0."""
+    """The configured model slugs with no price in config.PRICES: a call of theirs is costed only
+    when OpenRouter reports its cost (`usage.cost`)."""
     from agent.qa import DEFAULT_QA_MODEL
 
     env = config.os.environ
@@ -63,9 +64,10 @@ def check_prices(max_cost: float | None, simulator: bool = True) -> None:
         return
     if max_cost is not None:
         raise SystemExit(f"--max-cost can't be enforced: no price in agent/config.py PRICES for {bad}, so "
-                         "their calls would count as $0. Add their prices, or run without --max-cost.")  # fmt: skip
-    print(f"WARNING: no price in agent/config.py PRICES for {bad}: the reported cost leaves their calls out.",
-          file=sys.stderr, flush=True)  # fmt: skip
+                         "their calls count only when OpenRouter reports their cost (usage.cost) and are left "
+                         "out otherwise. Add their prices, or run without --max-cost.")  # fmt: skip
+    print(f"WARNING: no price in agent/config.py PRICES for {bad}: the reported cost counts their calls only "
+          "when OpenRouter reports their cost (usage.cost).", file=sys.stderr, flush=True)  # fmt: skip
 
 
 def _live(trials: int = 1, max_cost: float | None = None):

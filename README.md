@@ -79,8 +79,12 @@ plays each veteran from a hidden answer key, the app clicks its cards, and the f
 scored against the key. A second eval sends 82 labelled messages to the customer-support agent.
 
 **The paper's results** are in the repo. They were produced at commit `08cd465`. Later commits
-change no eval code: only the demo, its tests, this README, `.gitignore`, the committed `results/`
-files and the merge script `scripts/merge_shards.py` (`git diff --stat 08cd465 main`).
+change no eval code: only the demo, its tests, this README, `.gitignore`, a comment in
+`.env.example`, the committed `results/` files, and two scripts, `scripts/merge_shards.py` and
+`scripts/pass_k.py` with its test `tests/test_pass_k.py` (`git diff --stat 08cd465 main`). The
+committed `k3-*` summaries were merged by an earlier version of `scripts/merge_shards.py`; merging again with the
+current script reproduces every score and aggregate exactly ([`results/README.md`](results/README.md)
+lists the few bookkeeping fields that differ).
 
 - **`results/k3-<model>/report.md`**: the end-to-end eval ([section 3b](#3b-the-whole-system-end-to-end-scripted)),
   26 cases × 3 trials, one folder per agent model. The simulated veteran is DeepSeek V4.1 Flash for
@@ -105,8 +109,10 @@ pass^3: the share of cases right in all 3 trials). The check pass rate and the c
 the 60 filing runs (20 filing cases × 3 trials), from each report's headline table, which also has
 every stage's measures, the failures by stage and the verifier's failed checks; that table's
 "Every in-scope check right" is the filing-runs-only share. The `scores` in `summary.json` give
-pass^k. A model call's cost is the cost OpenRouter reports for it (`usage.cost`, which follows the
-provider it was routed to), or the list price for its tokens when no cost is reported; each run's
+pass^k; `uv run python scripts/pass_k.py k3-deepseek k3-haiku55 k3-gpt6-luna k3-gptoss-120b
+k3-llama31-8b` prints the check pass rate, pass^1, pass^3 and the stop cases ended right for each
+folder, as in the table. A model call's cost is the cost OpenRouter reports for it (`usage.cost`,
+which follows the provider it was routed to), or the list price for its tokens when no cost is reported; each run's
 agent cost is the sum over its traced calls, the simulated veteran excluded. Two DeepSeek trials
 that ended on a provider timeout were rerun; `summary.json` (`replaced`) names them. Two of
 gpt-oss-120b's 60 filing runs ended early after repeated model failures ("gave up" in its
@@ -237,25 +243,32 @@ Three intake-record rules the check relies on:
 `.env` is gitignored. Every other setting in `.env.example` (model, data folder) has a working
 default and can stay commented out.
 
-## 5. The live demo (about $0.20 per case)
+## 5. The live demo
 
 ```bash
 uv run intake serve
 ```
 
-The same page and steps as [the scripted demo](#1-the-scripted-demo), but the agents are the live
-model, so you can type anything:
+The same page as [the scripted demo](#1-the-scripted-demo), but the agents are the live model, so
+you can type anything. The default test veteran is a different one, Hector Alvarez
+(`recent_decision`, one of the 20 intake personas): his case runs intake and claims prep only, as
+there is no claims-investigation case for him (about $0.20 on the default model).
+You can:
 - ask a question in the middle ("What is an intent to file?");
 - give a wrong answer and correct it;
 - reject the document preview and say what's wrong.
 
 The grey suggestion in the chat box is written by the eval's simulated veteran (Tab takes it).
-Live replies take about 5 to 15 seconds.
+A live reply can take from a few seconds to half a minute: in the end-to-end eval on Claude Haiku
+5.5, an agent's model time per chat turn averaged 18 seconds (11 to 27 seconds by run).
 
 The veteran list also has every claims-investigation case two ways:
 - **whole case:** the end-to-end eval's veteran from the first message, through intake and claims
-  prep on the case's scanned C-file (about 2,250 pages), to claims investigation; on the Attorney
-  tab, press **Approve and let it file** when its drafts are ready. Allow 30 to 50 minutes;
+  prep on the case's scanned C-file, to claims investigation; on the Attorney tab, press **Approve
+  and let it file** when its drafts are ready. The list has all 20 filing cases; their C-files run
+  from 370 to 2,590 pages (the scripted demo's case, `rater_wrong_rating`, has 1,391). In the
+  end-to-end eval on Claude Haiku 5.5, a whole case cost about $0.44 in agent calls ($0.34 to $0.75
+  by case) and took 8 to 28 minutes of model time, before the time you take to answer;
 - **claims investigation:** the same case from stage 5, with intake's filings already done.
 
 Both run on the real clock, while each case's records are dated as of its own case date.
@@ -270,9 +283,9 @@ DeepSeek V4.1 Flash:
 SIM=openrouter/deepseek/deepseek-v4.1-flash-1017
 for m in deepseek/deepseek-v4.1-flash-1017 anthropic/claude-haiku-5.5 openai/gpt-6-luna \
          openai/gpt-oss-120b meta-llama/llama-3.1-8b-instruct; do
-  DSPY_MODEL=openrouter/$m DSPY_SIM_MODEL=$SIM uv run intake eval-e2e --trials 3 --name k3-${m##*/} --label "$m"
+  DSPY_MODEL=openrouter/$m DSPY_SIM_MODEL=$SIM uv run intake eval-e2e --trials 3 --name rerun-k3-${m##*/} --label "$m"
   for r in 1 2 3; do
-    DSPY_MODEL=openrouter/$m DSPY_SIM_MODEL=$SIM uv run intake support-eval --name support3-${m##*/}-r$r
+    DSPY_MODEL=openrouter/$m DSPY_SIM_MODEL=$SIM uv run intake support-eval --name rerun-support3-${m##*/}-r$r
   done
 done
 ```
@@ -284,8 +297,9 @@ the recorded runs split each model's cases into 7 shards run in parallel with `-
 `scripts/merge_shards.py`; [`results/README.md`](results/README.md) gives the exact runs and
 commands. `--max-cost` can be added to each command, except
 for gpt-oss-120b, which has no price in `PRICES` (`agent/config.py`): its cost is only what
-OpenRouter bills. The runs go to `results/k3-<model id>/` and `results/support3-<model id>-r<n>/`,
-beside the recorded ones.
+OpenRouter bills. The runs go to `results/rerun-k3-<model id>/` and
+`results/rerun-support3-<model id>-r<n>/`, beside the recorded ones (git ignores them), and
+`uv run python scripts/pass_k.py rerun-k3-<model id> …` prints their pass^k as in the table.
 
 **The midpoint eval** (the 20 intake personas):
 
@@ -323,10 +337,12 @@ uv run python -m intake_eval.investigation_errors results/investigation results/
 
 The simulated veteran answers from the case's scripted answers by topic (`--veteran topic`, no
 model; `--veteran llm` has the simulator model play the same answers). Add a new model's price to
-`PRICES` in `agent/config.py` first, or its cost counts as $0 and `--max-cost` is refused. The
-figures command writes `figures/cost-breakdown.pdf` and `figures/accuracy-cost.pdf`; the last one
-counts each kind of error (a condition missed, the wrong action type, a secondary under the wrong
-primary, an extra condition and why it should be left off, an issue in the wrong lane) per model. A new case
+`PRICES` in `agent/config.py` first: without a price, a call counts only when OpenRouter reports
+its cost (`usage.cost`), and `--max-cost` is refused. The `intake_eval.figures` command writes
+`figures/cost-breakdown.pdf` and `figures/accuracy-cost.pdf`; the `intake_eval.investigation_errors`
+command prints, per model, the count of each kind of error (a condition missed, the wrong action
+type, a secondary under the wrong primary, an extra condition and why it should be left off, an
+issue in the wrong lane). A new case
 generated in the course task's layout is added with
 `uv run python -m intake_eval.import_case <task dir> <case id>`, or a whole dataset (a `tasks/` folder
 with one task per case, and a `personas/` folder beside it) with

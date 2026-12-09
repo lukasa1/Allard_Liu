@@ -3,6 +3,11 @@
 What each committed folder here holds. Every folder keeps its `report.md` and/or `summary.json`
 (numbers and every run's scores); the runs' filled PDFs, vaults and traces are not kept. The
 paper's tables and figures are built from the `k3-*`, `support3-*` and `validity-08cd465` folders.
+They were produced at commit `08cd465`; later commits change no eval code, only the demo, its
+tests, the READMEs, `.gitignore`, a comment in `.env.example`, these results files, and two
+scripts, `scripts/merge_shards.py` and `scripts/pass_k.py` with its test `tests/test_pass_k.py`.
+`uv run python scripts/pass_k.py k3-deepseek …` prints a `k3-*` folder's check pass rate, pass^1,
+pass^3 and stop cases ended right.
 
 | Folder | What it is | Commit | Backs in the paper |
 |---|---|---|---|
@@ -39,6 +44,13 @@ uv run python scripts/merge_shards.py k3-gptoss-120b v3-gptoss-120b
 uv run python scripts/merge_shards.py k3-deepseek v2-deepseek v2k3-deepseek \
     --rerun v2k3r-deepseek oth_one_of_two:3 delgado:3
 ```
+
+The committed `k3-*` summaries were merged by an earlier version of `scripts/merge_shards.py`.
+Merging the same shards again with the current script reproduces every score and aggregate
+exactly. The summaries differ only in four ways: `not_run` lists the 3 out-of-scope cases (see
+below); gpt-oss-120b's `name` and `label` become `k3-gptoss-120b`; the `replaced` key is always
+present (empty for a model with no replaced trials); and DeepSeek's `max_cost`, the sum of its
+shards' `--max-cost` limits, is 29 rather than 28.
 
 ## Cases not run
 

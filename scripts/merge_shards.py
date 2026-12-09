@@ -1,6 +1,6 @@
 """Merge sharded end-to-end eval runs of one model into one summary and report.
 
-The recorded k=3 runs were split into parallel shards with `intake eval e2e --cases ... --name
+The recorded k=3 runs were split into parallel shards with `intake eval-e2e --cases ... --name
 <run>-s<N>`; this script joins them with the eval's own aggregation (`intake_eval.e2e_eval`).
 
 Usage (from the repo root):
