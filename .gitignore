@@ -22,3 +22,22 @@ results/midpoint/*
 !results/midpoint/summary.json
 !results/midpoint/transcripts/
 !results/support-midpoint/
+# The final results (commit 08cd465): the 5-model end-to-end eval (k=3), the support eval
+# (3 runs per model), the scorer validity check and the scripted end-to-end run. Reports and
+# numbers only; their runs/ and transcripts/ are not kept.
+!results/k3-*/
+results/k3-*/*
+!results/k3-*/report.md
+!results/k3-*/summary.json
+!results/support3-*-r[123]/
+results/support3-*-r[123]/*
+!results/support3-*-r[123]/summary.json
+!results/support3-*-r[123]/misses.txt
+!results/validity-08cd465/
+results/validity-08cd465/*
+!results/validity-08cd465/report.md
+!results/validity-08cd465/summary.json
+!results/e2e-scripted-08cd465/
+results/e2e-scripted-08cd465/*
+!results/e2e-scripted-08cd465/report.md
+!results/e2e-scripted-08cd465/summary.json

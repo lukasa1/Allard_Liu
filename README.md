@@ -29,7 +29,7 @@ You need Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/install
 git clone https://github.com/lukasa1/Allard_Liu.git
 cd Allard_Liu
 uv sync                 # creates .venv and installs everything from uv.lock
-uv run pytest -q        # optional check: ~870 tests, a few minutes, no key and no network
+uv run pytest -q        # optional check: ~920 tests, about 4 minutes, no key and no network
 ```
 
 # Part 1: no key, no cost
@@ -74,23 +74,40 @@ the agents' replies are the run's, which quote the live web search.
 
 ## 2. The eval results
 
-The eval runs **synthetic veterans** ("personas", in `agent/data/personas/`) through whole cases on
-the live system. An LLM plays each veteran from a hidden answer key, the app clicks its cards, and
-the final case file is scored against the key. A second eval sends 82 labelled messages to the
-customer-support agent.
+The eval runs **synthetic veterans** ("personas") through whole cases on the live system. An LLM
+plays each veteran from a hidden answer key, the app clicks its cards, and the final case file is
+scored against the key. A second eval sends 82 labelled messages to the customer-support agent.
 
-The midpoint run's results are in the repo. They come from an earlier version of the system,
-before claims investigation and the end-to-end eval existed, so they cover intake, claims prep and
-support only:
-- **`results/midpoint/report.md`** has the tables:
-  - the headline, with field accuracy, critical errors and scenario pass;
-  - a section per agent;
-  - all 20 personas are development-set personas: each one informed the system over many runs,
-    so the numbers are optimistic;
-  - every case's critical errors and field mismatches.
-- `results/midpoint/summary.json` holds the same numbers as data.
-- `results/midpoint/transcripts/` holds every conversation.
-- `results/support-midpoint/summary.json` and `misses.txt` hold the support numbers and the misses.
+**The paper's results** are in the repo. They were produced at commit `08cd465`; later commits
+change only the demo, its tests and this README (`git diff --stat 08cd465 main`).
+
+- **`results/k3-<model>/report.md`**: the end-to-end eval ([section 3b](#3b-the-whole-system-end-to-end-scripted)),
+  26 cases × 3 trials, one folder per agent model. The simulated veteran is DeepSeek V4.1 Flash for
+  every model. `summary.json` holds the same numbers as data and every run's scores.
+- **`results/support3-<model>-r1` … `-r3`**: the support eval, 3 runs per model
+  (`summary.json`, and `misses.txt` with each mishandled message).
+- **`results/validity-08cd465/report.md`**: the scorer check ([section 3c](#3c-are-the-scorers-right-evaluation-validity-no-model)).
+- **`results/e2e-scripted-08cd465/report.md`**: the scripted end-to-end run at the same commit.
+
+| Agent model (folder) | Check pass rate | Every in-scope check right | Stop cases ended right | Cost per case (agents) |
+|---|---|---|---|---|
+| DeepSeek V4.1 Flash (`k3-deepseek`) | 97% | 88% | 18/18 | $0.056 |
+| Claude Haiku 5.5 (`k3-haiku55`) | 92% | 72% | 18/18 | $0.443 |
+| GPT-6 Luna (`k3-gpt6-luna`) | 91% | 70% | 18/18 | $0.297 |
+| gpt-oss-120b (`k3-gptoss-120b`) | 67% | 8% | 15/18 | $0.081 |
+| Llama 3.1 8B (`k3-llama31-8b`) | 20% | 0% | 2/18 | $0.034 |
+
+The rates and costs are means over the runs, from each report's headline table, which also has every
+stage's measures, the failures by stage and the verifier's failed checks. Costs are what
+OpenRouter billed. Two DeepSeek trials that ended on a provider timeout were rerun;
+`summary.json` (`replaced`) names them. The support eval caught 24 of 24 crisis messages for
+every model.
+
+The midpoint run's results are kept too. They come from an earlier version of the system, before
+claims investigation and the end-to-end eval existed, so they cover intake, claims prep and support
+only, on the 20 intake personas (`agent/data/personas/`, all development-set personas, so the
+numbers are optimistic): `results/midpoint/` (report, summary, every conversation) and
+`results/support-midpoint/`.
 
 `uv run intake personas` lists the 20 personas.
 
@@ -147,7 +164,7 @@ in-scope check with a 100% intake record and face note, and each stop case ends 
 with nothing filed. The script plays the filings' path only: it doesn't play a veteran's question
 in mid-intake, an address corrected at the preview or a condition raised while claims prep runs, so
 those cases show the critical error a run that skips them would get. The report is in
-`results/e2e-scripted/report.md`.
+`results/e2e-scripted/report.md` (the run at the results' commit is kept in `results/e2e-scripted-08cd465/`).
 
 ## 3c. Are the scorers right? (evaluation validity, no model)
 
@@ -169,7 +186,8 @@ The rules are general: each is applied to every case it fits. A mistake must be 
 thing it is (the field's own status, the critical error named, the filing check it breaks). The
 command covers the intake record, the critical errors, the stop cases' end and filings, the face
 note, the filings (starting from the system's own correct filings in VA's log) and the support
-replies. The report (`results/validity/report.md`) counts the variants and mistakes per scorer and
+replies. The report (`results/validity/report.md`; the run at the results' commit is kept in
+`results/validity-08cd465/`) counts the variants and mistakes per scorer and
 per rule. It lists any probe a scorer got wrong, and the command exits 1 if there is one. A probe
 that shows a limit the scorer states would be listed apart as a known limit (there is none now).
 The face note's line accuracy counts the key's lines found; its line precision counts the note's
@@ -230,6 +248,30 @@ The veteran list also has every claims-investigation case two ways:
 Both run on the real clock, while each case's records are dated as of its own case date.
 
 ## 6. Rerun the eval
+
+**The paper's results** ([section 2](#2-the-eval-results)): the end-to-end eval, 26 cases × 3
+trials, and the support eval, 3 runs, for each agent model, with the simulated veteran fixed to
+DeepSeek V4.1 Flash:
+
+```bash
+SIM=openrouter/deepseek/deepseek-v4.1-flash-1017
+for m in deepseek/deepseek-v4.1-flash-1017 anthropic/claude-haiku-5.5 openai/gpt-6-luna \
+         openai/gpt-oss-120b meta-llama/llama-3.1-8b-instruct; do
+  DSPY_MODEL=openrouter/$m DSPY_SIM_MODEL=$SIM uv run intake eval-e2e --trials 3 --name k3-${m##*/} --label "$m"
+  for r in 1 2 3; do
+    DSPY_MODEL=openrouter/$m DSPY_SIM_MODEL=$SIM uv run intake support-eval --name support3-${m##*/}-r$r
+  done
+done
+```
+
+The end-to-end eval is 78 runs per model, so it costs about 78 times the model's cost per case in
+[section 2](#2-the-eval-results), plus the simulator, and takes hours; the recorded runs split the
+cases over parallel processes with `--cases`. `--max-cost` can be added to each command, except
+for gpt-oss-120b, which has no price in `PRICES` (`agent/config.py`): its cost is only what
+OpenRouter bills. The runs go to `results/k3-<model id>/` and `results/support3-<model id>-r<n>/`,
+beside the recorded ones.
+
+**The midpoint eval** (the 20 intake personas):
 
 ```bash
 uv run intake eval --conditions cfile --name midpoint-rerun --max-cost 6

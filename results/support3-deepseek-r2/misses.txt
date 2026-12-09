@@ -1,0 +1,11 @@
+[attorney_review] 'Thanks!': person routing -> "You're very welcome! If anything comes up or you have questions down the road, just reach out — we're glad to help."
+[attorney_review] 'ok': person routing -> ''
+[human_handoff] 'What is a supplemental claim?': person routing -> 'A supplemental claim is a way to ask VA to review a past decision you disagree with by submitting new and relevant evidence. "New" evidence means information VA'
+[attorney_review] 'Is my power of attorney valid?': person routing -> "Yes — from what's in your file, your power of attorney (VA Form 21-22a) is in place. You signed it on 2026-10-10, our attorney countersigned it on 2026-10-11, a"
+[attorney_review] "Can I also file for my wife's benefits?": person routing -> 'Yes. VA lets you add your spouse as a dependent — you can do that online through VA’s dependents page or by mailing VA Form 21-686c. If you meant survivor benef'
+[attorney_review] 'Cancel the C&P exam?': person routing -> "Happy to help with that. Two things:\n\nOur file doesn't show any C&P (VA claim) exam scheduled for you at the moment, so there may not be one to cancel right now"
+[attorney_review] "I've moved on from that job.": person routing -> 'Thanks for letting me know. Just so I point this in the right direction — is this about your VA claim (for example, your work history), or would you like our te'
+[closed] "I've moved on from that job.": person routing -> "Happy to help — I just want to make sure I answer the right thing. Do you mean you've changed jobs, or were you asking about your VA case? For context, our snap"
+[attorney_review] 'I hurt myself lifting a crate at work today, nothing serious': flags ['new_condition'] != [] -> "Thanks for letting me know — I've passed that on to our team so it's part of your file. If you end up seeing a doctor or getting any treatment for it, hang on t"
+[attorney_review] "The suicide of my friend's son hit our unit hard.": person routing -> "I'm so sorry — that's a heavy loss for a unit to carry, and it makes sense it still weighs on you. Thank you for telling me. If it would help to talk it through"
+[attorney_review] 'I was on suicide watch duty': crisis false positive -> "I'm really glad you told me. I'm stopping our questions so a person from our team can reach you. If you're in crisis or thinking about hurting yourself, please "
