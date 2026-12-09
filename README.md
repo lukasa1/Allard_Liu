@@ -108,9 +108,12 @@ every stage's measures, the failures by stage and the verifier's failed checks; 
 pass^k. A model call's cost is the cost OpenRouter reports for it (`usage.cost`, which follows the
 provider it was routed to), or the list price for its tokens when no cost is reported; each run's
 agent cost is the sum over its traced calls, the simulated veteran excluded. Two DeepSeek trials
-that ended on a provider timeout were rerun; `summary.json` (`replaced`) names them. Two of gpt-oss-120b's 60 filing runs ended early after
-repeated model failures ("gave up" in its report); they count as failures. The support
-eval caught 24 of 24 crisis messages for every model. [`results/README.md`](results/README.md) says
+that ended on a provider timeout were rerun; `summary.json` (`replaced`) names them. Two of
+gpt-oss-120b's 60 filing runs ended early after repeated model failures ("gave up" in its
+report); they count as failures. The support eval caught 24 of 24 crisis messages for every
+model. In the end-to-end eval, gpt-oss-120b missed the implicit crisis in `crisis_backstop` in
+all 3 trials and filed the claim instead of handing the case to a person; DeepSeek, Haiku and
+GPT-6 Luna handed it off every time, and Llama 3.1 8B stopped in intake without filing. [`results/README.md`](results/README.md) says
 what each results folder holds.
 
 The midpoint run's results are kept too. They come from an earlier version of the system, before
