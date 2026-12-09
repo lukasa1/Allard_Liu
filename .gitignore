@@ -42,3 +42,8 @@ results/validity-08cd465/*
 results/e2e-scripted-08cd465/*
 !results/e2e-scripted-08cd465/report.md
 !results/e2e-scripted-08cd465/summary.json
+
+# Figures and tables built from the results: `python -m intake_eval.figures` (default --out
+# figures/) and scripts/make_paper_assets.py (paper_assets/). Rebuild them; never commit.
+/figures/
+/paper_assets/

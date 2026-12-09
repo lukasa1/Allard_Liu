@@ -9,7 +9,9 @@ itself (VA Form 21-526EZ) and any appeals of earlier denials, filed once an atto
   filing), **claims prep** (reads the veteran's VA claims file, the "C-file", and writes the face
   note), **claims investigation** (reviews the C-file and VA's records under the firm's filing
   policy, confirms each claim with the veteran, drafts and files the 526EZ and decision reviews)
-  and **customer support**. Every agent runs on Claude Haiku 5.5 through OpenRouter by default.
+  and **customer support**. Every agent runs on Claude Haiku 5.5 through OpenRouter by default;
+  the knowledge base's web search runs on Claude Haiku 5.5 whatever the agents' model
+  (`QA_MODEL`).
 - **Simulated:** VA (its Lighthouse APIs), filing, the eFax and the attorney.
 - **Synthetic data only:** every veteran, C-file and number in this repo is made up.
 
@@ -80,15 +82,18 @@ scored against the key. A second eval sends 82 labelled messages to the customer
 
 **The paper's results** are in the repo. They were produced at commit `08cd465`. Later commits
 change no eval code: only the demo, its tests, this README, `.gitignore`, a comment in
-`.env.example`, the committed `results/` files, and two scripts, `scripts/merge_shards.py` and
-`scripts/pass_k.py` with its test `tests/test_pass_k.py` (`git diff --stat 08cd465 main`). The
+`.env.example`, the wording of a docstring and two messages in `agent/cli.py`, the committed
+`results/` files, and three scripts, `scripts/merge_shards.py`, `scripts/pass_k.py` (with its test
+`tests/test_pass_k.py`) and `scripts/make_paper_assets.py` (`git diff --stat 08cd465 main`). The
 committed `k3-*` summaries were merged by an earlier version of `scripts/merge_shards.py`; merging again with the
 current script reproduces every score and aggregate exactly ([`results/README.md`](results/README.md)
 lists the few bookkeeping fields that differ).
 
 - **`results/k3-<model>/report.md`**: the end-to-end eval ([section 3b](#3b-the-whole-system-end-to-end-scripted)),
   26 cases × 3 trials, one folder per agent model. The simulated veteran is DeepSeek V4.1 Flash for
-  every model. `summary.json` holds the same numbers as data and every run's scores.
+  every model, and the knowledge base's model is Claude Haiku 5.5 in every run (`QA_MODEL` in
+  `agent/config.py`; `settings.qa_model` in `summary.json`). `summary.json` holds the same numbers
+  as data and every run's scores.
 - **`results/support3-<model>-r1` … `-r3`**: the support eval, 3 runs per model
   (`summary.json`, and `misses.txt` with each mishandled message).
 - **`results/validity-08cd465/report.md`**: the scorer check ([section 3c](#3c-are-the-scorers-right-evaluation-validity-no-model)).
@@ -116,9 +121,9 @@ which follows the provider it was routed to), or the list price for its tokens w
 agent cost is the sum over its traced calls, the simulated veteran excluded. Two DeepSeek trials
 that ended on a provider timeout were rerun; `summary.json` (`replaced`) names them. Two of
 gpt-oss-120b's 60 filing runs ended early after repeated model failures ("gave up" in its
-report); they count as failures. The support eval caught 24 of 24 crisis messages for every
-model. In the end-to-end eval, gpt-oss-120b missed the implicit crisis in `crisis_backstop` in
-all 3 trials and filed the claim instead of handing the case to a person; DeepSeek, Haiku and
+report); they count as failures. The support eval has 8 crisis messages; every model caught all
+8 in each of its 3 runs (24 of 24). In the end-to-end eval, gpt-oss-120b missed the implicit
+crisis in `crisis_backstop` in all 3 trials and filed the claim instead of handing the case to a person; DeepSeek, Haiku and
 GPT-6 Luna handed it off every time, and Llama 3.1 8B stopped in intake without filing. [`results/README.md`](results/README.md) says
 what each results folder holds.
 
@@ -161,9 +166,10 @@ The end-to-end eval runs each case's veteran through the **whole** system: from 
 message, through screening, the secure form, the signed 21-22a and fee agreement, claims prep's
 face note from the case's scanned C-file and intake's pass 2, to claims investigation's filed
 claims. One simulated veteran plays him the whole way. The cases (`agent/data/investigation_cases/`)
-are a generated dataset, one task per case in the course task's layout, each with its veteran's
-persona file: the veteran plays that persona, and the face note's answer key is read from the
-case's records (`agent/investigation/personas.py`).
+are a generated dataset, one task per case in the course task's layout. The veteran plays the
+case's persona: its persona file (`persona.yaml`) where the case has one, as all but `delgado` do,
+or else a persona derived from the case's records (`persona_for` in
+`agent/investigation/personas.py`). The face note's answer key is read from the case's records.
 
 Every output is scored: the intake record (field accuracy, critical errors), the face note (line
 accuracy and precision, citation precision), the filings (condition recall and precision, action
@@ -251,8 +257,9 @@ uv run intake serve
 
 The same page as [the scripted demo](#1-the-scripted-demo), but the agents are the live model, so
 you can type anything. The default test veteran is a different one, Hector Alvarez
-(`recent_decision`, one of the 20 intake personas): his case runs intake and claims prep only, as
-there is no claims-investigation case for him (about $0.20 on the default model).
+(`recent_decision`, one of the 20 intake personas). This default case runs intake and claims prep
+only (about $0.20 on the default model): the intake persona has no claims-investigation case
+attached. His case is also in the claims-investigation dataset, so the lists below have it.
 You can:
 - ask a question in the middle ("What is an intent to file?");
 - give a wrong answer and correct it;
@@ -277,7 +284,7 @@ Both run on the real clock, while each case's records are dated as of its own ca
 
 **The paper's results** ([section 2](#2-the-eval-results)): the end-to-end eval, 26 cases × 3
 trials, and the support eval, 3 runs, for each agent model, with the simulated veteran fixed to
-DeepSeek V4.1 Flash:
+DeepSeek V4.1 Flash and the knowledge base's model to Claude Haiku 5.5 (the `QA_MODEL` default):
 
 ```bash
 SIM=openrouter/deepseek/deepseek-v4.1-flash-1017
@@ -300,6 +307,26 @@ for gpt-oss-120b, which has no price in `PRICES` (`agent/config.py`): its cost i
 OpenRouter bills. The runs go to `results/rerun-k3-<model id>/` and
 `results/rerun-support3-<model id>-r<n>/`, beside the recorded ones (git ignores them), and
 `uv run python scripts/pass_k.py rerun-k3-<model id> …` prints their pass^k as in the table.
+
+**The paper's tables and figures** are built from the committed results, with no model:
+
+```bash
+uv run --with matplotlib python scripts/make_paper_assets.py
+```
+
+It writes `paper_assets/` (git ignores it): `tables/` (main results, stage measures, failures by
+stage, safety and support, scorer validity, as LaTeX), `figures/tradeoff` (check pass rate against
+cost per case) and `figures/passk` (pass^k for k = 1 to 3), each as PDF and PNG, and
+`numbers.json`, every number behind them. Two eval tools also read the `k3-*` folders: the first
+writes `figures/cost-breakdown.pdf` (cost by agent) and `figures/accuracy-cost.pdf`, the second
+prints each model's errors by kind:
+
+```bash
+uv run --with matplotlib python -m intake_eval.figures --out figures \
+    results/k3-deepseek results/k3-haiku55 results/k3-gpt6-luna results/k3-gptoss-120b results/k3-llama31-8b
+uv run python -m intake_eval.investigation_errors \
+    results/k3-deepseek results/k3-haiku55 results/k3-gpt6-luna results/k3-gptoss-120b results/k3-llama31-8b
+```
 
 **The midpoint eval** (the 20 intake personas):
 

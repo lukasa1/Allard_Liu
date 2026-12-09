@@ -4,14 +4,17 @@ What each committed folder here holds. Every folder keeps its `report.md` and/or
 (numbers and every run's scores); the runs' filled PDFs, vaults and traces are not kept. The
 paper's tables and figures are built from the `k3-*`, `support3-*` and `validity-08cd465` folders.
 They were produced at commit `08cd465`; later commits change no eval code, only the demo, its
-tests, the READMEs, `.gitignore`, a comment in `.env.example`, these results files, and two
-scripts, `scripts/merge_shards.py` and `scripts/pass_k.py` with its test `tests/test_pass_k.py`.
+tests, the READMEs, `.gitignore`, a comment in `.env.example`, the wording of a docstring and
+two messages in `agent/cli.py`, these results files, and three scripts, `scripts/merge_shards.py`,
+`scripts/pass_k.py` (with its test `tests/test_pass_k.py`) and `scripts/make_paper_assets.py`.
+`uv run --with matplotlib python scripts/make_paper_assets.py` rebuilds the paper's tables and
+figures from these folders into `paper_assets/`.
 `uv run python scripts/pass_k.py k3-deepseek …` prints a `k3-*` folder's check pass rate, pass^1,
 pass^3 and stop cases ended right.
 
 | Folder | What it is | Commit | Backs in the paper |
 |---|---|---|---|
-| `k3-deepseek`, `k3-haiku55`, `k3-gpt6-luna`, `k3-gptoss-120b`, `k3-llama31-8b` | End-to-end eval, 26 cases × 3 trials, one folder per agent model; the simulated veteran is DeepSeek V4.1 Flash throughout | `08cd465` | Main results table, stage breakdown table, errors table, the stop-case rows of the safety and support table, the cost and pass^k figures |
+| `k3-deepseek`, `k3-haiku55`, `k3-gpt6-luna`, `k3-gptoss-120b`, `k3-llama31-8b` | End-to-end eval, 26 cases × 3 trials, one folder per agent model; the simulated veteran is DeepSeek V4.1 Flash throughout | `08cd465` | Main results table, stage breakdown table, errors table, the stop-case rows of the safety and support table, the cost and pass^k figures (all built by `scripts/make_paper_assets.py`) |
 | `support3-<model>-r1`, `-r2`, `-r3` | Support eval, 82 messages per run, 3 runs per model (`summary.json`, and `misses.txt` with each mishandled message) | `08cd465` | Support rows of the safety and support table (counts summed over the 3 runs) |
 | `validity-08cd465` | Scorer validity check: each scorer on correct runs, right-answer variants and single mistakes (no model) | `08cd465` | Scorer validity table |
 | `e2e-scripted-08cd465` | Scripted end-to-end run, every case replayed correctly with no model: a check that a correct run scores 100% | `08cd465` | No table; a reference run |
@@ -48,8 +51,9 @@ uv run python scripts/merge_shards.py k3-deepseek v2-deepseek v2k3-deepseek \
 The committed `k3-*` summaries were merged by an earlier version of `scripts/merge_shards.py`.
 Merging the same shards again with the current script reproduces every score and aggregate
 exactly. The summaries differ only in four ways: `not_run` lists the 3 out-of-scope cases (see
-below); gpt-oss-120b's `name` and `label` become `k3-gptoss-120b`; the `replaced` key is always
-present (empty for a model with no replaced trials); and DeepSeek's `max_cost`, the sum of its
+below); gpt-oss-120b's `name` and `label` become `k3-gptoss-120b`; the `k3-haiku55`,
+`k3-gpt6-luna` and `k3-gptoss-120b` summaries gain a `replaced` key, empty (the others already
+have it: DeepSeek's lists its reruns, Llama's is empty); and DeepSeek's `max_cost`, the sum of its
 shards' `--max-cost` limits, is 29 rather than 28.
 
 ## Cases not run
