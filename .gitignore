@@ -16,6 +16,7 @@ __pycache__/
 # Eval output (regenerate with `uv run intake eval`). The midpoint results are kept so they can be
 # read without a paid run; their runs/ (filled PDFs, vault, traces) is not.
 results/*
+!results/README.md
 !results/midpoint/
 results/midpoint/*
 !results/midpoint/report.md

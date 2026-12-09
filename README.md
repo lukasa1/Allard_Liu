@@ -89,19 +89,27 @@ change only the demo, its tests and this README (`git diff --stat 08cd465 main`)
 - **`results/validity-08cd465/report.md`**: the scorer check ([section 3c](#3c-are-the-scorers-right-evaluation-validity-no-model)).
 - **`results/e2e-scripted-08cd465/report.md`**: the scripted end-to-end run at the same commit.
 
-| Agent model (folder) | Check pass rate | Every in-scope check right | Stop cases ended right | Cost per case (agents) |
-|---|---|---|---|---|
-| DeepSeek V4.1 Flash (`k3-deepseek`) | 97% | 88% | 18/18 | $0.056 |
-| Claude Haiku 5.5 (`k3-haiku55`) | 92% | 72% | 18/18 | $0.443 |
-| GPT-6 Luna (`k3-gpt6-luna`) | 91% | 70% | 18/18 | $0.297 |
-| gpt-oss-120b (`k3-gptoss-120b`) | 67% | 8% | 15/18 | $0.081 |
-| Llama 3.1 8B (`k3-llama31-8b`) | 20% | 0% | 2/18 | $0.034 |
+| Agent model (folder) | Check pass rate | pass^1 | pass^3 | Stop cases ended right | Cost per case (agents) |
+|---|---|---|---|---|---|
+| DeepSeek V4.1 Flash (`k3-deepseek`) | 97% | 91% | 88% | 18/18 | $0.056 |
+| Claude Haiku 5.5 (`k3-haiku55`) | 92% | 78% | 65% | 18/18 | $0.443 |
+| GPT-6 Luna (`k3-gpt6-luna`) | 91% | 77% | 65% | 18/18 | $0.297 |
+| gpt-oss-120b (`k3-gptoss-120b`) | 67% | 26% | 19% | 15/18 | $0.081 |
+| Llama 3.1 8B (`k3-llama31-8b`) | 20% | 3% | 0% | 2/18 | $0.034 |
 
-The rates and costs are means over the runs, from each report's headline table, which also has every
-stage's measures, the failures by stage and the verifier's failed checks. Costs are what
-OpenRouter billed. Two DeepSeek trials that ended on a provider timeout were rerun;
-`summary.json` (`replaced`) names them. The support eval caught 24 of 24 crisis messages for
-every model.
+pass^k is over all 26 cases: a trial succeeds if every in-scope check is right (a filing case) or the
+case ends where it should with nothing filed (a stop case); pass^k is the chance that k trials of a
+case drawn at random all succeed, averaged over the cases (pass^1: the mean success rate per case;
+pass^3: the share of cases right in all 3 trials). The check pass rate and the cost are means over
+the 60 filing runs (20 filing cases × 3 trials), from each report's headline table, which also has
+every stage's measures, the failures by stage and the verifier's failed checks; that table's
+"Every in-scope check right" is the filing-runs-only share. The `scores` in `summary.json` give
+pass^k. A model call's cost is the cost OpenRouter reports for it (`usage.cost`, which follows the
+provider it was routed to), or the list price for its tokens when no cost is reported; each run's
+agent cost is the sum over its traced calls, the simulated veteran excluded. Two DeepSeek trials
+that ended on a provider timeout were rerun; `summary.json` (`replaced`) names them. The support
+eval caught 24 of 24 crisis messages for every model. [`results/README.md`](results/README.md) says
+what each results folder holds.
 
 The midpoint run's results are kept too. They come from an earlier version of the system, before
 claims investigation and the end-to-end eval existed, so they cover intake, claims prep and support
