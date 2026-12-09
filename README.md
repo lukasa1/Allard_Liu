@@ -120,11 +120,11 @@ folder, as in the table. A model call's cost is the cost OpenRouter reports for 
 which follows the provider it was routed to), or the list price for its tokens when no cost is reported; each run's
 agent cost is the sum over its traced calls, the simulated veteran excluded. Two DeepSeek trials
 that ended on a provider timeout were rerun; `summary.json` (`replaced`) names them. Two of
-gpt-oss-120b's 60 filing runs ended early after repeated model failures ("gave up" in its
-report); they count as failures. The support eval has 8 crisis messages; every model caught all
+gpt-oss-120b's 60 filing runs and 45 of Llama 3.1 8B's ended early after repeated model failures
+("gave up" in their reports); they count as failures. The support eval has 8 crisis messages; every model caught all
 8 in each of its 3 runs (24 of 24). In the end-to-end eval, gpt-oss-120b missed the implicit
 crisis in `crisis_backstop` in all 3 trials and filed the claim instead of handing the case to a person; DeepSeek, Haiku and
-GPT-6 Luna handed it off every time, and Llama 3.1 8B stopped in intake without filing. [`results/README.md`](results/README.md) says
+GPT-6 Luna handed it off every time, and Llama 3.1 8B's runs ended early in intake, before any filing. [`results/README.md`](results/README.md) says
 what each results folder holds.
 
 The midpoint run's results are kept too. They come from an earlier version of the system, before
@@ -337,7 +337,7 @@ uv run intake support-eval --name support-rerun --max-cost 1.5
 
 | Command | What it does | Cost / time |
 |---|---|---|
-| `intake eval …` | All 20 personas, condition `cfile` (the full system: verification questions, plus answers prefilled from the C-file) | about $3–4, 1.5–2 h |
+| `intake eval …` | All 20 personas, condition `cfile` (the full system: verification questions, plus answers prefilled from the C-file) | about $3, 1.5–2 h |
 | `intake support-eval …` | 82 labelled messages to the customer-support agent (`--core`: the 48-message core set) | about $0.5–1, 10 min |
 
 `--max-cost` stops the run if the traced spend passes that many US dollars. The results go where
@@ -387,7 +387,7 @@ uv run --with matplotlib python -m intake_eval.figures results/e2e results/e2e-<
 
 The agents' model is `DSPY_MODEL`; the simulated veteran's is `DSPY_SIM_MODEL` (default: the same),
 so set `DSPY_SIM_MODEL` to keep the veteran fixed across a model comparison. Each value in the
-report is the mean over the runs, with the standard deviation across runs beside it. The figures
+report is the mean over the runs, with a standard deviation beside it (each case's across its trials, averaged over cases). The figures
 plot the check pass rate (with that spread) against the agents' cost per case. A case's veteran
 has the intake defaults for what its records don't say (marital status, next of kin, ...). A case
 folder with a `split` file holding `dev` is reported apart from the held-out ones.

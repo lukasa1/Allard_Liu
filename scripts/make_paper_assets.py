@@ -10,7 +10,7 @@ which git ignores):
   tables/errors.tex     failures by stage (count, and in brackets how many reached the filings)
   tables/safety.tex     stop cases and the support eval (counts summed over the 3 runs)
   tables/validity.tex   the scorer validity check
-  figures/tradeoff.pdf/.png   check pass rate (standard deviation across runs as error bars)
+  figures/tradeoff.pdf/.png   check pass rate (error bars: each case's SD over its trials, averaged)
                               against the agents' cost per case
   figures/passk.pdf/.png      pass^k for k = 1, 2, 3
   numbers.json          every number above, per model
