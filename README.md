@@ -78,8 +78,9 @@ The eval runs **synthetic veterans** ("personas") through whole cases on the liv
 plays each veteran from a hidden answer key, the app clicks its cards, and the final case file is
 scored against the key. A second eval sends 82 labelled messages to the customer-support agent.
 
-**The paper's results** are in the repo. They were produced at commit `08cd465`; later commits
-change only the demo, its tests and this README (`git diff --stat 08cd465 main`).
+**The paper's results** are in the repo. They were produced at commit `08cd465`. Later commits
+change no eval code: only the demo, its tests, this README, `.gitignore`, the committed `results/`
+files and the merge script `scripts/merge_shards.py` (`git diff --stat 08cd465 main`).
 
 - **`results/k3-<model>/report.md`**: the end-to-end eval ([section 3b](#3b-the-whole-system-end-to-end-scripted)),
   26 cases × 3 trials, one folder per agent model. The simulated veteran is DeepSeek V4.1 Flash for
@@ -107,7 +108,8 @@ every stage's measures, the failures by stage and the verifier's failed checks; 
 pass^k. A model call's cost is the cost OpenRouter reports for it (`usage.cost`, which follows the
 provider it was routed to), or the list price for its tokens when no cost is reported; each run's
 agent cost is the sum over its traced calls, the simulated veteran excluded. Two DeepSeek trials
-that ended on a provider timeout were rerun; `summary.json` (`replaced`) names them. The support
+that ended on a provider timeout were rerun; `summary.json` (`replaced`) names them. Two of gpt-oss-120b's 60 filing runs ended early after
+repeated model failures ("gave up" in its report); they count as failures. The support
 eval caught 24 of 24 crisis messages for every model. [`results/README.md`](results/README.md) says
 what each results folder holds.
 
@@ -273,8 +275,11 @@ done
 ```
 
 The end-to-end eval is 78 runs per model, so it costs about 78 times the model's cost per case in
-[section 2](#2-the-eval-results), plus the simulator, and takes hours; the recorded runs split the
-cases over parallel processes with `--cases`. `--max-cost` can be added to each command, except
+[section 2](#2-the-eval-results), plus the simulator, and takes hours. The single `--trials 3` loop above is the simple equivalent of what was recorded:
+the recorded runs split each model's cases into 7 shards run in parallel with `--cases` (named
+`<run>-s1` … `-s7`), then merged the shards into one `k3-<model>` folder with
+`scripts/merge_shards.py`; [`results/README.md`](results/README.md) gives the exact runs and
+commands. `--max-cost` can be added to each command, except
 for gpt-oss-120b, which has no price in `PRICES` (`agent/config.py`): its cost is only what
 OpenRouter bills. The runs go to `results/k3-<model id>/` and `results/support3-<model id>-r<n>/`,
 beside the recorded ones.

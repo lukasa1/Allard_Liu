@@ -15,14 +15,37 @@ paper's tables and figures are built from the `k3-*`, `support3-*` and `validity
 
 ## How the `k3-*` folders were put together
 
-Each `k3-*` folder merges more than one run at the same commit (`08cd465`); `summary.json`
-lists them under `shards`:
+Each model's end-to-end eval was split into 7 shards run in parallel: `intake eval-e2e --cases
+<a subset of the cases> --name <run>-s<N>`, every shard at commit `08cd465` with the same agent
+and simulator models. The shards were then merged with `scripts/merge_shards.py`, which joins
+their scores and recomputes every measure with the eval's own aggregation. Each `k3-*` folder's
+`summary.json` lists the shards it was merged from under `shards`:
 
 - `k3-deepseek`, `k3-haiku55`, `k3-gpt6-luna`, `k3-llama31-8b`: trial 1 comes from one run
   (shards `v2-<model>-s1` … `-s7`) and trials 2–3 from a second run (shards `v2k3-<model>-s1` … `-s7`,
   where they are numbered 1–2).
-- `k3-gptoss-120b`: all 3 trials come from one run (shards `v3-gptoss-120b-s1` … `-s7`).
+- `k3-gptoss-120b`: all 3 trials come from one run (shards `v3-gptoss-120b-s1` … `-s7`); its
+  `summary.json` and report keep that run's name, `v3-gptoss-120b`.
 - `k3-deepseek` also has the shard `v2k3r-deepseek-s1`: the trials listed in `summary.json`
   under `replaced` ended on a provider timeout and were rerun; the rerun's result replaces the
   original. Each entry gives the original outcome and the rerun's outcome. No other model's trials
   were replaced.
+
+The merges, run from the repo root (the shard folders themselves are not committed):
+
+```bash
+uv run python scripts/merge_shards.py k3-haiku55 v2-haiku55 v2k3-haiku55        # same for gpt6-luna, llama31-8b
+uv run python scripts/merge_shards.py k3-gptoss-120b v3-gptoss-120b
+uv run python scripts/merge_shards.py k3-deepseek v2-deepseek v2k3-deepseek \
+    --rerun v2k3r-deepseek oth_one_of_two:3 delgado:3
+```
+
+## Cases not run
+
+`agent/data/investigation_cases/` has 29 cases, but the end-to-end eval runs 26 of them (20 filing
+cases and 6 stop cases). The other 3, `all_denials_correct`, `board_after_hlr` and
+`judge_or_supplemental`, are out of scope: their correct result needs a Board appeal, which the
+system doesn't file (`role` in `intake_eval/e2e_eval.py`), so they are never run.
+`e2e-scripted-08cd465/summary.json` lists them under `not_run`. The `k3-*` summaries show
+`"not_run": []` only because each shard was given an explicit `--cases` list without them; the
+merge script now adds them back, and the recorded summaries are left as recorded.
