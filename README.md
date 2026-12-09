@@ -34,6 +34,23 @@ uv sync                 # creates .venv and installs everything from uv.lock
 uv run pytest -q        # optional check: ~920 tests, about 4 minutes, no key and no network
 ```
 
+## Quick start: pick one
+
+| | A. Free replay (no key) | B. Live run (your OpenRouter key) |
+|---|---|---|
+| What runs | The real code, with every model reply replayed from a recorded eval run | The live model; type anything |
+| Cost | $0 | about $0.20 a case (intake and claims prep), about $0.44 for a whole case, on the default model |
+| Setup | none | [set the key](#4-set-the-api-key) |
+| Command | `uv run intake serve --scripted` | `uv run intake serve` |
+| Steps | [1. The scripted demo](#1-the-scripted-demo) | [5. The live demo](#5-the-live-demo) |
+
+Both open http://localhost:8000. For a lower-cost live run, set the agents' model to DeepSeek V4.1
+Flash, the cheapest of the main models in the paper (about $0.06 for a whole case in the eval):
+
+```bash
+DSPY_MODEL=openrouter/deepseek/deepseek-v4.1-flash-1017 uv run intake serve
+```
+
 # Part 1: no key, no cost
 
 ## 1. The scripted demo
