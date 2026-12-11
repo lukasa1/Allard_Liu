@@ -251,7 +251,7 @@ returns no typed result: its flags and escalations are events.
 
 ## The demo
 
-How to run it and the steps are in the README; this section covers how it works.
+How to run it and the steps are in the README and [docs/EVAL.md](EVAL.md); this section covers how it works.
 
 - **One test veteran:** the demo, live or scripted, plays one persona, Hector Alvarez
   (`recent_decision`); all 20 run in the eval. **You are playing…** shows the facts the eval's
@@ -317,7 +317,7 @@ analysis (`investigation_errors.py` tallies them across runs). `tests/test_inves
 - **Persona question** (`asks_question_mid_intake`): an LLM judge (`intake_eval/judge.py`) grades
   intake's answer against the persona's answer key.
 
-The commands are in the README. Each run prints an estimated number of model calls first (about 270 per case; about 4 per
+The commands are in the README and [docs/EVAL.md](EVAL.md). Each run prints an estimated number of model calls first (about 270 per case; about 4 per
 support message), and **`--max-cost`** (USD, from the traces: agents, kb_search and the simulated
 veteran) stops the run once it is passed. It is checked between steps (a case step, or a support
 message), so the step that crosses it finishes first. A model slug with no price in
