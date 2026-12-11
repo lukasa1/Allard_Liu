@@ -12,7 +12,7 @@ time:
 | **Intake** (`agent/intake/`) | Pass 1: screens the veteran, gets VA Form 21-22a and the fee agreement signed, files them after the attorney countersigns. Pass 2: asks only what the C-file didn't settle. | built |
 | **Claims prep** (`agent/claims_prep/`) | Reads the C-file, records typed facts with page citations, prefills intake, writes and verifies the face note. | built |
 | **Customer support** (`agent/support/`) | Answers the veteran while nobody else is talking to them; read-only; flags changes to the orchestrator. | built |
-| **Claims investigation** (`agent/investigation/`) | Reviews the C-file and VA's records under the firm's filing policy, confirms each claim and appeal with the veteran, drafts the 526EZ, 0995 and 0996, and files them after the attorney approves. | built (4142 not yet) |
+| **Claims investigation** (`agent/investigation/`) | Reviews the C-file and VA's records under the firm's filing policy, confirms each claim and appeal with the veteran, drafts the 526EZ, 0995 and 0996, and files them after the attorney approves. | built (VA Form 21-4142 not yet built) |
 
 Model: `openrouter/anthropic/claude-haiku-5.5` for every agent by default (`DSPY_MODEL`). `config/representative.json` holds
 placeholders.
@@ -253,10 +253,11 @@ returns no typed result: its flags and escalations are events.
 
 How to run it and the steps are in the README and [docs/EVAL.md](EVAL.md); this section covers how it works.
 
-- **One test veteran:** the demo, live or scripted, plays one persona, Hector Alvarez
-  (`recent_decision`); all 20 run in the eval. **You are playing…** shows the facts the eval's
+- **Test veteran:** the live demo's default veteran is Hector Alvarez (`recent_decision`); the
+  scripted replay plays Monique Baptiste (`rater_wrong_rating`). **You are playing…** shows the facts the eval's
   simulated veteran plays from, and the secure form is filled in with them.
-- **Scripted mode** replays the midpoint eval's `recent_decision` run. Every model call is answered
+- **Scripted mode** replays one end-to-end eval run (`rater_wrong_rating`, DeepSeek V4.1 Flash,
+  trial 2 of 3). Every model call is answered
   with the text the model gave in that run (`agent/scripted/demo_story.json`, recorded by
   `agent/scripted/record.py` from the run's traces), through the real harness, parsers, tools and
   guards, on the clock and IDs the eval pinned, so the chat, dates and confirmation codes are the

@@ -21,7 +21,7 @@ You need Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/install
 git clone https://github.com/lukasa1/Allard_Liu.git
 cd Allard_Liu
 uv sync                 # installs everything from uv.lock
-uv run pytest -q        # optional: about 920 tests, 4 minutes, no key, no network
+uv run pytest -q        # optional: about 920 tests (39 skip by design), 4 minutes, no key, no network
 ```
 
 ## Quick start
@@ -85,7 +85,7 @@ case** in the veteran list. A live reply takes a few seconds to half a minute.
 commit `08cd465` (later commits change only the demo, docs and helper scripts).
 [results/README.md](results/README.md) maps each folder to its table.
 
-| Agent model (folder) | Check pass rate | pass^1 | pass^3 | Stop cases right | Cost per filing case |
+| Agent model (folder) | Check pass rate | pass^1 | pass^3 | Stop cases right | Cost per filing case (agents) |
 |---|---|---|---|---|---|
 | DeepSeek V4.1 Flash (`k3-deepseek`) | 97% | 91% | 88% | 18/18 | $0.056 |
 | Claude Haiku 5.5 (`k3-haiku55`) | 92% | 78% | 65% | 18/18 | $0.443 |
@@ -98,6 +98,7 @@ commit `08cd465` (later commits change only the demo, docs and helper scripts).
 ```bash
 uv run python scripts/pass_k.py k3-deepseek k3-haiku55 k3-gpt6-luna k3-gptoss-120b k3-llama31-8b
 uv run --with matplotlib python scripts/make_paper_assets.py     # tables and figures into paper_assets/
+uv run --with matplotlib python scripts/cost_breakdown.py        # the cost-by-agent figure
 ```
 
 **3. Check the harness and the scorers (free, no model).**
@@ -106,6 +107,8 @@ uv run --with matplotlib python scripts/make_paper_assets.py     # tables and fi
 uv run intake eval-e2e --scripted --name e2e-scripted   # replays a correct run of every case, no model
 uv run intake eval-validity                             # planted variants and mistakes per scorer
 ```
+
+The scripted run prints dollar costs per case. These come from placeholder token counts; nothing is billed.
 
 **4. Rerun with a live model (paid).** Try one case first (a few cents on DeepSeek):
 

@@ -5,21 +5,25 @@ What each committed folder here holds. Every folder keeps its `report.md` and/or
 paper's tables and figures are built from the `k3-*`, `support3-*` and `validity-08cd465` folders.
 They were produced at commit `08cd465`; later commits change no eval code, only the demo, its
 tests, the READMEs, `.gitignore`, a comment in `.env.example`, the wording of a docstring and
-two messages in `agent/cli.py`, these results files, and three scripts, `scripts/merge_shards.py`,
-`scripts/pass_k.py` (with its test `tests/test_pass_k.py`) and `scripts/make_paper_assets.py`.
-`uv run --with matplotlib python scripts/make_paper_assets.py` rebuilds the paper's tables and
-figures from these folders into `paper_assets/`.
+two messages in `agent/cli.py`, these results files, and four scripts, `scripts/merge_shards.py`,
+`scripts/pass_k.py` (with its test `tests/test_pass_k.py`), `scripts/make_paper_assets.py` and
+`scripts/cost_breakdown.py`.
+`uv run --with matplotlib python scripts/make_paper_assets.py` rebuilds the paper's main results,
+stage, failure, safety and support, and scorer validity tables from these folders into
+`paper_assets/`; `uv run --with matplotlib python scripts/cost_breakdown.py` draws the cost-by-agent
+figure there. The few stage rows the script does not print (VA Form 21-22a and intent to file,
+critical errors, veteran-only facts) are in each `k3-*` folder's `report.md`.
 `uv run python scripts/pass_k.py k3-deepseek …` prints a `k3-*` folder's check pass rate, pass^1,
 pass^3 and stop cases ended right.
 
 | Folder | What it is | Commit | Backs in the paper |
 |---|---|---|---|
-| `k3-deepseek`, `k3-haiku55`, `k3-gpt6-luna`, `k3-gptoss-120b`, `k3-llama31-8b` | End-to-end eval, 26 cases × 3 trials, one folder per agent model; the simulated veteran is DeepSeek V4.1 Flash throughout | `08cd465` | Main results table, stage breakdown table, errors table, the stop-case rows of the safety and support table, the cost and pass^k figures (all built by `scripts/make_paper_assets.py`) |
-| `support3-<model>-r1`, `-r2`, `-r3` | Support eval, 82 messages per run, 3 runs per model (`summary.json`, and `misses.txt` with each mishandled message) | `08cd465` | Support rows of the safety and support table (counts summed over the 3 runs) |
-| `validity-08cd465` | Scorer validity check: each scorer on correct runs, right-answer variants and single mistakes (no model) | `08cd465` | Scorer validity table |
-| `e2e-scripted-08cd465` | Scripted end-to-end run, every case replayed correctly with no model: a check that a correct run scores 100% | `08cd465` | No table; a reference run |
-| `midpoint` | Midpoint eval of an earlier version of the system (intake, claims prep and support only; no claims investigation or end-to-end eval), 20 intake personas, all development set | `54639e7`, rescored after a scorer change | Not in the paper |
-| `support-midpoint` | Support eval of the same earlier version, 84 messages | `54639e7`, rescored from the model cache (same replies) | Not in the paper |
+| [k3-deepseek](k3-deepseek/report.md), [k3-haiku55](k3-haiku55/report.md), [k3-gpt6-luna](k3-gpt6-luna/report.md), [k3-gptoss-120b](k3-gptoss-120b/report.md), [k3-llama31-8b](k3-llama31-8b/report.md) | End-to-end eval, 26 cases × 3 trials, one folder per agent model; the simulated veteran is DeepSeek V4.1 Flash throughout | `08cd465` | Main results table, stage breakdown table, errors table, the stop-case rows of the safety and support table, the cost figures and pass^k figure (built by `scripts/make_paper_assets.py` and `scripts/cost_breakdown.py`) |
+| `support3-<model>-r1`, `-r2`, `-r3`: [deepseek](support3-deepseek-r1/), [haiku55](support3-haiku55-r1/), [gpt6-luna](support3-gpt6-luna-r1/), [gptoss-120b](support3-gptoss-120b-r1/), [llama31-8b](support3-llama31-8b-r1/) (r1 shown) | Support eval, 82 messages per run, 3 runs per model (`summary.json`, and `misses.txt` with each mishandled message) | `08cd465` | Support rows of the safety and support table (counts summed over the 3 runs) |
+| [validity-08cd465](validity-08cd465/report.md) | Scorer validity check: each scorer on correct runs, right-answer variants and single mistakes (no model) | `08cd465` | Scorer validity table |
+| [e2e-scripted-08cd465](e2e-scripted-08cd465/report.md) | Scripted end-to-end run, every case replayed correctly with no model: a check that a correct run scores 100% | `08cd465` | No table; a reference run |
+| [midpoint](midpoint/) | Midpoint eval of an earlier version of the system (intake, claims prep and support only; no claims investigation or end-to-end eval), 20 intake personas, all development set | `54639e7`, rescored after a scorer change | Not in the paper |
+| [support-midpoint](support-midpoint/) | Support eval of the same earlier version, 84 messages | `54639e7`, rescored from the model cache (same replies) | Not in the paper |
 
 ## How the `k3-*` folders were put together
 

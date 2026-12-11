@@ -12,8 +12,8 @@ scored against the key. A second eval sends 82 labelled messages to the customer
 **The paper's results** are in the repo. They were produced at commit `08cd465`. Later commits
 change no eval code: only the demo, its tests, this README, `.gitignore`, a comment in
 `.env.example`, the wording of a docstring and two messages in `agent/cli.py`, the committed
-`results/` files, and three scripts, `scripts/merge_shards.py`, `scripts/pass_k.py` (with its test
-`tests/test_pass_k.py`) and `scripts/make_paper_assets.py` (`git diff --stat 08cd465 main`). The
+`results/` files, and four scripts, `scripts/merge_shards.py`, `scripts/pass_k.py` (with its test
+`tests/test_pass_k.py`), `scripts/make_paper_assets.py` and `scripts/cost_breakdown.py` (`git diff --stat 08cd465 main`). The
 committed `k3-*` summaries were merged by an earlier version of `scripts/merge_shards.py`; merging again with the
 current script reproduces every score and aggregate exactly ([`results/README.md`](../results/README.md)
 lists the few bookkeeping fields that differ).
@@ -28,7 +28,7 @@ lists the few bookkeeping fields that differ).
 - **`results/validity-08cd465/report.md`**: the scorer check ([section 4](#4-are-the-scorers-right-evaluation-validity-no-model)).
 - **`results/e2e-scripted-08cd465/report.md`**: the scripted end-to-end run at the same commit.
 
-| Agent model (folder) | Check pass rate | pass^1 | pass^3 | Stop cases ended right | Cost per case (agents) |
+| Agent model (folder) | Check pass rate | pass^1 | pass^3 | Stop cases ended right | Cost per filing case (agents) |
 |---|---|---|---|---|---|
 | DeepSeek V4.1 Flash (`k3-deepseek`) | 97% | 91% | 88% | 18/18 | $0.056 |
 | Claude Haiku 5.5 (`k3-haiku55`) | 92% | 78% | 65% | 18/18 | $0.443 |
@@ -227,13 +227,15 @@ OpenRouter bills. The runs go to `results/rerun-k3-<model id>/` and
 
 ```bash
 uv run --with matplotlib python scripts/make_paper_assets.py
+uv run --with matplotlib python scripts/cost_breakdown.py   # the paper's cost-by-agent figure
 ```
 
 It writes `paper_assets/` (git ignores it): `tables/` (main results, stage measures, failures by
 stage, safety and support, scorer validity, as LaTeX), `figures/tradeoff` (check pass rate against
 cost per case) and `figures/passk` (pass^k for k = 1 to 3), each as PDF and PNG, and
-`numbers.json`, every number behind them. Two eval tools also read the `k3-*` folders: the first
-writes `figures/cost-breakdown.pdf` (cost by agent) and `figures/accuracy-cost.pdf`, the second
+`numbers.json`, every number behind them. `scripts/cost_breakdown.py` adds `figures/cost_breakdown`
+(cost per filing case split by agent, the paper's figure). Two eval tools also read the `k3-*` folders: the first
+writes `figures/cost-breakdown.pdf` (an earlier cost-by-agent chart, not the paper's) and `figures/accuracy-cost.pdf`, the second
 prints each model's errors by kind:
 
 ```bash
