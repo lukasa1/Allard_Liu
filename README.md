@@ -48,8 +48,9 @@ real code.
 
 1. Open http://localhost:8000 and press **Start case**.
 2. The chat box already holds the veteran's next line. Press **Enter** to send it, every time.
-3. Use each card as it appears. On the secure form press **Submit securely**. On the signature,
-   draw or press **Type**, then **Sign**.
+3. Use each card as it appears. On the secure form press **Submit securely**. On the signature
+   card, draw or press **Type**, then **Save signature**. Then press **Sign** on each document's
+   Sign card (the 21-22a, then the fee agreement).
 4. When the **Attorney** tab says *waiting for you*, press **Countersign both documents**.
 5. Claims prep writes the face note (the **Face note** tab cites a C-file page for each line).
    Keep pressing Enter.
@@ -98,10 +99,10 @@ commit `08cd465` (later commits change only the demo, docs and helper scripts).
 ```bash
 uv run python scripts/pass_k.py k3-deepseek k3-haiku55 k3-gpt6-luna k3-gptoss-120b k3-llama31-8b
 uv run --with matplotlib python scripts/make_paper_assets.py     # tables and figures into paper_assets/
-uv run --with matplotlib python scripts/cost_breakdown.py        # the cost-by-agent figure
+uv run --with matplotlib python scripts/cost_breakdown.py        # the cost-by-agent figure into paper_assets/figures/
 ```
 
-**3. Check the harness and the scorers (free, no model).**
+**3. Check the harness and the scorers (free, no model, about 2 minutes each).**
 
 ```bash
 uv run intake eval-e2e --scripted --name e2e-scripted   # replays a correct run of every case, no model
@@ -110,7 +111,8 @@ uv run intake eval-validity                             # planted variants and m
 
 The scripted run prints dollar costs per case. These come from placeholder token counts; nothing is billed.
 
-**4. Rerun with a live model (paid).** Try one case first (a few cents on DeepSeek):
+**4. Rerun with a live model (paid).** Try one case first (about $0.06 to $0.10 and 5 minutes on DeepSeek;
+it prints nothing until the case finishes):
 
 ```bash
 DSPY_MODEL=openrouter/deepseek/deepseek-v4.1-flash-1017 \
